@@ -61,6 +61,19 @@ function page(file, {fetch, search = '', hidden = []}) {
   const week = el('week').innerHTML;
   assert.equal(week, '<span class="lbl">Coming up<b class="today">Today</b></span><span class="swa-practice dark"><span class="swa-practice__name what">SWA Development practice, SWA Intermediate practice</span><span class="swa-practice__time when">6:00 PM</span></span><a href="/calendar">Full calendar →</a>', 'the test clock is Nov 30, so the session is today: the red Today line, and the box keeps the time');
   assert.doesNotMatch(week, /2026-1|18:00/);
+  // Issue #423: every session today is listed, one box per time in order, under the one Today line; the same time shares a box.
+  {
+    const day = {...months[''], practices: [...months[''].practices, {id: 'Advanced:2026-11-30:19:30', program: 'Advanced', date: '2026-11-30', start: '19:30', end: '21:00'}],
+      liveClasses: [{id: 'fnl', name: 'Friday Night Live', date: '2026-11-30', start: '16:00'}], events: [{id: 'cl', name: 'Single-leg clinic', type: 'Clinic', dates: ['2026-11-30']}]};
+    const busy = page('app/welcome/screen.html', {fetch: async url => json(url.includes('month=') ? months['?month=2026-12'] : day)}); await settle();
+    const rows = busy.el('week').innerHTML;
+    assert.equal((rows.match(/<b class="today">Today<\/b>/g) || []).length, 1, 'one Today line');
+    assert.equal((rows.match(/class="swa-practice dark compact"/g) || []).length, 4, 'four time slots today, each its own box');
+    assert.match(rows, /Friday Night Live<\/span><span class="swa-practice__time when">4:00 PM<\/span>[\s\S]*SWA Development practice, SWA Intermediate practice<\/span><span class="swa-practice__time when">6:00 PM<\/span>[\s\S]*SWA Advanced practice<\/span><span class="swa-practice__time when">7:30 PM<\/span>[\s\S]*Single-leg clinic \(clinic\)<\/span><span class="swa-practice__time when">Time to be announced<\/span>/, 'in time order, a session without a time last');
+    assert.doesNotMatch(rows, /Tue, Dec 1/, 'only today, not tomorrow');
+    assert.match(rows, /<a href="\/calendar">Full calendar →<\/a>$/);
+    assert.match(busy.html, /html body \.hero__next \.swa-practice\.compact \.swa-practice__time\{font-size:var\(--swa-t-20\)\}/, 'a smaller time when several are listed');
+  }
   // The rest of the list is still computed (next month included), for the row to reach into December when November is over.
   const groups = vm.runInContext('upcoming(__s,"2026-11-30",5)', Object.assign(page('app/welcome/screen.html', {fetch: async () => json({}, false)}).ctx, {__s: [months[''], months['?month=2026-12']]}));
   assert.equal(JSON.stringify(groups.map(g => g.date + ' ' + g.items.map(i => i.title).join('+'))), JSON.stringify(['2026-11-30 SWA Development practice+SWA Intermediate practice', '2026-12-01 SWA Advanced practice', '2026-12-04 Friday Night Live', '2026-12-20 Winter camp (camp)']));
