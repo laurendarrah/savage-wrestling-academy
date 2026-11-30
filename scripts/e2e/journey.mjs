@@ -239,11 +239,17 @@ await step('family saves a profile and wrestler without a card, and sees booking
   await waitText(family, '#savedDetails', /No USA Wrestling card[\s\S]*Booking is blocked/);
   await shot(family, 'family-no-card');
 });
+// The walk-in calendar shows one month; on a month's last day "tomorrow" is on the next one, so turn the page first.
+async function pickDay(page, date) {
+  await page.waitForSelector('[data-day]');
+  if (date.slice(0, 7) !== today.slice(0, 7)) await page.click('#nextMonth');
+  await page.waitForSelector(`[data-day="${date}"]`); await page.locator(`[data-day="${date}"]`).first().click();
+}
 await step('family is refused a walk-in without a card, with a link to fix it', async () => {
   await family.goto(BASE + '/register');
   await family.waitForSelector('#wrestlerChips [data-wrestler]');
   await family.click('#plan-walkin'); await family.selectOption('#program', 'Intermediate');
-  await family.waitForSelector('[data-day]'); await family.locator(`[data-day="${ny(1)}"]`).first().click();
+  await pickDay(family, ny(1));
   await family.waitForSelector('[data-slot]'); await family.locator('[data-slot]').first().click();
   await family.click('#reviewButton');
   await waitText(family, '#status', /needs a current USA Wrestling card/);
@@ -421,7 +427,7 @@ await step('family reviews a walk-in once card and waiver are in order', async (
   expect(await family.inputValue('#program') === 'Intermediate', 'a Grade 8 wrestler should start on SWA Intermediate');
   expect(await family.getAttribute('#wrestlerChips [data-wrestler]', 'aria-pressed') === 'true', 'the one wrestler is the chosen chip');
   await family.click('#plan-walkin'); await family.selectOption('#program', 'Intermediate');
-  await family.locator(`[data-day="${ny(1)}"]`).first().click(); await family.locator('[data-slot]').first().click();
+  await pickDay(family, ny(1)); await family.waitForSelector('[data-slot]'); await family.locator('[data-slot]').first().click();
   await family.click('#reviewButton');
   await family.waitForFunction(() => /\$40\.00/.test(document.body.textContent), null, {timeout: 8000});
   expect(!(await family.isVisible('#cardHelp')) && !(await family.isVisible('#waiverHelp')), 'help links should be hidden');
@@ -590,7 +596,9 @@ await step('coach adds an opening; owner sets prices; family reviews a lesson; o
   await owner.click('#preview'); await owner.waitForSelector('#previewBox:not([hidden])'); await owner.click('#record');
   await waitText(owner, '#status', /recorded/i);
   await coach.goto(BASE + '/coach'); await waitText(coach, '#slots', /Booked: One-on-one lesson with Sam Example/);
-  await owner.goto(BASE + '/coach-pay'); await waitText(owner, '#coaches', /Coach Dana[\s\S]*1 lesson/);
+  // The lesson is three days out, which near a month's end is next month: show the dates that cover it.
+  await owner.goto(BASE + '/coach-pay'); await owner.fill('#from', ny(0)); await owner.fill('#to', ny(7)); await owner.click('#run');
+  await waitText(owner, '#coaches', /Coach Dana[\s\S]*1 lesson/);
 });
 
 await step('coach removes an opening nobody booked; the booked one stays', async () => {
