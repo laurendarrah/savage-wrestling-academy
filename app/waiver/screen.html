@@ -32,7 +32,7 @@ html body main>section.also{border-left:6px solid var(--swa-red)}
 #status{font-weight:600;min-height:1.5em;margin:0 0 var(--swa-s-8)}
 [hidden]{display:none!important}
 @media (max-width:640px){html body #sign{width:100%}}
-</style><link rel="stylesheet" href="/responsive.css"></head><body><main><h1 id="title">Waiver</h1><p id="status" role="status" aria-live="polite">Loading…</p>
+</style><link rel="stylesheet" href="/responsive.css"></head><body><main><h1 id="title">Waiver</h1><div id="setupProgress" hidden></div><p id="status" role="status" aria-live="polite">Loading…</p>
 <section id="none" hidden><h2 id="noneTitle">No waiver needs signing</h2><p id="noneText">The academy has not asked families to sign a waiver online. You can book without one.</p></section>
 <section id="also" class="also" hidden></section>
 <section id="wrestlers" hidden><h2 id="whoTitle">Your wrestlers</h2><div id="wrestlerList"></div></section>
@@ -42,7 +42,7 @@ html body main>section.also{border-left:6px solid var(--swa-red)}
 <label class="check"><input type="checkbox" id="accepted" required> <span id="acceptText">I am the parent or legal guardian of this wrestler, and I have read and agree to the waiver above.</span></label>
 <label class="check"><input type="checkbox" id="electronicConsent" required> <span id="consentText"></span></label>
 <button class="primary" id="sign">Sign waiver</button></form></section>
-<section id="history" hidden><h2>Signed copies</h2><div id="historyList"></div></section></main><script>
+<section id="history" hidden><h2>Signed copies</h2><div id="historyList"></div></section></main><script src="/setup-progress.js"></script><script>
 const $=id=>document.getElementById(id),esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const when=d=>new Date(d).toLocaleDateString('en-US',{timeZone:'America/New_York',month:'short',day:'numeric',year:'numeric'});
 // One signing page for every signed document (issue #195): the waiver at /waiver, the Parent Consent Form at /consent
@@ -116,6 +116,7 @@ $('signForm').onsubmit=async e=>{
   if(!r.ok)throw Error(d.error||'Could not save the signature.');
   signatureStrokes=[];redraw();$('accepted').checked=false;$('electronicConsent').checked=false;
   await load(DOC.coach?'Signed. A copy is saved below.':'Signed for '+name+'. A copy is saved below.');
+  if(window.SetupProgress)SetupProgress.refresh();
  }catch(e){$('status').textContent=e.message}finally{$('sign').disabled=false}
 };
 load();

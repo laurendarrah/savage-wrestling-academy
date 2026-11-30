@@ -9,6 +9,8 @@ import {withApi} from '../../../lib/api';
 export const dynamic='force-dynamic';
 export const GET = withApi(GET_); async function GET_(request:Request){
  const auth=await verifiedAccount(request);if(!auth.user?.email_confirmed_at)return accountReply({error:'Sign-in required.'},401,auth.headers);
+ // Registration progress (issue #427): the steps for the bar on the family, waiver, consent and Choose training pages.
+ if(new URL(request.url).searchParams.get('progress')==='1'){const {setupProgress}=await import('../../../lib/setup-progress');return accountReply(await setupProgress(auth.user.id),200,auth.headers)}
  const today=academyToday(),cards:Record<string,unknown>={};
  // The family record and everything about its cards in one batch (issue #274): the owner's reviews, the card
  // exceptions covering today (issue #89) and the latest USA Wrestling checks (issue #202), for every wrestler at once.

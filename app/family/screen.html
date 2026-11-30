@@ -54,6 +54,9 @@ html body main>section.paid{background:var(--swa-ok-bg);border:1px solid #9FCFAE
 .step .mark::before{content:counter(step)}
 .step.done .mark{background:var(--swa-ok);border-color:var(--swa-ok);color:#fff}
 .step.done .mark::before{content:"✓"}
+#start.all-done{border-left:6px solid var(--swa-ok);background:var(--swa-ok-bg)}
+#start.all-done h2{color:var(--swa-ok)}
+#start.all-done .progress span{background:var(--swa-ok)}
 .step.current .mark{border-color:var(--swa-red);color:var(--swa-red)}
 .step h3{margin:4px 0 0;font-size:17px}
 .step.done p{color:var(--swa-muted)}
@@ -263,7 +266,7 @@ function removeWrestler(i){readFields();profile.wrestlers.splice(i,1);draw()}
 // overwritten by the load (issues #220, #231). If it cannot load, it stays disabled and says why: saving then would
 // replace a profile the parent never saw. The form is switched on before openFromHash(), because a browser ignores
 // focus() on a field inside a disabled fieldset and /family#add puts the cursor in the new wrestler's name (issue #377).
-async function loadFamily(){ready=false;$('save').disabled=true;$('familyFields').disabled=true;$('status').textContent='Loading…';try{const r=await fetch('/api/family',{cache:'no-store'}),body=await r.json().catch(()=>({}));if(r.status===401){location.href='/login';return}if(!r.ok)throw Error(body.error||'We couldn’t load your family account. Refresh the page to try again.');profile=body.data;cards=body.cards||{};cardSeasons=Array.isArray(body.cardSeasons)?body.cardSeasons:[];renewalDays=Number(body.cardRenewalDays)||0;revision=body.revision;$('email').textContent=body.email;draw();ready=true;loadScholarships();loadOrders();loadWaiver();loadConsent();loadUnread();loadRequests();loadContact();loadSchedule();savedAt=body.updatedAt;savedProfile=body.updatedAt?JSON.parse(JSON.stringify(profile)):null;if(savedProfile)showSummary();else renderHome();loadNextUp();$('status').textContent='';$('save').disabled=false;$('familyFields').disabled=false;openFromHash()}catch(e){$('status').textContent=e.message}finally{$('save').disabled=!ready;$('familyFields').disabled=!ready}}
+async function loadFamily(){ready=false;$('save').disabled=true;$('familyFields').disabled=true;$('status').textContent='Loading…';try{const r=await fetch('/api/family',{cache:'no-store'}),body=await r.json().catch(()=>({}));if(r.status===401){location.href='/login';return}if(!r.ok)throw Error(body.error||'We couldn’t load your family account. Refresh the page to try again.');profile=body.data;cards=body.cards||{};cardSeasons=Array.isArray(body.cardSeasons)?body.cardSeasons:[];renewalDays=Number(body.cardRenewalDays)||0;revision=body.revision;$('email').textContent=body.email;draw();ready=true;loadScholarships();loadOrders();loadWaiver();loadConsent();loadUnread();loadRequests();loadContact();loadSchedule();loadProgress();savedAt=body.updatedAt;savedProfile=body.updatedAt?JSON.parse(JSON.stringify(profile)):null;if(savedProfile)showSummary();else renderHome();loadNextUp();$('status').textContent='';$('save').disabled=false;$('familyFields').disabled=false;openFromHash()}catch(e){$('status').textContent=e.message}finally{$('save').disabled=!ready;$('familyFields').disabled=!ready}}
 // The tab bar's Account tab opens the Account menu (/family#account); "+ Add" on Choose training opens the editor with a
 // new wrestler (/family#add).
 function openFromHash(){const hash=String((typeof location!=='undefined'&&location.hash)||'');if(hash==='#account'){const m=$('accountMenu');m.open=true;if(m.scrollIntoView)m.scrollIntoView({block:'start'})}else if(hash==='#add')addAnother()}
@@ -286,7 +289,7 @@ $('familyForm').onsubmit=async e=>{e.preventDefault();if(!ready)return;
  $('save').disabled=true;$('familyFields').disabled=true;$('status').textContent='Saving…';try{readFields();const r=await fetch('/api/family',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({revision,data:profile})}),body=await r.json();if(!r.ok)throw Error(body.error||'Something went wrong.');revision=body.revision;savedAt=body.updatedAt;if(body.data&&Array.isArray(body.data.wrestlers))profile=body.data;savedProfile=JSON.parse(JSON.stringify(profile));renderMembershipCards();const found=Object.entries(body.lookups||{}).map(([id,o])=>{const w=profile.wrestlers.find(x=>x.id===id);return w?lookupMessage(w.name,o):''}).filter(Boolean);
   // What USA Wrestling said about a card stays on the page; a plain save is a passing toast.
   if(found.length)$('status').textContent='Your changes are saved. '+found.join(' ');else toast('Your changes are saved.','ok');
-  showSummary(true);refreshCards();loadNextUp()}catch(error){$('status').textContent=error.message+' Your changes have not been saved.';$('status').scrollIntoView({behavior:'smooth',block:'start'})}finally{$('save').disabled=false;$('familyFields').disabled=false}};
+  showSummary(true);refreshCards();loadNextUp();loadProgress()}catch(error){$('status').textContent=error.message+' Your changes have not been saved.';$('status').scrollIntoView({behavior:'smooth',block:'start'})}finally{$('save').disabled=false;$('familyFields').disabled=false}};
 async function loadScholarships(){
  try{const r=await fetch('/api/scholarship',{cache:'no-store'}),d=await r.json();if(!r.ok)throw Error(d.error||'We couldn’t load scholarship details. Refresh the page to try again.');scholarshipAwards=d.awards||[];renderMembershipCards();refreshHome()}catch(e){$('status').textContent=e.message}
 }
@@ -437,13 +440,21 @@ function setupSteps(){
 function renderStart(){
  // The current step's button is the page's main action, unless the profile form below already is (its Save button).
  const steps=setupSteps(),left=steps.filter(s=>!s.done).length,current=steps.find(s=>!s.done);
- $('start').hidden=!left;
+ // Every step done (issue #427): the card says so until the first booked session has passed (progressShow, from the
+ // server), then it is not shown.
+ $('start').hidden=!left&&!progressShow;
+ if($('start').classList)$('start').classList.toggle('all-done',!left);
+ $('startHeading').textContent=left?'Get set up':'All steps complete — you’re ready to train!';
  $('startCount').textContent=(steps.length-left)+' of '+steps.length+' done';
  const bar=$('startBar');if(bar&&bar.style)bar.style.width=Math.round(100*(steps.length-left)/steps.length)+'%';
- $('startLede').textContent=['','One step','Two steps','Three steps','Four steps','Five steps'][steps.length]+' get your wrestler ready to train. Each one is checked off when it’s done.';
+ $('startLede').textContent=left?['','One step','Two steps','Three steps','Four steps','Five steps'][steps.length]+' get your wrestler ready to train. Each one is checked off when it’s done.':'Every registration step is done. See you at practice!';
  $('startSteps').innerHTML=steps.map(s=>'<li class="step'+(s.done?' done':s===current?' current':'')+'" data-step="'+s.key+'"><span class="mark" aria-hidden="true"></span><h3>'+esc(s.title)+(s.done?' <span class="done-note">· Done</span>':'')+'</h3><p>'+s.text+'</p>'+(s.done||s!==current?'':'<div class="go">'+(s===current&&(s.key==='waiver'||s.key==='consent'||s.key==='training'||$('editor').hidden)?s.button.replace('<button type="button"','<button type="button" class="primary"').replace('<a class="button"','<a class="button primary"'):s.button)+'</div>')+'</li>').join('');
  return !left;
 }
+// Whether the set-up card still shows once every step is done: until the first booked session has passed (issue #427,
+// lib/setup-progress.ts). Until the server answers, a finished card stays hidden as before.
+let progressShow=false;
+async function loadProgress(){try{const r=await fetch('/api/family?progress=1',{cache:'no-store'}),d=await r.json();if(r.ok){progressShow=!!d.show;refreshHome()}}catch{}}
 function startDetails(){if($('editor').hidden)editProfile();$('familyForm').elements.parentName.focus();$('editor').scrollIntoView({behavior:'smooth',block:'start'});$('status').textContent='Add your name and phone number, then choose Save family profile.'}
 function startWrestler(){if($('editor').hidden)editProfile();if(!profile.wrestlers.length)addWrestler();const i=Math.max(0,profile.wrestlers.findIndex(w=>!['current','verified'].includes(cardState(w).state)));const field=document.getElementById(profile.wrestlers[i]&&profile.wrestlers[i].name?'usaw'+i:'name'+i);if(field){field.focus();field.scrollIntoView({behavior:'smooth',block:'center'})}$('status').textContent='Add the wrestler’s name, grade and USA Wrestling card, then choose Save family profile.'}
 // Next up: the soonest booked session across the family's wrestlers, with their entry pass.
