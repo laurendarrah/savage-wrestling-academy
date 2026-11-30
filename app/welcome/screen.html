@@ -34,6 +34,14 @@ html body .actions a.button.quiet:hover{color:var(--swa-silver)}
 html body .hero__next .swa-practice__time{font-size:var(--swa-t-29);color:#fff}
 /* Several sessions today (issue #423): one box per time, in order, with a smaller time so the list stays short. */
 html body .hero__next .swa-practice.compact .swa-practice__time{font-size:var(--swa-t-20)}
+/* Each box in its program's color (issue #425): White, Gray and Black as on the calendar, events in the event red. A thin
+   light outline keeps the black box visible on the dark hero; the text takes the color's own ink. */
+html body .hero__next .swa-practice.prog{border:1px solid rgba(255,255,255,.35)}
+html body .hero__next .swa-practice.prog-development{background:var(--swa-prog-development);color:var(--swa-prog-development-ink)}
+html body .hero__next .swa-practice.prog-intermediate{background:var(--swa-prog-intermediate);color:var(--swa-prog-intermediate-ink)}
+html body .hero__next .swa-practice.prog-advance{background:var(--swa-prog-advance);color:var(--swa-prog-advance-ink)}
+html body .hero__next .swa-practice.prog-event{background:var(--swa-prog-event);color:var(--swa-prog-event-ink)}
+html body .hero__next .swa-practice.prog .swa-practice__time{color:inherit}
 .hero__next .what{overflow-wrap:anywhere}
 html body .hero__next a{display:inline-flex;align-items:center;min-height:44px;color:#fff;font-weight:600;white-space:nowrap}
 /* The page's column starts where the hero's text does */
@@ -154,10 +162,10 @@ if(typeof document.addEventListener==='function')document.addEventListener('clic
 function upcoming(schedules,today,limit=6){
  const items=[],seen=new Set(),programs=schedules[0]?.programs||[];
  for(const d of schedules){
-  for(const p of d.practices||[])if(p.date>=today&&!seen.has('p'+p.id)){seen.add('p'+p.id);items.push({date:p.date,start:p.start,title:(programs.find(x=>x.id===p.program)?.name||p.program)+' practice',color:swatch[p.program]})}
-  for(const l of d.liveClasses||[])if(l.date>=today&&!seen.has('l'+l.id+l.date)){seen.add('l'+l.id+l.date);items.push({date:l.date,start:l.start,title:l.name,color:'background:var(--swa-prog-event)'})}
+  for(const p of d.practices||[])if(p.date>=today&&!seen.has('p'+p.id)){seen.add('p'+p.id);items.push({date:p.date,start:p.start,title:(programs.find(x=>x.id===p.program)?.name||p.program)+' practice',color:swatch[p.program],prog:p.program})}
+  for(const l of d.liveClasses||[])if(l.date>=today&&!seen.has('l'+l.id+l.date)){seen.add('l'+l.id+l.date);items.push({date:l.date,start:l.start,title:l.name,color:'background:var(--swa-prog-event)',prog:'event'})}
   // An event day shows its own time (issue #189), or "Time to be announced" until the owner sets one.
-  for(const e of d.events||[]){const first=(e.dates||[]).find(x=>x>=today);if(first&&!seen.has('e'+e.id)){seen.add('e'+e.id);const t=(e.schedule||[]).find(x=>x.date===first);items.push({date:first,start:t?t.start:'',tba:!t,title:e.name+(e.type?' ('+e.type.toLowerCase()+')':''),color:'background:var(--swa-prog-event)'})}}
+  for(const e of d.events||[]){const first=(e.dates||[]).find(x=>x>=today);if(first&&!seen.has('e'+e.id)){seen.add('e'+e.id);const t=(e.schedule||[]).find(x=>x.date===first);items.push({date:first,start:t?t.start:'',tba:!t,title:e.name+(e.type?' ('+e.type.toLowerCase()+')':''),color:'background:var(--swa-prog-event)',prog:'event'})}}
  }
  // Sessions at the same day and time share one row, so the list reaches further ahead.
  const groups=[];for(const i of items.sort((a,b)=>(a.date+(a.start||'99')).localeCompare(b.date+(b.start||'99')))){const last=groups[groups.length-1];if(last&&last.date===i.date&&last.start===i.start)last.items.push(i);else groups.push({date:i.date,start:i.start,items:[i]})}
@@ -166,13 +174,19 @@ function upcoming(schedules,today,limit=6){
 // On a day with sessions, every session today is listed, one box per time (issue #423): todayRows below.
 // It is the academy's practice box (issue #340): the session in caps, the day and time larger under it, and one red
 // "Today" line beside the label when the session is today.
-function nextRow(g,today){const now=g.date===today,time=g.start?clock(g.start):g.items.some(i=>i.tba)?'Time to be announced':'';
- return '<span class="lbl">Coming up'+(now?'<b class="today">Today</b>':'')+'</span><span class="swa-practice dark"><span class="swa-practice__name what">'+g.items.map(i=>esc(i.title)).join(', ')+'</span><span class="swa-practice__time when">'+esc([now&&time?'':dayLabel(g.date),time].filter(Boolean).join(' · '))+'</span></span><a href="/calendar">Full calendar →</a>'}
-// Every session today, in time order (issue #423). One time slot reads exactly as nextRow does; several are one smaller
-// box each, under the one red Today line.
-function todayRows(groups){if(groups.length===1)return nextRow(groups[0],groups[0].date);
- const box=g=>{const time=g.start?clock(g.start):g.items.some(i=>i.tba)?'Time to be announced':'';return '<span class="swa-practice dark compact"><span class="swa-practice__name what">'+g.items.map(i=>esc(i.title)).join(', ')+'</span><span class="swa-practice__time when">'+esc(time)+'</span></span>'};
- return '<span class="lbl">Coming up<b class="today">Today</b></span>'+groups.map(box).join('')+'<a href="/calendar">Full calendar →</a>'}
+// Each session's box in its program's color (issue #425): a box per program, so sessions at the same time in two
+// programs get one box each. The class names the color token.
+const PROG_CLASS={Elementary:'development',Intermediate:'intermediate',Advanced:'advance'};
+const timeOf=g=>g.start?clock(g.start):g.items.some(i=>i.tba)?'Time to be announced':'';
+function boxes(g,when,compact){const by=[];for(const i of g.items){const k=PROG_CLASS[i.prog]||'event',b=by.find(x=>x.k===k);if(b)b.items.push(i);else by.push({k,items:[i]})}
+ return by.map(b=>'<span class="swa-practice dark'+(compact?' compact':'')+' prog prog-'+b.k+'"><span class="swa-practice__name what">'+b.items.map(i=>esc(i.title)).join(', ')+'</span><span class="swa-practice__time when">'+esc(when)+'</span></span>').join('')}
+const boxCount=gs=>gs.reduce((n,g)=>n+new Set(g.items.map(i=>PROG_CLASS[i.prog]||'event')).size,0);
+function nextRow(g,today){const now=g.date===today,time=timeOf(g);
+ return '<span class="lbl">Coming up'+(now?'<b class="today">Today</b>':'')+'</span>'+boxes(g,[now&&time?'':dayLabel(g.date),time].filter(Boolean).join(' · '),boxCount([g])>1)+'<a href="/calendar">Full calendar →</a>'}
+// Every session today, in time order (issue #423). One box per time and program; with several, a smaller time each, under
+// the one red Today line.
+function todayRows(groups){const compact=boxCount(groups)>1;
+ return '<span class="lbl">Coming up<b class="today">Today</b></span>'+groups.map(g=>boxes(g,timeOf(g),compact)).join('')+'<a href="/calendar">Full calendar →</a>'}
 async function get(url){const r=await fetch(url,{cache:'no-store'}),d=await r.json();if(!r.ok)throw Error(d.error||'The schedule could not be loaded. Refresh the page to try again.');return d}
 async function load(){
  try{
