@@ -32,6 +32,8 @@ html body .actions a.button.quiet:hover{color:var(--swa-silver)}
 .hero__next .swa-practice{display:block;align-self:stretch}
 .hero__next .swa-practice__name,.hero__next .swa-practice__time{display:block}
 html body .hero__next .swa-practice__time{font-size:var(--swa-t-29);color:#fff}
+/* Several sessions today (issue #423): one box per time, in order, with a smaller time so the list stays short. */
+html body .hero__next .swa-practice.compact .swa-practice__time{font-size:var(--swa-t-20)}
 .hero__next .what{overflow-wrap:anywhere}
 html body .hero__next a{display:inline-flex;align-items:center;min-height:44px;color:#fff;font-weight:600;white-space:nowrap}
 /* The page's column starts where the hero's text does */
@@ -161,10 +163,16 @@ function upcoming(schedules,today,limit=6){
  const groups=[];for(const i of items.sort((a,b)=>(a.date+(a.start||'99')).localeCompare(b.date+(b.start||'99')))){const last=groups[groups.length-1];if(last&&last.date===i.date&&last.start===i.start)last.items.push(i);else groups.push({date:i.date,start:i.start,items:[i]})}
  return groups.slice(0,limit)}
 // Coming up, as one row in the hero: the soonest session (or sessions at the same time) and a link to the calendar.
+// On a day with sessions, every session today is listed, one box per time (issue #423): todayRows below.
 // It is the academy's practice box (issue #340): the session in caps, the day and time larger under it, and one red
 // "Today" line beside the label when the session is today.
 function nextRow(g,today){const now=g.date===today,time=g.start?clock(g.start):g.items.some(i=>i.tba)?'Time to be announced':'';
  return '<span class="lbl">Coming up'+(now?'<b class="today">Today</b>':'')+'</span><span class="swa-practice dark"><span class="swa-practice__name what">'+g.items.map(i=>esc(i.title)).join(', ')+'</span><span class="swa-practice__time when">'+esc([now&&time?'':dayLabel(g.date),time].filter(Boolean).join(' · '))+'</span></span><a href="/calendar">Full calendar →</a>'}
+// Every session today, in time order (issue #423). One time slot reads exactly as nextRow does; several are one smaller
+// box each, under the one red Today line.
+function todayRows(groups){if(groups.length===1)return nextRow(groups[0],groups[0].date);
+ const box=g=>{const time=g.start?clock(g.start):g.items.some(i=>i.tba)?'Time to be announced':'';return '<span class="swa-practice dark compact"><span class="swa-practice__name what">'+g.items.map(i=>esc(i.title)).join(', ')+'</span><span class="swa-practice__time when">'+esc(time)+'</span></span>'};
+ return '<span class="lbl">Coming up<b class="today">Today</b></span>'+groups.map(box).join('')+'<a href="/calendar">Full calendar →</a>'}
 async function get(url){const r=await fetch(url,{cache:'no-store'}),d=await r.json();if(!r.ok)throw Error(d.error||'The schedule could not be loaded. Refresh the page to try again.');return d}
 async function load(){
  try{
@@ -174,8 +182,8 @@ async function load(){
   const programs=now.programs||[];
   $('programs').innerHTML=programs.map((p,i)=>programCard(p,[now,later].filter(Boolean),now.today,i===0)).join('')||'<div class="empty"><p>The programs will be listed here soon. The calendar shows what is on now.</p><a class="button" href="/calendar">See the calendar</a></div>';
   renderSwitch(programs);
-  const next=upcoming([now,later].filter(Boolean),now.today,1);
-  $('week').innerHTML=next.length?nextRow(next[0],now.today):'<span class="lbl">Coming up</span><span class="what">Nothing is scheduled in the next few weeks.</span><a href="/calendar">Full calendar →</a>';
+  const next=upcoming([now,later].filter(Boolean),now.today,40),today=next.filter(g=>g.date===now.today);
+  $('week').innerHTML=today.length?todayRows(today):next.length?nextRow(next[0],now.today):'<span class="lbl">Coming up</span><span class="what">Nothing is scheduled in the next few weeks.</span><a href="/calendar">Full calendar →</a>';
  }catch(e){$('programs').innerHTML='<p style="padding:16px">'+esc(e.message)+'</p>';$('week').innerHTML='<span class="what">'+esc(e.message)+'</span>'}
 }
 load();
