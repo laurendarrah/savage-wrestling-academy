@@ -84,7 +84,11 @@ await step('a test key that Stripe reports for another account is refused, and t
 await step('family pays for a walk-in: checkout opens a Stripe session', async () => {
   await family.goto(BASE + '/register'); await family.waitForSelector('#wrestlerChips [data-wrestler]');
   await family.click('#plan-walkin'); await family.selectOption('#program', 'Intermediate');
-  await family.locator(`[data-day="${ny(1)}"]`).first().click(); await family.locator('[data-slot]').first().click();
+  // The walk-in calendar shows one month; on a month's last day "tomorrow" is on the next one, so turn the page first.
+  await family.waitForSelector('[data-day]');
+  if (ny(1).slice(0, 7) !== ny(0).slice(0, 7)) await family.click('#nextMonth');
+  await family.waitForSelector(`[data-day="${ny(1)}"]`);
+  await family.locator(`[data-day="${ny(1)}"]`).first().click(); await family.waitForSelector('[data-slot]'); await family.locator('[data-slot]').first().click();
   await family.click('#reviewButton'); await family.waitForSelector('#acceptTerms', {state: 'visible'});
   await family.check('#acceptTerms');
   if (SHOTS) await family.screenshot({path: `${SHOTS}/pay-review-walkin.png`, fullPage: true});
