@@ -189,7 +189,7 @@ const schedule = {month: '2026-11', today: '2026-11-11', programs: [{id: 'Elemen
   assert.match(el('week').innerHTML, /<span class="swa-practice__name what">Winter camp \(camp\)<\/span><span class="swa-practice__time when">Thu, Nov 12 · 9:00 AM<\/span>/);
   assert.match(vm.runInContext("nextRow({date:'2026-11-14',start:'',items:[{title:'Single-leg clinic (clinic)',tba:true}]})", ctx), /<span class="swa-practice__name what">Single-leg clinic \(clinic\)<\/span><span class="swa-practice__time when">Sat, Nov 14 · Time to be announced<\/span>/);
   // A session today gets the one red "Today" line beside the label, and the box keeps only the time.
-  assert.match(vm.runInContext("nextRow({date:'2026-11-14',start:'16:00',items:[{title:'Friday Night Live'}]},'2026-11-14')", ctx), /^<span class="lbl">Coming up<b class="today">Today<\/b><\/span><span class="swa-practice dark"><span class="swa-practice__name what">Friday Night Live<\/span><span class="swa-practice__time when">4:00 PM<\/span><\/span>/);
+  assert.match(vm.runInContext("nextRow({date:'2026-11-14',start:'16:00',items:[{title:'Friday Night Live'}]},'2026-11-14')", ctx), /^<span class="lbl">Coming up<b class="today">Today<\/b><\/span><span class="swa-practice dark prog prog-event"><span class="swa-practice__name what">Friday Night Live<\/span><span class="swa-practice__time when">4:00 PM<\/span><\/span>/);
 }
 // Booking: each day with its time; the single-day choices name today; the review lists the chosen days' times.
 {

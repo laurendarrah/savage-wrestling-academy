@@ -59,7 +59,8 @@ function page(file, {fetch, search = '', hidden = []}) {
   assert.match(cards, /">Grades 7–12<\/span><h3>SWA Advanced<\/h3>/, 'approval is said once, in the note');
   // Coming up is one row in the hero (#282): the soonest session, with sessions at the same time sharing it.
   const week = el('week').innerHTML;
-  assert.equal(week, '<span class="lbl">Coming up<b class="today">Today</b></span><span class="swa-practice dark"><span class="swa-practice__name what">SWA Development practice, SWA Intermediate practice</span><span class="swa-practice__time when">6:00 PM</span></span><a href="/calendar">Full calendar →</a>', 'the test clock is Nov 30, so the session is today: the red Today line, and the box keeps the time');
+  // Since #425 each program has its own box in its color, so the two 6:00 PM practices are two boxes.
+  assert.equal(week, '<span class="lbl">Coming up<b class="today">Today</b></span><span class="swa-practice dark compact prog prog-development"><span class="swa-practice__name what">SWA Development practice</span><span class="swa-practice__time when">6:00 PM</span></span><span class="swa-practice dark compact prog prog-intermediate"><span class="swa-practice__name what">SWA Intermediate practice</span><span class="swa-practice__time when">6:00 PM</span></span><a href="/calendar">Full calendar →</a>', 'the test clock is Nov 30, so the session is today: the red Today line, and the box keeps the time');
   assert.doesNotMatch(week, /2026-1|18:00/);
   // Issue #423: every session today is listed, one box per time in order, under the one Today line; the same time shares a box.
   {
@@ -68,8 +69,14 @@ function page(file, {fetch, search = '', hidden = []}) {
     const busy = page('app/welcome/screen.html', {fetch: async url => json(url.includes('month=') ? months['?month=2026-12'] : day)}); await settle();
     const rows = busy.el('week').innerHTML;
     assert.equal((rows.match(/<b class="today">Today<\/b>/g) || []).length, 1, 'one Today line');
-    assert.equal((rows.match(/class="swa-practice dark compact"/g) || []).length, 4, 'four time slots today, each its own box');
-    assert.match(rows, /Friday Night Live<\/span><span class="swa-practice__time when">4:00 PM<\/span>[\s\S]*SWA Development practice, SWA Intermediate practice<\/span><span class="swa-practice__time when">6:00 PM<\/span>[\s\S]*SWA Advanced practice<\/span><span class="swa-practice__time when">7:30 PM<\/span>[\s\S]*Single-leg clinic \(clinic\)<\/span><span class="swa-practice__time when">Time to be announced<\/span>/, 'in time order, a session without a time last');
+    // One box per time and program (#425), each in its program's color: White, Gray, Black, and the event red.
+    assert.deepEqual((rows.match(/class="swa-practice dark compact prog prog-[a-z]+"/g) || []).map(c => c.match(/prog-([a-z]+)"/)[1]), ['event', 'development', 'intermediate', 'advance', 'event'], 'five boxes in time order, each colored');
+    assert.match(rows, /prog-event"><span class="swa-practice__name what">Friday Night Live<\/span><span class="swa-practice__time when">4:00 PM<\/span>[\s\S]*prog-development"><span class="swa-practice__name what">SWA Development practice<\/span><span class="swa-practice__time when">6:00 PM<\/span>[\s\S]*prog-intermediate"><span class="swa-practice__name what">SWA Intermediate practice<\/span><span class="swa-practice__time when">6:00 PM<\/span>[\s\S]*prog-advance"><span class="swa-practice__name what">SWA Advanced practice<\/span><span class="swa-practice__time when">7:30 PM<\/span>[\s\S]*prog-event"><span class="swa-practice__name what">Single-leg clinic \(clinic\)<\/span><span class="swa-practice__time when">Time to be announced<\/span>/, 'in time order, a session without a time last');
+    // The colors come from the program tokens, with each color's own text color; black keeps a light outline.
+    for (const [k, tok] of [['development', 'development'], ['intermediate', 'intermediate'], ['advance', 'advance'], ['event', 'event']])
+      assert.match(busy.html, new RegExp(`html body \\.hero__next \\.swa-practice\\.prog-${k}\\{background:var\\(--swa-prog-${tok}\\);color:var\\(--swa-prog-${tok}-ink\\)\\}`), k);
+    assert.match(busy.html, /html body \.hero__next \.swa-practice\.prog\{border:1px solid rgba\(255,255,255,\.35\)\}/);
+    assert.match(busy.html, /html body \.hero__next \.swa-practice\.prog \.swa-practice__time\{color:inherit\}/, 'the time takes the box’s text color');
     assert.doesNotMatch(rows, /Tue, Dec 1/, 'only today, not tomorrow');
     assert.match(rows, /<a href="\/calendar">Full calendar →<\/a>$/);
     assert.match(busy.html, /html body \.hero__next \.swa-practice\.compact \.swa-practice__time\{font-size:var\(--swa-t-20\)\}/, 'a smaller time when several are listed');
