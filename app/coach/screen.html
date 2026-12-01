@@ -45,6 +45,8 @@ html body #clockCard .cc-role button[aria-pressed=true]{background:#fff;color:va
 html body #clockCard .cc-foot a{color:#fff}
 /* On the clock: the same outlined box with the red bar. */
 html body #clockCard .cc-on{padding:10px 14px;border:1px solid rgba(255,255,255,.24);border-left:4px solid var(--swa-red,#C4222C);border-radius:var(--swa-r-control,8px)}
+/* The practice on the clock in its program's color (issue #439); a light outline keeps the black box visible. */
+html body #clockCard .cc-on.prog{background:var(--prog-bg);border:1px solid rgba(255,255,255,.35)}html body #clockCard .cc-on.prog .cc-eyebrow,html body #clockCard .cc-on.prog .cc-since,html body #clockCard .cc-on.prog .cc-what{color:var(--prog-ink)}
 /* Once the coach is on the clock, check-in is the one red action and Clock out steps back to the quiet shape. */
 html body .tonight.on #clockCard .cc-big[data-cc="out"]{background:transparent;border-color:rgba(255,255,255,.3);color:#fff;box-shadow:none;font-family:var(--swa-body);font-weight:600;font-size:var(--swa-t-20,20px);letter-spacing:0;text-transform:none}
 .tonight .actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
