@@ -35,7 +35,7 @@ const pages = {
   'app/family/screen.html': /<div class="swa-practice'\+\(globalThis\.ProgramColor\?ProgramColor\.cls\(next\):''\)\+'">/,
   'app/wrestler/screen.html': /<div class="swa-practice'\+\(globalThis\.ProgramColor\?ProgramColor\.cls\(n\):''\)\+'">/,
   'app/pass/screen.html': /<div class="swa-practice'\+\(globalThis\.ProgramColor\?ProgramColor\.cls\(n\):''\)\+'">/,
-  'app/coach/screen.html': /<div class="session'\+\(globalThis\.ProgramColor\?ProgramColor\.cls\(s\):''\)\+'">/,
+  'app/coach/screen.html': /<div class="session'\+\(globalThis\.ProgramColor\?ProgramColor\.cls\(\{type:s\.type,program:s\.program\}\):''\)\+'">/,
   'app/portal.html': /const cls=\(\(live\?'now':i===nextUp\?'next':''\)\+\(globalThis\.ProgramColor\?ProgramColor\.cls\(s\):''\)\)\.trim\(\);/,
 };
 for (const [file, box] of Object.entries(pages)) {
