@@ -20,10 +20,19 @@ window.CoachClock = (() => {
 [data-coach-clock] .cc-since{margin:4px 0;font-family:var(--swa-display,Arial,sans-serif);font-weight:800;font-size:clamp(36px,9vw,52px);line-height:1;text-transform:uppercase}
 [data-coach-clock] .cc-what{margin:0;font-weight:600}
 [data-coach-clock] .cc-note,[data-coach-clock] .cc-foot{margin:12px 0 0;font-size:15px;color:var(--swa-muted,#55585F)}
-[data-coach-clock] .cc-status{margin:10px 0 0;font-weight:700}[data-coach-clock] .cc-status:empty{display:none}`;
+[data-coach-clock] .cc-status{margin:10px 0 0;font-weight:700}[data-coach-clock] .cc-status:empty{display:none}
+[data-coach-clock] .cc-on.prog{background:var(--prog-bg);border:1px solid var(--prog-line);border-radius:8px;padding:10px 14px}
+[data-coach-clock] .cc-on.prog .cc-eyebrow,[data-coach-clock] .cc-on.prog .cc-since,[data-coach-clock] .cc-on.prog .cc-what{color:var(--prog-ink)}
+html body [data-coach-clock] .cc-big.prog,html body [data-coach-clock] .cc-big.prog:hover{background:var(--prog-bg);color:var(--prog-ink);border:1px solid var(--prog-line);box-shadow:none}
+html body [data-coach-clock] .cc-big.prog:hover{filter:brightness(.93)}
+[data-coach-clock] .cc-big.prog small{opacity:1}`;
   let duty = null;
   const roots = [];
 
+  // A session's program color (issue #439, public/program-color.js): the fill on the On the clock box and on each Clock in
+  // button (Justin: "still in red even though its swa white"). Nothing when the helper isn't on the page.
+  const PC = () => globalThis.ProgramColor || null;
+  const progCls = key => { const p = PC(); return p ? p.cls(p.fromKey(key)) : ''; };
   // The card for one state of the clock. Pure: it only builds HTML from the /api/coach-time reply.
   function html(d, role, opts = {}) {
     const title = `<h2 id="${esc(opts.titleId || 'clockTitle')}">${d && d.open ? 'On the clock' : 'Clock in'}</h2>`;
@@ -31,7 +40,7 @@ window.CoachClock = (() => {
     if (!d) return title + '<p class="muted">Loading your clock…</p>';
     if (d.open) {
       const o = d.open, since = Date.parse(o.clockIn), now = opts.now ?? Date.now();
-      return title + `<div class="cc-on"><p class="cc-eyebrow">Clocked in</p><p class="cc-since">Since ${esc(clock(o.inTime))}</p>`
+      return title + `<div class="cc-on${o.session ? progCls(o.session.key) : ''}"><p class="cc-eyebrow">Clocked in</p><p class="cc-since">Since ${esc(clock(o.inTime))}</p>`
         + `<p class="cc-what">${o.session ? esc(o.session.title) + ' · ' + esc(clock(o.session.start)) + '–' + esc(clock(o.session.end)) : 'No scheduled practice'} · ${esc(o.dutyLabel)} · ${esc(span((now - since) / 60000))} so far</p></div>`
         + `<button type="button" class="primary cc-big" data-cc="out" data-id="${esc(o.id)}">Clock out<small>Tap when you leave the mat</small></button>`
         + `<p class="cc-note">Pay covers the scheduled practice time${o.session ? ' (' + esc(clock(o.session.start)) + '–' + esc(clock(o.session.end)) + ')' : ''}, not time before or after it.</p>`
@@ -40,7 +49,7 @@ window.CoachClock = (() => {
     const choices = d.choices || [], first = d.suggested || (choices[0] && choices[0].key);
     const roles = `<fieldset class="cc-role"><legend>You are coaching as</legend>${ROLES.map(([k, n]) => `<button type="button" data-duty="${k}" aria-pressed="${role === k}">${n}</button>`).join('')}</fieldset>`;
     const list = [...choices].sort((a, b) => (b.key === first) - (a.key === first)).map(c =>
-      `<button type="button" class="cc-big${c.key === first ? ' primary' : ''}" data-cc="in" data-session="${esc(c.key)}">Clock in<small>${esc(c.title)} · ${esc(clock(c.start))}–${esc(clock(c.end))}</small></button>`).join('');
+      `<button type="button" class="cc-big${c.key === first ? ' primary' : ''}${progCls(c.key)}" data-cc="in" data-session="${esc(c.key)}">Clock in<small>${esc(c.title)} · ${esc(clock(c.start))}–${esc(clock(c.end))}</small></button>`).join('');
     return title + (choices.length ? '<p class="muted">Tap your practice when you start. You can fix a time later if you forget.</p>' : '<p class="muted">Nothing is on the schedule for your programs today.</p>')
       + roles + list
       + `<button type="button" class="cc-other" data-cc="in" data-session="">Clock in without a practice</button>`

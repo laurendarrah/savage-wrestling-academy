@@ -37,7 +37,7 @@ details{margin-top:8px}summary{cursor:pointer;min-height:44px;display:flex;align
 <div class="tiles" id="tiles"><div class="tile"><span class="muted">Paid practice time</span><b id="tMinutes">–</b></div><div class="tile"><span class="muted">Practice amount</span><b id="tPractice">–</b></div><div class="tile"><span class="muted">Lesson shares</span><b id="tLessons">–</b></div><div class="tile"><span class="muted">Waiting for you</span><b id="tWaiting">–</b></div><div class="tile"><span class="muted">Total for the pay period</span><b id="tTotal">–</b><small id="tTotalNote" class="muted"></small></div></div>
 <section id="offBox" aria-labelledby="offTitle"><h2 id="offTitle">Time off</h2><p class="muted">When you approve, the other coaches in the same programs get a notice (without the reason), and the coach’s practices and lessons in those dates are listed here for cover. Nothing is canceled.</p><div id="offPending"></div><h3 id="coverTitle">Needs cover</h3><div id="offApproved"></div></section>
 <div id="coaches"></div></main>
-<script src="/hours-text.js"></script>
+<script src="/program-color.js"></script><script src="/hours-text.js"></script>
 <script src="/period-picker.js"></script>
 <script>
 const $=id=>document.getElementById(id),esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -50,7 +50,7 @@ async function call(body,query=''){const r=await fetch('/api/timesheets'+query,b
 const STATE={empty:'No shifts','not-submitted':'Not sent yet',submitted:'Sent, waiting for you',approved:'Approved'};
 const BADGE={open:'Clocked in',draft:'Not sent',submitted:'Sent',approved:'Approved'};
 function shiftHtml(s){
- const what=(s.session?esc(s.session.title)+' · '+esc(clock(s.session.start))+'–'+esc(clock(s.session.end)):'No scheduled practice')+' · '+esc(s.dutyLabel);
+ const what=(s.session?(globalThis.ProgramColor?ProgramColor.dot(ProgramColor.fromKey(s.session.key)):'')+esc(s.session.title)+' · '+esc(clock(s.session.start))+'–'+esc(clock(s.session.end)):'No scheduled practice')+' · '+esc(s.dutyLabel);
  const worked=s.outTime?'Clocked '+esc(clock(s.inTime))+' – '+esc(clock(s.outTime))+' ('+esc(hoursText(s.clockedMinutes))+')':'Clocked in at '+esc(clock(s.inTime))+', no clock-out yet';
  const paid='Paid '+esc(hoursText(s.paidMinutes))+' at '+esc(money(s.rateCents))+' an hour · '+esc(money(s.amountCents))+(s.ownerSet?' · set by you: '+esc(s.ownerSet.note||''):'');
  const fixable=s.status==='submitted'||s.status==='draft',h=Math.floor(s.paidMinutes/60),m=s.paidMinutes%60;

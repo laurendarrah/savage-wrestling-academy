@@ -491,7 +491,7 @@ function renderWeek(){
  $('week').hidden=!savedProfile||!kids.length||!upcomingLoaded||!upcoming.length;
  if($('week').hidden)return;
  const until=addDays(academyDay(),7),rows=upcoming.slice(1).filter(s=>s.date<=until).slice(0,4);
- $('weekRows').innerHTML=rows.length?'<ul class="swa-rows">'+rows.map(x=>'<li><div class="d">'+esc(dayName(x.date))+'<small>'+esc(clock(x.start)||'All day')+'</small></div><div class="t">'+esc(sessionName(x))+'<small>'+esc(x.wrestler)+' · '+esc(typeof x.dueCents==='number'?dollars(x.dueCents)+' due at the academy':whyShort[x.why]||String(x.why||'').toLowerCase())+'</small></div><div class="r">'+esc(typeLabel[x.type]||'')+'</div></li>').join('')+'</ul>':'<div class="empty"><p>Nothing else this week.</p></div>';
+ $('weekRows').innerHTML=rows.length?'<ul class="swa-rows">'+rows.map(x=>'<li><div class="d">'+esc(dayName(x.date))+'<small>'+esc(clock(x.start)||'All day')+'</small></div><div class="t">'+(globalThis.ProgramColor?ProgramColor.dot(x):'')+esc(sessionName(x))+'<small>'+esc(x.wrestler)+' · '+esc(typeof x.dueCents==='number'?dollars(x.dueCents)+' due at the academy':whyShort[x.why]||String(x.why||'').toLowerCase())+'</small></div><div class="r">'+esc(typeLabel[x.type]||'')+'</div></li>').join('')+'</ul>':'<div class="empty"><p>Nothing else this week.</p></div>';
  const more=$('weekMore');if(kids.length===1){more.href='/wrestler?id='+encodeURIComponent(kids[0].id);more.textContent='All of '+firstName(kids[0].name)+'’s sessions →'}else{more.href='/calendar';more.textContent='See the calendar →'}
 }
 // Book: three equal doors. The walk-in price and what is coming up come from the public schedule.
