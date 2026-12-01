@@ -130,4 +130,7 @@ const json = body => ({ok: true, status: 200, json: async () => body});
   assert.match(read('app/coach-pay/screen.html'), /the site never asks for a tax ID/);
 }
 
+// The date and its button line up (issue #433): no outside margin on the label or buttons inside the row.
+assert.match(read('app/staff/screen.html'), /\.row\{display:flex;flex-wrap:wrap;gap:8px;align-items:end;margin:14px 0\}\.row>label,\.row>button\{margin:0\}/);
+
 console.log('Passed: the owner marks a coach’s W-9 received with the day, changes it or takes it off, owner only and checked on the server, each in the security log; no tax ID, SSN or file is accepted or stored anywhere; Coach pay shows what each coach was paid in a calendar year from the payments recorded, with W-9 status and a spreadsheet, and the totals match the payments.');
