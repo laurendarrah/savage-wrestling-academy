@@ -80,11 +80,14 @@ const {html: clockHtml} = clockBox.CoachClock;
 const on = clockHtml({open: {id: 'e1', clockIn: new Date().toISOString(), inTime: '18:00', dutyLabel: 'Head coach', session: {key: 'practice:Advanced:2026-12-01:19:30', title: 'SWA Advanced', start: '19:30', end: '21:00'}}}, 'head', {now: Date.now()});
 assert.match(on, /<div class="cc-on prog prog-advance"><p class="cc-eyebrow">Clocked in<\/p>/);
 const off = clockHtml({choices: [{key: 'practice:Elementary:2026-12-01:18:00', title: 'SWA Development', start: '18:00', end: '19:30'}, {key: 'live:fnl:2026-12-01', title: 'Friday Night Live', start: '16:00', end: '17:00'}]}, 'head');
-assert.match(off, /data-session="practice:Elementary:2026-12-01:18:00">Clock in<small><i class="prog-dot prog-development" aria-hidden="true"><\/i>SWA Development/);
-assert.match(off, /data-session="live:fnl:2026-12-01">Clock in<small><i class="prog-dot prog-event" aria-hidden="true"><\/i>Friday Night Live/);
+// Each Clock in button is filled with its program's color, not the red action color (Justin, Dec 1).
+assert.match(off, /<button type="button" class="cc-big primary prog prog-development" data-cc="in" data-session="practice:Elementary:2026-12-01:18:00">Clock in<small>SWA Development/);
+assert.match(off, /<button type="button" class="cc-big prog prog-event" data-cc="in" data-session="live:fnl:2026-12-01">Clock in<small>Friday Night Live/);
+assert.match(off, /<button type="button" class="cc-other" data-cc="in" data-session="">Clock in without a practice<\/button>/, 'no practice, no color');
+assert.match(read('public/coach-clock.js'), /html body \[data-coach-clock\] \.cc-big\.prog,html body \[data-coach-clock\] \.cc-big\.prog:hover\{background:var\(--prog-bg\);color:var\(--prog-ink\);border:1px solid var\(--prog-line\);box-shadow:none\}/);
 assert.match(clockHtml({open: {id: 'e2', clockIn: new Date().toISOString(), inTime: '18:00', dutyLabel: 'Head coach', session: null}}, 'head', {now: Date.now()}), /<div class="cc-on">/, 'no practice, no color');
 assert.match(read('public/coach-clock.js'), /\[data-coach-clock\] \.cc-on\.prog\{background:var\(--prog-bg\);border:1px solid var\(--prog-line\);border-radius:8px;padding:10px 14px\}/);
-assert.match(read('app/coach/screen.html'), /html body #clockCard \.cc-on\.prog\{background:var\(--prog-bg\);border:1px solid rgba\(255,255,255,\.35\)\}/);
+assert.match(read('app/coach/screen.html'), /html body #clockCard \.cc-on\.prog,html body #clockCard \.cc-big\.prog\{background:var\(--prog-bg\);border:1px solid rgba\(255,255,255,\.35\)\}/);
 
 // Lists of sessions: a dot beside the practice on the family home, a wrestler's page and the hours pages.
 for (const [file, pattern] of [['app/family/screen.html', /<div class="t">'\+\(globalThis\.ProgramColor\?ProgramColor\.dot\(x\):''\)\+esc\(sessionName\(x\)\)/],
