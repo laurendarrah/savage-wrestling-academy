@@ -1,0 +1,108 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Attendance | Savage Wrestling Academy</title><style>
+/* Attendance (issue #437): each member's practices attended and missed, for a semester, all semesters or a month, with a
+   100% bar per member (attended filled, missed as the track) and the counts written beside it. Owner only. On the
+   design system in public/savage.css; this is the page's own layout. */
+*{box-sizing:border-box}body{margin:0}main{max-width:1100px;margin:auto;padding:24px 16px 56px}
+main>section{margin:0 0 var(--swa-s-24)}[hidden]{display:none!important}
+.muted{color:var(--swa-muted)}
+.vh{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+#status{margin:0 0 var(--swa-s-16);font-weight:600;font-size:var(--swa-t-15)}
+.filters{display:flex;flex-wrap:wrap;gap:var(--swa-s-12);align-items:end;margin:0 0 var(--swa-s-16)}
+.filters label{display:flex;flex-direction:column;gap:6px;min-width:200px;flex:1 1 200px;margin:0}
+/* The headline: everyone's attended share for the period, as a figure. */
+.headline{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 16px;margin:0 0 var(--swa-s-8)}
+.headline b{font-family:var(--swa-display);font-weight:800;font-size:var(--swa-t-50);line-height:1;font-variant-numeric:tabular-nums}
+.headline span{font-size:var(--swa-t-17)}
+.period{margin:0 0 var(--swa-s-16);color:var(--swa-muted);font-size:var(--swa-t-15)}
+/* The legend: a swatch and a name for each part of the bar; the numbers carry the values, so color is never alone. */
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;margin:0 0 var(--swa-s-12);padding:0;list-style:none;font-size:var(--swa-t-15)}
+.legend li{display:inline-flex;align-items:center;gap:8px}.legend i{width:14px;height:14px;border-radius:3px;display:inline-block}
+.att-fill{background:var(--swa-ok)}.miss-fill{background:#D5D7DC}
+/* The bar: two parts with a 2px gap, rounded ends, attended first. */
+.meter{display:flex;gap:2px;height:12px;min-width:120px;width:100%;margin:4px 0 0}
+.meter span{display:block;height:100%;border-radius:4px}
+.table{overflow-x:auto}table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--swa-line);vertical-align:middle}
+th{font-size:var(--swa-t-13);letter-spacing:1px;text-transform:uppercase;color:var(--swa-muted)}
+td small{display:block;color:var(--swa-muted)}td.num,th.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+td.bar{min-width:180px;width:34%}td.bar strong{font-variant-numeric:tabular-nums}
+html body td button.sm{white-space:nowrap}
+tr.open td{border-bottom:0}
+/* One member's practices, under their row. */
+.detail td{background:var(--swa-surface-2)}
+.days{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 0;padding:0;list-style:none}
+.days li{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;font-size:var(--swa-t-13);font-weight:600;border:1px solid var(--swa-line);background:var(--swa-surface)}
+.days li.missed{background:#F1F2F4;color:#3A3D44}.days li.attended{background:var(--swa-ok-bg);color:var(--swa-ok);border-color:#BFDCC8}
+.empty-line{margin:var(--swa-s-12) 0}
+/* Phones: each member is a block (name, program, the two counts, the bar, the button) instead of a wide table. */
+@media(max-width:700px){thead{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+ table,tbody,tr,td{display:block;width:100%}tr{padding:var(--swa-s-12) 0;border-bottom:1px solid var(--swa-line)}tr.open{border-bottom:0}
+ td{border:0;padding:2px 0}td:nth-child(2){color:var(--swa-muted);font-size:var(--swa-t-15)}
+ td.num{display:inline-block;width:auto;margin:4px 16px 0 0;text-align:left}td.num::before{content:attr(data-label) " ";color:var(--swa-muted)}
+ td.bar{width:100%;min-width:0;margin:6px 0}tr.detail{padding:0}tr.detail td{padding:var(--swa-s-12)}}
+</style><link rel="stylesheet" href="/responsive.css"></head><body><main><h1>Attendance</h1>
+<p class="muted">Each member's practices of their program, attended or missed. A member is expected at every practice of their program while the membership or scholarship covers the day; days the academy marked off don't count. Walk-ins, camps and extra practices are not included. A practice counts once it is over.</p>
+<p id="status" role="status" aria-live="polite">Loading…</p>
+<section aria-label="Attendance"><div class="filters"><label>Period<select id="range"></select></label><label>Program<select id="program"><option value="">All programs</option></select></label><label>Find a wrestler<input id="q" type="search" autocomplete="off" placeholder="Wrestler or parent"></label></div>
+<div id="summary" hidden><p class="headline"><b id="pct"></b><span id="pctText"></span></p><p class="period" id="period"></p>
+<ul class="legend" aria-label="Bar colors"><li><i class="att-fill" aria-hidden="true"></i>Attended</li><li><i class="miss-fill" aria-hidden="true"></i>Missed</li></ul></div>
+<div class="table"><table id="table" hidden><thead><tr><th scope="col">Wrestler</th><th scope="col">Program</th><th scope="col" class="num">Attended</th><th scope="col" class="num">Missed</th><th scope="col">Attended share</th><th scope="col"><span class="vh">Practices</span></th></tr></thead><tbody id="rows"></tbody></table></div>
+<p id="empty" class="empty-line muted" hidden></p></section>
+</main><script>
+const $=id=>document.getElementById(id),esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let data=null,openKey='',detail={};
+const longDay=d=>new Date(d+'T12:00:00Z').toLocaleDateString('en-US',{timeZone:'UTC',weekday:'short',month:'short',day:'numeric'});
+const plural=(n,one,many)=>n+' '+(n===1?one:(many||one+'s'));
+// The period list: the semesters (newest first, the one running today marked), all semesters added up, then the last
+// twelve months.
+function rangeOptions(d){
+ const months=[];let y=+d.today.slice(0,4),m=+d.today.slice(5,7);
+ for(let i=0;i<12;i++){const v=y+'-'+String(m).padStart(2,'0');months.push([v,new Date(v+'-15T12:00:00Z').toLocaleDateString('en-US',{timeZone:'UTC',month:'long',year:'numeric'})]);if(--m===0){m=12;y--}}
+ const sem=(d.semesters||[]).map(s=>'<option value="semester:'+esc(s.start)+'">'+esc(s.label)+(s.current?' (current)':'')+'</option>').join('');
+ return (sem?'<optgroup label="Semesters">'+sem+'<option value="all">All semesters</option></optgroup>':'')+'<optgroup label="Months">'+months.map(([v,l])=>'<option value="'+v+'">'+esc(l)+'</option>').join('')+'</optgroup>';
+}
+const programName=id=>((data&&data.programs)||[]).find(p=>p.id===id)?.name||id;
+function shown(){const prog=$('program').value,q=$('q').value.trim().toLowerCase();return data.members.filter(m=>(!prog||m.programs.includes(prog))&&(!q||(m.name+' '+m.parent).toLowerCase().includes(q)))}
+// A member's bar: attended filled, missed as the track, with the share and the counts in text beside it.
+function meter(m){const a=m.total?Math.round(1000*m.attended/m.total)/10:0;
+ return '<strong>'+(m.percent==null?'–':m.percent+'%')+'</strong> <span class="muted">attended</span><span class="meter" role="img" aria-label="'+esc((m.percent??0)+'% attended: '+m.attended+' of '+m.total+' practices, '+m.missed+' missed')+'" title="'+esc(m.attended+' attended, '+m.missed+' missed, of '+m.total)+'">'+(m.attended?'<span class="att-fill" style="width:'+a+'%"></span>':'')+(m.missed?'<span class="miss-fill" style="flex:1"></span>':'')+'</span>'}
+function render(){
+ const list=shown(),t=data.totals;
+ $('summary').hidden=!data.members.length;
+ $('pct').textContent=t.percent==null?'–':t.percent+'%';
+ $('pctText').textContent='attended · '+plural(t.attended,'practice')+' of '+t.total+' · '+t.missed+' missed';
+ $('period').textContent=data.label+' · '+plural(data.members.length,'member')+(data.kind==='all'?' · every semester added up':'');
+ $('table').hidden=!list.length;
+ $('empty').hidden=!!list.length;
+ $('empty').textContent=data.members.length?'No member matches.':'No member practices in this period yet. Once members are checked in at practices that have ended, they show here.';
+ $('rows').innerHTML=list.map(m=>{const k=m.userId+'|'+m.wrestlerId,open=k===openKey;
+  return '<tr'+(open?' class="open"':'')+'><td><strong>'+esc(m.name)+'</strong><small>'+esc(m.parent)+'</small></td><td>'+esc(m.programs.map(programName).join(', '))+'</td><td class="num" data-label="Attended">'+m.attended+'</td><td class="num" data-label="Missed">'+m.missed+'</td><td class="bar">'+meter(m)+'</td><td><button type="button" class="sm" data-member="'+esc(k)+'" aria-expanded="'+open+'">'+(open?'Hide':'Practices')+'</button></td></tr>'
+   +(open?'<tr class="detail"><td colspan="6">'+detailHtml(k)+'</td></tr>':'')}).join('');
+}
+// One member's practices: missed first so they stand out, then attended, each by date.
+function detailHtml(k){const d=detail[k];if(!d)return '<p class="muted">Loading practices…</p>';if(d.error)return '<p>'+esc(d.error)+'</p>';
+ const row=(p,cls,word)=>'<li class="'+cls+'"><span>'+esc(longDay(p.date))+'</span><span class="vh"> '+esc(p.title)+'</span> · '+word+'</li>';
+ const missed=d.practices.filter(p=>!p.attended),came=d.practices.filter(p=>p.attended);
+ return (missed.length?'<p><strong>Missed ('+missed.length+')</strong></p><ul class="days">'+missed.map(p=>row(p,'missed','Missed')).join('')+'</ul>':'<p><strong>No missed practices.</strong></p>')
+  +(came.length?'<p><strong>Attended ('+came.length+')</strong></p><ul class="days">'+came.map(p=>row(p,'attended','Attended')).join('')+'</ul>':'')}
+async function openMember(k){if(openKey===k){openKey='';render();return}openKey=k;render();
+ if(detail[k])return;
+ try{const r=await fetch('/api/payments?attendance='+encodeURIComponent(data.range)+'&wrestler='+encodeURIComponent(k),{cache:'no-store'}),d=await r.json();detail[k]=r.ok?{practices:d.members[0].practices}:{error:d.error||'Could not load the practices.'}}
+ catch{detail[k]={error:'Could not load the practices. Check your connection and try again.'}}
+ if(openKey===k)render()}
+async function load(range){
+ $('status').textContent='Loading…';detail={};openKey='';
+ try{const r=await fetch('/api/payments?attendance='+encodeURIComponent(range),{cache:'no-store'}),d=await r.json();
+  if(r.status===401||r.status===403){location.href='/login';return}
+  if(!r.ok)throw Error(d.error||'Could not load attendance.');
+  data=d;
+  $('range').innerHTML=rangeOptions(d);$('range').value=d.range;
+  const prog=$('program').value;$('program').innerHTML='<option value="">All programs</option>'+(d.programs||[]).map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name)+'</option>').join('');$('program').value=prog;
+  $('status').textContent='';render();
+  try{history.replaceState(null,'',d.range==='semester:'+((d.semesters||[]).find(s=>s.current)||{}).start?location.pathname:location.pathname+'?range='+encodeURIComponent(d.range))}catch{}
+ }catch(e){$('status').textContent=e.message}}
+$('range').onchange=()=>load($('range').value);
+$('program').onchange=render;$('q').oninput=render;
+$('rows').onclick=e=>{const b=e.target.closest('[data-member]');if(b)openMember(b.dataset.member)};
+load(new URLSearchParams(location.search).get('range')||'current');
+</script></body></html>

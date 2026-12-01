@@ -46,6 +46,7 @@ export const OWNER_NAV: OwnerNavGroup[] = [
   {label: 'Families', items: [
     {href: '/accounts', label: 'Families', also: ['/account-setup'], blurb: 'Every family and wrestler, with their approvals and transfers.'},
     {href: '/cards', label: 'Cards & documents', also: ['/waivers', '/consent-forms', '/contracts'], tabs: DOCUMENT_TABS, blurb: 'USA Wrestling cards, the waiver, the Parent Consent Form and coach contracts.'},
+    {href: '/attendance', label: 'Attendance', blurb: 'Each member’s practices attended and missed, by semester, all semesters or month (#437).'},
     {href: '/approvals', label: 'Approvals & scholarships', also: ['/scholarships', '/transfers'], tabs: APPROVAL_TABS, blurb: 'SWA Advanced approvals, scholarships and program transfers.'},
   ]},
   {label: 'Academy', items: [
