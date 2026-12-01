@@ -408,6 +408,9 @@ html body[data-swa-page="/wrestler"] .swa-tabs a[aria-current],html body[data-sw
 .swa-bar__links a{font-family:var(--swa-body);font-weight:700;font-size:15px;letter-spacing:0;text-transform:none;color:#C9CED4;min-height:44px;display:flex;align-items:center;padding:0 12px;border-radius:6px}
 .swa-bar__links a:hover{background:#26272C;color:#FFFFFF}
 .swa-bar__links a[aria-current=page]{color:#FFFFFF;box-shadow:inset 0 -3px 0 var(--swa-red)}
+/* The unread count beside Messages on a desk (issue #440), the same red badge as the phone tab bar's. */
+.swa-bar__badge{display:inline-block;min-width:18px;height:18px;margin-left:6px;padding:0 5px;border-radius:var(--swa-r-chip);background:var(--swa-red);color:#FFFFFF;font-size:11px;font-weight:700;line-height:18px;text-align:center}
+.swa-bar__badge[hidden]{display:none}
 
 /* Calendars and date grids (issue #189). Today gets a red ring (big day cells) or a red underline (small date buttons)
    and a small "Today" tag, using the New York date. A holiday is a quiet label on its day: it never adds or removes a

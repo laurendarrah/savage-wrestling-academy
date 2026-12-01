@@ -1,6 +1,6 @@
 // Family inbox (issue #72): announcements and the private thread with the academy.
 import {verifiedAccount, accountReply, sameOrigin} from '../../../lib/account-auth';
-import {announcementsPage, familyInbox, familyThreadPage, markRead, postMessage} from '../../../lib/messages';
+import {announcementsPage, familyInbox, familyThreadPage, markRead, postMessage, unreadCount} from '../../../lib/messages';
 import {familyNotices} from '../../../lib/notify';
 import {rateLimited} from '../../../lib/rate-limit';
 import {withApi} from '../../../lib/api';
@@ -15,6 +15,8 @@ export const GET = withApi(GET_); async function GET_(request: Request) {
   if (error) return error;
   // Older notices or announcements, or earlier messages in the conversation (issue #46).
   const q = new URL(request.url).searchParams, more = q.get('more'), cursor = q.get('cursor'), id = auth.user!.id;
+  // The unread badge on Messages, on every family page (issue #440, public/inbox-badge.js): the count alone.
+  if (q.get('count') === '1') return accountReply({unread: await unreadCount(id)}, 200, auth.headers);
   if (more === 'notices') return accountReply(await familyNotices(id, cursor), 200, auth.headers);
   if (more === 'announcements') return accountReply(await announcementsPage(id, cursor), 200, auth.headers);
   if (more === 'thread') return accountReply(await familyThreadPage(id, cursor), 200, auth.headers);

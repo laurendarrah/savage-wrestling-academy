@@ -51,7 +51,8 @@ function opensFirst(announcements,notices){
  return a>=0?{announcement:a,notice:-1}:n>=0?{announcement:-1,notice:n}:announcements.length?{announcement:0,notice:-1}:{announcement:-1,notice:0};
 }
 function markShown(el,payload){if(el.open&&el.querySelector('.unread'))call(payload).then(d=>{el.querySelector('summary').classList.remove('unread');el.querySelector('.dot')?.remove();showMarkAll(d)}).catch(()=>{})}
-function showMarkAll(d){$('markAll').hidden=!(d&&d.unread>0)}
+// Mark all as read shows while anything is unread; the Messages badge in the menus follows at once (issue #440).
+function showMarkAll(d){$('markAll').hidden=!(d&&d.unread>0);if(d&&typeof d.unread==='number'&&globalThis.InboxBadge)InboxBadge.set(d.unread)}
 // The inbox shows the newest 50 notices and announcements and the latest 100 messages (issue #46); older ones load
 // on request. `box` holds everything loaded so far.
 let box={};
@@ -60,6 +61,7 @@ async function more(kind){const [list,next]=MORE[kind];try{const r=await fetch('
  box={...box,[list]:kind==='thread'?d[list].concat(box[list]):box[list].concat(d[list]),[next]:d[next]};render(box)}catch(e){$('status').textContent=e.message}}
 function render(d){
  box=d;
+ if(typeof d.unread==='number'&&globalThis.InboxBadge)InboxBadge.set(d.unread);
  const notices=d.notices||[],announcements=d.announcements||[];
  $('noticesMore').hidden=!d.noticesNext;$('announcementsMore').hidden=!d.announcementsNext;$('threadMore').hidden=!d.threadEarlier;
  const open=opensFirst(announcements,notices);
