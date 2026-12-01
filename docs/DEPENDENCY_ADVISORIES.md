@@ -3,7 +3,7 @@
 What `pnpm audit` reports, what was fixed, and why anything left over is acceptable. Update this file whenever an
 upgrade or override changes the picture.
 
-Last checked: November 17, 2026 (issue #357).
+Last checked: December 1, 2026 (issue #431).
 
 | | Low | Moderate | High | Total |
 |---|---|---|---|---|
@@ -14,6 +14,7 @@ Last checked: November 17, 2026 (issue #357).
 | `pnpm audit` after #357 | 0 | 3 | 1 | 4 |
 | `pnpm audit --prod` before #357 | 0 | 2 | 0 | 2 |
 | `pnpm audit --prod` after #357 | 0 | 0 | 0 | 0 |
+| `pnpm audit` on Dec 1, #431 | 0 | 3 | 1 | 5, with 1 critical (ignored until Dec 5, below) |
 
 ## Read this first: `--prod` does not cover everything that ships
 
@@ -85,6 +86,15 @@ running `pnpm audit` without `--prod`.
 - The checks now also run `pnpm audit --audit-level critical` over every dependency, because `--prod` cannot see
   `react-server-dom-webpack` (see "Read this first" above). A critical advisory anywhere fails the checks; triage it
   the same day.
+
+## Ignored for now: cross-spawn (#431, December 1, 2026)
+
+| Advisory | Package and path | Why it is acceptable for a few days | Ends |
+|---|---|---|---|
+| [GHSA-ghv9-86vm-4v8m](https://github.com/advisories/GHSA-ghv9-86vm-4v8m), **critical**: command injection on Windows when spawning batch files | cross-spawn 7.0.6 via eslint 9.39.5 (also through eslint-config-next) | Only the linter uses it, and lint is not part of CI or the build; `dist/server` has no cross-spawn code. The flaw needs Windows and a batch file spawned with arguments an attacker chooses. The fix (7.1.0 to 7.1.2) was published Nov 28–29, younger than `minimumReleaseAge` (7 days), so it can't be installed yet. | On or after Dec 5, 2026: override `cross-spawn@7` to the newest 7.1.x that is 7 days old, remove `GHSA-ghv9-86vm-4v8m` from `auditConfig.ignoreGhsas` in `pnpm-workspace.yaml`, rerun tests, build and audit. |
+
+Justin approved this exception on December 1, 2026 (#431). `auditConfig.ignoreGhsas` skips only the advisories listed. Every other advisory still fails the checks. Each entry
+needs a row here with its reason and end date.
 
 ## What remains (3 moderate and 1 high, all dev-only)
 
