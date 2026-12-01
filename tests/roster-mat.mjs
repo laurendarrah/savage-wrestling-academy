@@ -94,7 +94,8 @@ const row = (p, name) => { const out = p.el('sessions').innerHTML, at = out.inde
   assert.match(p.el('sessions').innerHTML, /No wrestler matches that name\./);
   p.el('search').value = '';
   // Another date for the owner: no Now, the first session opens, and the date and home controls follow the role.
-  const o = page({role: 'owner', date: '2026-12-01', today: ny}); await o.settle();
+  // A fixed date that is never today (it failed on Dec 1, 2026, when the fixed date was today).
+  const o = page({role: 'owner', date: ny === '2026-12-01' ? '2026-12-02' : '2026-12-01', today: ny}); await o.settle();
   assert.doesNotMatch(o.el('switcher').innerHTML, /class="now"/, 'another day has no now'); assert.equal(tabs(o)[0].selected, true);
   assert.equal(o.el('dateLabel').hidden, false); assert.equal(o.el('home').hidden, true);
   assert.equal(p.el('dateLabel').hidden, true); assert.equal(p.el('home').hidden, false); assert.equal(p.el('home').textContent, '← Coach home');

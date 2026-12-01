@@ -125,9 +125,14 @@ $('recordSheet').onclick=e=>{if(e.target===$('recordSheet'))closeRecord()};
 if(document.addEventListener)document.addEventListener('keydown',e=>{if(e.key==='Escape')closeRecord()});
 // The chip filters set the detailed filters underneath them, so the two always agree and the spreadsheet link follows.
 const monthStart=()=>today().slice(0,8)+'01';
-const chips={thisMonth:()=>$('from').value===monthStart()&&$('to').value===today(),today:()=>$('from').value===today()&&$('to').value===today(),chipCash:()=>$('fSource').value==='offline',chipCard:()=>$('fSource').value==='stripe',chipVoided:()=>$('fStatus').value==='canceled'};
+// On the 1st of a month This month and Today are the same dates (issue #429): the one chosen last is the one pressed,
+// so choosing Today shows today instead of turning both off.
+let dateChip='thisMonth';
+const sameRange=()=>monthStart()===today();
+const chips={thisMonth:()=>$('from').value===monthStart()&&$('to').value===today()&&!(sameRange()&&dateChip==='today'),today:()=>$('from').value===today()&&$('to').value===today()&&!(sameRange()&&dateChip!=='today'),chipCash:()=>$('fSource').value==='offline',chipCard:()=>$('fSource').value==='stripe',chipVoided:()=>$('fStatus').value==='canceled'};
 function syncChips(){for(const id in chips){const b=$(id);if(b&&b.setAttribute)b.setAttribute('aria-pressed',String(chips[id]()))}}
 function chip(id){const on=chips[id]();
+ if(id==='thisMonth'||id==='today')dateChip=on?'':id;
  if(id==='thisMonth'){$('from').value=on?'':monthStart();$('to').value=on?'':today()}
  if(id==='today'){$('from').value=on?'':today();$('to').value=on?'':today()}
  if(id==='chipCash')$('fSource').value=on?'':'offline';if(id==='chipCard')$('fSource').value=on?'':'stripe';if(id==='chipVoided')$('fStatus').value=on?'':'canceled';

@@ -28,3 +28,9 @@ overrides:
   # dependent asks for. Remove each once the package that pulls it in requires the fixed version.
   'brace-expansion@5': 5.0.12
   'vinext>image-size': 2.0.4
+# Advisories triaged as not reachable here, each with its reason and end date in docs/DEPENDENCY_ADVISORIES.md.
+auditConfig:
+  ignoreGhsas:
+    # cross-spawn, Windows-only, via eslint (dev tooling, not in CI's build or the Worker). The fix (7.1.x) is younger
+    # than minimumReleaseAge; pin it and remove this line once it is 7 days old (Dec 5, 2026).
+    - GHSA-ghv9-86vm-4v8m
