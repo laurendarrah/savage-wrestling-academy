@@ -136,7 +136,12 @@ coach.el('thisMonth').onclick();await coach.settle();assert.equal(await coach.ru
  // The design pass: day cells are only as tall as a line or two; a chip reads name first, then its time; the plan a
  // coach reads and the month's list are cards; a coach with no plans is told once, in the list.
  assert.match(css,/\.cal-day\{[^}]*min-height:76px/);assert.doesNotMatch(css,/min-height:118px|cal-day\.empty/);
- assert.match(css,/html body \.cal \.cal-item\.has-plan>span:not\(\.vh\),html body \.cal \.cal-item\.p-extra>span\{order:-1;font-weight:700\}/);
+ assert.match(css,/html body \.cal \.cal-item>span:not\(\.vh\)\{order:-1;font-weight:700\}/);
+ // Every practice is a chip in its program's color (issue #429), with the shared tokens the owner's and public
+ // calendars use: no dot for a practice without a plan, and no silver or ink standing in for gray and black.
+ for(const [cls,token] of [['p-Elementary','development'],['p-Intermediate','intermediate'],['p-Advanced','advance'],['p-extra','event']])
+  assert.match(css,new RegExp('html body \\.cal \\.'+cls+',\\.cal-key \\.'+cls+'\\{background:var\\(--swa-prog-'+token+'\\);border-color:var\\(--swa-prog-'+token+'(-line)?\\);color:var\\(--swa-prog-'+token+'-ink\\)\\}'),cls+' is filled with its program color');
+ assert.doesNotMatch(css,/:not\(\.has-plan\)|--swa-silver/,'no dots and no silver');
  assert.match(css,/<section id="planList" aria-labelledby="listHeading"><h2 id="listHeading">/);assert.match(css,/a practice is canceled only when the academy marks a day off/);
  assert.equal(coach.el('status').textContent,'','no second sentence above the calendar');assert.equal(coach.el('planList').hidden,false);
 }

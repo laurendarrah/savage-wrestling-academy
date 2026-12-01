@@ -1,5 +1,5 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Practice plans | Savage</title><style>*{box-sizing:border-box}body{font:16px Arial;line-height:1.6;background:var(--swa-ground,#f3f4f6);color:#18191c;margin:0}main{max-width:1000px;margin:auto;padding:24px}h1{line-height:1.15}section,article{background:white;border:1px solid #ddd;border-radius:10px;padding:24px;margin:20px 0}label{display:block;font-weight:bold;margin:16px 0}input,select,textarea,button{font:inherit}input,select,textarea{display:block;width:100%;padding:12px;border:1px solid #ccc;border-radius:6px;margin-top:6px}input[type=checkbox]{display:inline;width:auto}button{padding:12px;border:1px solid #ccc;border-radius:6px;background:white;color:#18191c;cursor:pointer}.primary{background:#d72732;color:white;border-color:#d72732}button:disabled{opacity:.55}.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.row>label{flex:1;min-width:200px}a{color:#a92330}.muted{color:#626672}.badge{font-size:13px;font-weight:bold}#status{font-weight:bold;scroll-margin-top:20px}.plan-content{white-space:pre-wrap;overflow-wrap:anywhere}.block{background:#fafafa;border:1px solid #ddd;border-radius:8px;padding:18px;margin:18px 0}.drag-handle{touch-action:none;cursor:grab;user-select:none}.block.dragging{opacity:.55}.block.drop-target{outline:3px solid #d72732}.block textarea{background:white}.block-head{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.block-head strong{flex:1}.block-head button{padding:8px 12px}.timing{font-size:13px;color:#626672}fieldset{border:0;padding:0;margin:0}[hidden]{display:none!important}/* Coach month calendar (issue #191). Colors match the coach home's week: SWA Development white, SWA Intermediate
-silver, SWA Advanced black, extra practices, camps and events red. Today is ringed in red (savage.css). */
+gray, SWA Advanced black, extra practices, camps and events red. Today is ringed in red (savage.css). */
 .cal-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px 16px}.cal-head h2{margin:0}.cal-nav{display:flex;gap:6px;flex-wrap:wrap}
 html body .cal-nav button{min-height:44px;padding:6px 14px}
 .cal-key{display:flex;flex-wrap:wrap;gap:6px 12px;margin:12px 0 0;font-size:14px;color:var(--swa-muted)}.cal-key span{display:inline-flex;align-items:center;gap:6px}.cal-key i{display:inline-block;width:14px;height:14px;border-radius:4px;border:1px solid var(--swa-ink)}
@@ -8,11 +8,13 @@ html body .cal-nav button{min-height:44px;padding:6px 14px}
 .cal-day{border:1px solid var(--swa-line);border-radius:8px;padding:8px;min-height:76px;min-width:0;background:var(--swa-white)}
 html body .cal-day h3{margin:0;font-size:14px;font-weight:700;color:var(--swa-muted)}html body .cal-day.is-today h3{color:var(--swa-ink)}.cal-day .d-long{display:none}
 html body .cal .cal-item{display:block;width:100%;min-height:0;margin:6px 0 0;padding:5px 6px;border-radius:6px;text-align:left;font-family:var(--swa-body);font-size:12px;font-weight:400;line-height:1.35;letter-spacing:0;text-transform:none;overflow-wrap:break-word;hyphens:auto;border:1px solid var(--swa-ink);background:var(--swa-white);color:var(--swa-ink);box-shadow:none}
-html body .cal .cal-item.has-plan,html body .cal .cal-item.p-extra{display:flex;flex-direction:column}
-html body .cal .cal-item.has-plan>span:not(.vh),html body .cal .cal-item.p-extra>span{order:-1;font-weight:700}html body .cal .cal-item.has-plan>b,html body .cal .cal-item.p-extra>b{font-weight:400}
+html body .cal .cal-item{display:flex;flex-direction:column}
+html body .cal .cal-item>span:not(.vh){order:-1;font-weight:700}html body .cal .cal-item>b{font-weight:400}
 html body .cal .cal-item b,html body .cal .cal-item span,html body .cal .cal-item small{display:block}html body .cal .cal-item small{margin-top:2px;font-size:11px;font-weight:700;letter-spacing:.4px}
-html body .cal .p-Intermediate,.cal-key .p-Intermediate{background:var(--swa-silver);border-color:var(--swa-silver)}html body .cal .p-Advanced,.cal-key .p-Advanced{background:var(--swa-ink);color:#fff}html body .cal .p-extra,.cal-key .p-extra{background:var(--swa-red);border-color:var(--swa-red);color:#fff}
-html body .cal button.cal-item{cursor:pointer}html body .cal button.cal-item:hover{color:inherit;border-color:var(--swa-red);box-shadow:0 0 0 2px var(--swa-red)}html body .cal button.cal-item.p-Advanced:hover{color:#fff}
+/* Program colors (issue #429), the same tokens as the owner's and public calendars (public/savage.css): SWA Development
+   white, SWA Intermediate gray, SWA Advanced black; extra practices, camps and events red. */
+html body .cal .p-Elementary,.cal-key .p-Elementary{background:var(--swa-prog-development);border-color:var(--swa-prog-development-line);color:var(--swa-prog-development-ink)}html body .cal .p-Intermediate,.cal-key .p-Intermediate{background:var(--swa-prog-intermediate);border-color:var(--swa-prog-intermediate);color:var(--swa-prog-intermediate-ink)}html body .cal .p-Advanced,.cal-key .p-Advanced{background:var(--swa-prog-advance);border-color:var(--swa-prog-advance);color:var(--swa-prog-advance-ink)}html body .cal .p-extra,.cal-key .p-extra{background:var(--swa-prog-event);border-color:var(--swa-prog-event);color:var(--swa-prog-event-ink)}
+html body .cal button.cal-item{cursor:pointer}html body .cal button.cal-item:hover{color:inherit;border-color:var(--swa-red);box-shadow:0 0 0 2px var(--swa-red)}html body .cal button.cal-item.p-Intermediate:hover{color:var(--swa-prog-intermediate-ink)}html body .cal button.cal-item.p-Advanced:hover{color:var(--swa-prog-advance-ink)}
 /* A practice with a shared plan (issue #223): a red ring and a red tick, on the grid and the phone list alike. */
 html body .cal .cal-item.has-plan{border-color:var(--swa-red);box-shadow:inset 0 0 0 1px var(--swa-red)}
 html body .cal .cal-item.has-plan small::before{content:"✓"/"";display:inline-grid;place-items:center;width:15px;height:15px;margin-right:5px;border-radius:50%;background:var(--swa-red);color:#fff;font-size:10px;line-height:1;vertical-align:1px}
@@ -20,21 +22,8 @@ html body .cal .cal-item .vh{position:absolute;width:1px;height:1px;margin:-1px;
 html body .cal .cal-earlier{display:none}
 /* Phones open on this week (issue #286): other days with something on fold behind "Show the whole month". */
 @media(max-width:760px){.cal{grid-template-columns:1fr}.cal-dow,.cal-blank,.cal-day.is-clear,.cal-day.folded{display:none}html body .cal .cal-earlier{display:flex;align-items:center;justify-content:center;width:100%}.cal-day{min-height:0;padding:10px 12px}.cal-day .d-num{display:none}.cal-day .d-long{display:inline}html body .cal .cal-item{font-size:15px;padding:10px 12px}html body .cal .cal-item small{font-size:13px}}
-/* The month (issue #286): a practice with a shared plan is the filled chip; one without is a dot in its program color
-   beside the time, so the plans are the brightest thing on the month. Extra practices, camps and events keep their red
-   chip. The grid shows the dot and the time; the phone list adds the program's name. */
-html body .cal .cal-item:not(.has-plan):not(.p-extra){display:flex;flex-wrap:wrap;align-items:center;gap:0 6px;margin-top:4px;padding:2px 0;border:0;background:none;color:var(--swa-muted);font-size:12px;box-shadow:none}
-html body .cal .cal-item:not(.has-plan):not(.p-extra)::before{content:"";flex:none;width:8px;height:8px;border-radius:50%;background:var(--swa-ink);border:1px solid var(--swa-ink)}
-html body .cal .cal-item.p-Intermediate:not(.has-plan)::before{background:var(--swa-silver);border-color:var(--swa-silver)}
-html body .cal .cal-item.p-Elementary:not(.has-plan)::before{background:#fff;border-color:#999}
-html body .cal .cal-item:not(.has-plan):not(.p-extra) b{display:inline;font-weight:600}
-html body .cal .cal-item:not(.has-plan):not(.p-extra) span,html body .cal .cal-item:not(.has-plan):not(.p-extra) small{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-@media(max-width:760px){
-html body .cal .cal-item:not(.has-plan):not(.p-extra){font-size:15px;padding:6px 0;gap:0 8px}
-html body .cal .cal-item:not(.has-plan):not(.p-extra) span{position:static;width:auto;height:auto;margin:0;overflow:visible;clip:auto;display:inline;order:1;color:var(--swa-ink);font-weight:600}
-html body .cal .cal-item:not(.has-plan):not(.p-extra) span::after{content:" ·";color:var(--swa-muted);font-weight:400}
-html body .cal .cal-item:not(.has-plan):not(.p-extra) b{order:2;font-weight:400}
-}
+/* The month (issues #286, #429): every practice is a chip in its program's color, with or without a plan; a shared
+   plan adds the red ring and tick above. Extra practices, camps and events are red. */
 .vh{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 #plans .swa-table td .muted{font-size:13px}#plans td.right button{margin-left:6px}
 html body .cal-note{margin:12px 0 0;font-size:var(--swa-t-15);max-width:80ch}
