@@ -84,6 +84,8 @@ r = await view('w1');
 const up = r.body.upcoming;
 assert.equal(up.filter(u => u.type === 'practice').length, 21, 'every practice in the next three weeks');
 assert.ok(up.every(u => u.type !== 'practice' || u.title === 'SWA Intermediate'), 'not the Advanced practices');
+// Each practice carries its built-in program for its color on the family pages (issue #435); nothing else does.
+assert.ok(up.every(u => u.type === 'practice' ? u.program === 'Intermediate' : !('program' in u)), 'program on practices only');
 assert.equal(JSON.stringify(up.filter(u => u.type === 'live').map(u => u.date)), JSON.stringify([ny(2)]), 'only the paid extra practice, not ' + ny(9));
 assert.equal(JSON.stringify(up.filter(u => u.type === 'event').map(u => u.date)), JSON.stringify([ny(5), ny(6)]));
 const lesson = up.find(u => u.type === 'lesson'); assert.equal(lesson.title, 'One-on-one lesson with Coach Dana'); assert.equal(lesson.date, ny(3));

@@ -11,7 +11,8 @@ import {academyToday} from './public-schedule';
 import {programOn} from './transfers';
 
 // dueCents: booked to pay cash at the academy and not paid yet (issue #248); shown as "Pay at the academy: $40.00 due".
-type Upcoming = {date: string; start: string | null; end: string | null; title: string; type: string; why: string; dueCents?: number};
+// program: a practice's built-in program id, for its color on the family pages (issue #435).
+type Upcoming = {date: string; start: string | null; end: string | null; title: string; type: string; why: string; dueCents?: number; program?: string};
 const addDays = (d: string, n: number) => new Date(Date.parse(d + 'T12:00:00Z') + n * 86400000).toISOString().slice(0, 10);
 
 type CashDue = {kind: string; program: string | null; item_id: string; session_date: string; amount_cents: number; dates: string; days: string[]};
@@ -51,8 +52,9 @@ export function upcomingFrom(r: Reads, from: string, to: string): Upcoming[] {
           if (orders.some(o => o.kind === s.type && o.item_id === id && o.dates.includes(d))) why = s.type === 'live' ? 'Paid' : 'Registered';
         }
         const owed = !why && cash.find(c => c.days.includes(d) && (s.type === 'practice' ? c.kind === 'walkin' && c.program === s.program : c.kind === s.type && c.item_id === s.key.split(':')[1]));
-        if (owed) out.push({date: d, start: s.start, end: s.end, title: s.title, type: s.type, why: 'Pay at the academy', dueCents: owed.amount_cents});
-        else if (why) out.push({date: d, start: s.start, end: s.end, title: s.title, type: s.type, why});
+        const program = s.type === 'practice' && s.program ? {program: s.program} : {};
+        if (owed) out.push({date: d, start: s.start, end: s.end, title: s.title, type: s.type, ...program, why: 'Pay at the academy', dueCents: owed.amount_cents});
+        else if (why) out.push({date: d, start: s.start, end: s.end, title: s.title, type: s.type, ...program, why});
       }
     }
   }
