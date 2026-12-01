@@ -135,7 +135,7 @@ html body .legend button{display:inline-flex;align-items:center;gap:var(--swa-s-
 html body .legend button[aria-pressed=false]{color:var(--swa-muted);background:transparent;border-style:dashed;text-decoration:line-through}
 .legend i{display:inline-block;flex:none;width:12px;height:12px;border-radius:3px;background:var(--c,#999)}
 .legend button[aria-pressed=false] i{opacity:.35}
-.dp-row i{display:block;width:4px;height:40px;border-radius:2px;background:var(--c,#999)}
+.dp-row i{display:block;width:10px;height:40px;border-radius:3px;background:var(--c,#999)}
 .cal-elementary{--c:var(--swa-prog-development);--ci:var(--swa-prog-development-ink)}.cal-elementary i{box-shadow:inset 0 0 0 1.5px var(--swa-prog-development-line)}.cal-intermediate{--c:var(--swa-prog-intermediate);--ci:var(--swa-prog-intermediate-ink)}.cal-advanced{--c:var(--swa-prog-advance);--ci:var(--swa-prog-advance-ink)}.cal-special{--c:var(--swa-prog-event)}
 .cal-layout{display:block}
 .cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:1px;background:var(--swa-line);border:1px solid var(--swa-line);border-radius:var(--swa-r-card);overflow:hidden}
@@ -161,7 +161,7 @@ html body .cal .day.blank{background:#FAFAFB;cursor:default}.day .n{display:bloc
 @keyframes day-in{from{transform:translateX(16px);opacity:0}to{transform:none;opacity:1}}
 html body .day-panel h2{margin:0 0 var(--swa-s-8);font-size:var(--swa-t-20);outline:none}
 @media(max-width:760px){.cal .day .today-tag{display:none}.cal .day .holiday-tag{width:9px;height:12px;margin:0;overflow:hidden;white-space:nowrap}}.day-panel h2:focus-visible{outline:3px solid var(--swa-red);outline-offset:3px}
-.dp-row{display:grid;grid-template-columns:4px minmax(0,1fr) auto;gap:var(--swa-s-12);align-items:center;padding:var(--swa-s-12) 0;border-top:1px solid var(--swa-line)}.dp-row:first-of-type{border-top:0}
+.dp-row{display:grid;grid-template-columns:10px minmax(0,1fr) auto;gap:var(--swa-s-12);align-items:center;padding:var(--swa-s-12) 0;border-top:1px solid var(--swa-line)}.dp-row:first-of-type{border-top:0}
 .dp-row b{display:block;font-size:var(--swa-t-17);line-height:1.3;overflow-wrap:anywhere}.dp-row small{display:block;margin-top:2px;color:var(--swa-muted);font-size:var(--swa-t-13);line-height:1.4}.dp-row .plan-state{font-weight:600;color:var(--swa-ink)}
 html body .dp-row button{min-height:40px;padding:0 var(--swa-s-12);font-size:var(--swa-t-15);white-space:nowrap}
 .event-time{white-space:nowrap}

@@ -38,6 +38,9 @@ for (const token of ['--swa-s-16', '--swa-t-15', '--swa-r-card', '--swa-surface'
 assert.doesNotMatch(portalCss, /font-size:(?:\d|1[01])px|font:[^;}]*\s(?:\d|1[01])px/, 'no text under 12px');
 assert.match(portal, /\.notice\{[^}]*background:var\(--swa-warn-bg\);border:1px solid var\(--swa-warn-line\);[^}]*color:var\(--swa-warn-ink\)/, 'amber notes use the warning tokens');
 assert.match(read('public/responsive.css'), /\.event\.cal-advanced,[^{]*\{background:var\(--swa-prog-advance,#000\);color:var\(--swa-prog-advance-ink,#fff\)/, 'calendar cards use the program tokens');
+// Week view and the day panel (issue #429): a 10px bar in the program's color, wide enough to read at a glance.
+assert.match(portal, /\.dp-row i\{display:block;width:10px;height:40px;border-radius:3px;background:var\(--c,#999\)\}/);
+assert.match(portal, /\.dp-row\{display:grid;grid-template-columns:10px minmax\(0,1fr\) auto;/);
 
 // Buttons are Barlow sentence case; only the primary is condensed capitals (issue #280). Calendar cards are read, not
 // pressed: they keep their own look, so "6:00 PM–7:30 PM" never breaks over four lines.
