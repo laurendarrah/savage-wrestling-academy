@@ -372,7 +372,7 @@ function cardStatus(w){
 // The same, as one line: the pill and the sentence (the editor's card line, and the tests).
 function cardLine(w){const s=cardStatus(w);return pill(s.label,s.ok)+' '+s.text}
 // Unread announcements and messages (issue #72): a count on the Messages tab (lib/page-chrome.ts familyTabs).
-async function loadUnread(){try{const r=await fetch('/api/inbox',{cache:'no-store'}),d=await r.json();const badge=$('inboxBadge');if(r.ok&&d.unread&&badge){badge.innerHTML=d.unread+'<span class="swa-sr"> new</span>';badge.hidden=false}}catch{}}
+async function loadUnread(){try{const r=await fetch('/api/inbox',{cache:'no-store'}),d=await r.json();const badge=$('inboxBadge');if(r.ok&&d.unread&&badge){badge.innerHTML=d.unread+'<span class="swa-sr"> new</span>';badge.hidden=false}if(r.ok&&globalThis.InboxBadge)InboxBadge.set(d.unread)}catch{}}
 // Waivers (issue #69) and the Parent Consent Form (issue #195): each shown only while the academy requires it.
 let waiverInfo=null,consentInfo=null;
 async function loadWaiver(){try{const r=await fetch('/api/waiver',{cache:'no-store'}),d=await r.json();if(r.ok){waiverInfo=d;refreshHome()}}catch{}}

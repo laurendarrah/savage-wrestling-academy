@@ -22,7 +22,7 @@ const current = (pathname: string, href: string) => (href === pathname || (href 
 export function topBar(pathname: string) {
   const family = familyPage(pathname), at = (href: string) => current(pathname, href);
   const links = family
-    ? `<a href="/"${at('/')}>Home</a><a href="/calendar"${at('/calendar')}>Calendar</a><a href="/pass"${at('/pass')}>Pass</a><a href="/inbox"${at('/inbox')}>Messages</a>`
+    ? `<a href="/"${at('/')}>Home</a><a href="/calendar"${at('/calendar')}>Calendar</a><a href="/pass"${at('/pass')}>Pass</a><a href="/inbox"${at('/inbox')}>Messages<span class="swa-bar__badge" data-inbox-badge hidden></span></a>`
     : `<a href="/calendar"${at('/calendar')}>Calendar</a><a href="/"${at('/')}>Home</a>`;
   return `<header class="swa-bar${family ? ' swa-bar--family' : ''}"><div class="swa-bar__inner">`
     + '<a class="swa-bar__home" href="/" aria-label="Savage Wrestling Academy home"><img src="/brand/savage-logo-128.png" alt="" width="40" height="40"><span class="swa-bar__word">SAVAGE</span></a>'
@@ -31,7 +31,8 @@ export function topBar(pathname: string) {
 }
 
 // The phone tab bar on family pages: Home, Calendar, Pass, Messages, Account (the family home's Account menu). The
-// Messages tab carries an unread count the family home fills in (#inboxBadge). Styled in public/savage.css (.swa-tabs).
+// Messages tab and the top bar's Messages link carry the unread count, which public/inbox-badge.js fills in on every
+// family page (issue #440; marked data-inbox-badge). Styled in public/savage.css (.swa-tabs, .swa-bar__badge).
 const TAB_ICONS: Record<string, string> = {
   home: '<path d="M3 11l9-8 9 8v10a1 1 0 0 1-1 1h-5v-7h-6v7H4a1 1 0 0 1-1-1z"/>',
   calendar: '<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
@@ -39,12 +40,14 @@ const TAB_ICONS: Record<string, string> = {
   messages: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
   account: '<circle cx="12" cy="8" r="4"/><path d="M20 21a8 8 0 0 0-16 0"/>',
 };
+// The script that fills the unread badges on a family page (issue #440).
+const INBOX_BADGE = '<script src="/inbox-badge.js" defer></script>';
 export function familyTabs(pathname: string) {
   const icon = (name: string) => `<svg viewBox="0 0 24 24" aria-hidden="true">${TAB_ICONS[name]}</svg>`;
   const tab = (href: string, name: string, label: string, extra = '') => `<a href="${href}"${current(pathname, href)}${extra}>${icon(name)}${label}</a>`;
   return '<nav class="swa-tabs" aria-label="Family">'
     + tab('/', 'home', 'Home') + tab('/calendar', 'calendar', 'Calendar') + tab('/pass', 'pass', 'Pass')
-    + tab('/inbox', 'messages', 'Messages<span class="swa-tabs__badge" id="inboxBadge" hidden></span>', ' id="inboxLink"')
+    + tab('/inbox', 'messages', 'Messages<span class="swa-tabs__badge" id="inboxBadge" data-inbox-badge hidden></span>', ' id="inboxLink"')
     + tab('/family#account', 'account', 'Account')
     + '</nav>';
 }
@@ -152,7 +155,7 @@ export function decoratePage(html: string, pathname: string, ownerShell = false)
   // Inside the owner shell every page opens with the title row, the owner guide under /help included.
   if (ownerShell && body) return wrapOwnerBody(dashboard ? out.replace(body[0], tagged) : pageHead(out.replace(body[0], tagged), pathname, {band: false, after: ownerTabs(pathname)}), pathname);
   out = body ? out.replace(body[0], tagged + topBar(pathname)) : topBar(pathname) + out;
-  if (familyPage(pathname)) out = out.includes('</body>') ? out.replace('</body>', familyTabs(pathname) + '</body>') : out + familyTabs(pathname);
+  if (familyPage(pathname)) { const tail = familyTabs(pathname) + INBOX_BADGE; out = out.includes('</body>') ? out.replace('</body>', tail + '</body>') : out + tail; }
   return pageHead(out, pathname);
 }
 
