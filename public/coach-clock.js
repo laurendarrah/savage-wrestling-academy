@@ -24,7 +24,8 @@ window.CoachClock = (() => {
 [data-coach-clock] .cc-on.prog{background:var(--prog-bg);border:1px solid var(--prog-line);border-radius:8px;padding:10px 14px}
 [data-coach-clock] .cc-on.prog .cc-eyebrow,[data-coach-clock] .cc-on.prog .cc-since,[data-coach-clock] .cc-on.prog .cc-what{color:var(--prog-ink)}
 html body [data-coach-clock] .cc-big.prog,html body [data-coach-clock] .cc-big.prog:hover{background:var(--prog-bg);color:var(--prog-ink);border:1px solid var(--prog-line);box-shadow:none}
-html body [data-coach-clock] .cc-big.prog:hover{filter:brightness(.93)}`;
+html body [data-coach-clock] .cc-big.prog:hover{filter:brightness(.93)}
+[data-coach-clock] .cc-big.prog small{opacity:1}`;
   let duty = null;
   const roots = [];
 

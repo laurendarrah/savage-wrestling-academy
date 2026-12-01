@@ -84,6 +84,7 @@ const off = clockHtml({choices: [{key: 'practice:Elementary:2026-12-01:18:00', t
 assert.match(off, /<button type="button" class="cc-big primary prog prog-development" data-cc="in" data-session="practice:Elementary:2026-12-01:18:00">Clock in<small>SWA Development/);
 assert.match(off, /<button type="button" class="cc-big prog prog-event" data-cc="in" data-session="live:fnl:2026-12-01">Clock in<small>Friday Night Live/);
 assert.match(off, /<button type="button" class="cc-other" data-cc="in" data-session="">Clock in without a practice<\/button>/, 'no practice, no color');
+assert.match(read('public/coach-clock.js'), /\[data-coach-clock\] \.cc-big\.prog small\{opacity:1\}/, 'the line under Clock in stays solid: white at 92% on the event red is under 4.5:1');
 assert.match(read('public/coach-clock.js'), /html body \[data-coach-clock\] \.cc-big\.prog,html body \[data-coach-clock\] \.cc-big\.prog:hover\{background:var\(--prog-bg\);color:var\(--prog-ink\);border:1px solid var\(--prog-line\);box-shadow:none\}/);
 assert.match(clockHtml({open: {id: 'e2', clockIn: new Date().toISOString(), inTime: '18:00', dutyLabel: 'Head coach', session: null}}, 'head', {now: Date.now()}), /<div class="cc-on">/, 'no practice, no color');
 assert.match(read('public/coach-clock.js'), /\[data-coach-clock\] \.cc-on\.prog\{background:var\(--prog-bg\);border:1px solid var\(--prog-line\);border-radius:8px;padding:10px 14px\}/);
