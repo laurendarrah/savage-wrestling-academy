@@ -5,7 +5,7 @@
 // in view. InboxBadge.set(n) updates it at once (the Messages page calls it after marking messages read);
 // InboxBadge.refresh() asks again.
 (function (root) {
-  const label = n => (n > 9 ? '9+' : String(n)) + '<span class="swa-sr"> new</span>';
+  const label = n => n + '<span class="swa-sr"> new</span>';
   function set(n) {
     if (typeof document === 'undefined') return;
     n = Math.max(0, Number(n) || 0);

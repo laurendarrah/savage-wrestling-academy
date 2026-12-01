@@ -44,7 +44,7 @@ vm.runInNewContext(readFileSync('public/inbox-badge.js', 'utf8'), ctx);
 await new Promise(r => setTimeout(r, 10));
 assert.equal(asked, 1, 'asks when the page opens');
 assert.deepEqual(badges.map(b => [b.innerHTML, b.hidden]), [['3<span class="swa-sr"> new</span>', false], ['3<span class="swa-sr"> new</span>', false]], 'both badges: the count, "new" for screen readers');
-ctx.InboxBadge.set(14); assert.equal(badges[0].innerHTML, '9+<span class="swa-sr"> new</span>', 'past nine it says 9+');
+ctx.InboxBadge.set(14); assert.equal(badges[0].innerHTML, '14<span class="swa-sr"> new</span>', 'the exact number; the badge widens');
 ctx.InboxBadge.set(0); assert.deepEqual(badges.map(b => [b.innerHTML, b.hidden]), [['', true], ['', true]], 'nothing unread: no badge');
 reply = {unread: 1}; listeners.visibilitychange(); await new Promise(r => setTimeout(r, 10));
 assert.equal(asked, 2, 'asks again when the page comes back into view'); assert.equal(badges[1].hidden, false);
@@ -55,4 +55,4 @@ assert.match(inboxPage, /function render\(d\)\{\n box=d;\n if\(typeof d\.unread=
 assert.match(inboxPage, /function showMarkAll\(d\)\{[^\n]*InboxBadge\.set\(d\.unread\)\}/, 'opening a message or Mark all as read clears it at once');
 assert.match(readFileSync('app/family/screen.html', 'utf8'), /if\(r\.ok&&globalThis\.InboxBadge\)InboxBadge\.set\(d\.unread\)/);
 
-console.log('Passed: the Messages badge on every family page (tab bar and top bar), its count from /api/inbox?count=1 for the signed-in family only, 9+, cleared on reading and refreshed when the page comes back.');
+console.log('Passed: the Messages badge on every family page (tab bar and top bar), its count from /api/inbox?count=1 for the signed-in family only, cleared on reading and refreshed when the page comes back.');
