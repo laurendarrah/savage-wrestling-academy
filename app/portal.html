@@ -80,6 +80,10 @@ html body .card.dark h2.swa-label a{color:#FFFFFF;text-decoration-color:rgba(255
 .tl{list-style:none;margin:0;padding:0;display:grid;gap:var(--swa-s-8)}
 .tl li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:var(--swa-s-16);align-items:center;padding:var(--swa-s-12) var(--swa-s-16) var(--swa-s-12) calc(var(--swa-s-16) + 4px);border:1px solid rgba(255,255,255,.22);border-radius:var(--swa-r-control);box-shadow:inset 4px 0 0 var(--swa-dark-3)}
 .tl li.next,.tl li.now{box-shadow:inset 4px 0 0 var(--swa-red)}
+/* Each session in its program's color (issue #435, public/program-color.js and savage.css); the red bar still marks
+   what is on now or next, and a light outline keeps the black box visible on the dark card. */
+.tl li.prog{background:var(--prog-bg);border-color:rgba(255,255,255,.35);box-shadow:none}.tl li.prog.next,.tl li.prog.now{box-shadow:inset 6px 0 0 var(--swa-red)}
+.tl li.prog .w b,.tl li.prog .t,.tl li.prog .r b,.tl li.prog .on{color:var(--prog-ink)}.tl li.prog .w small,.tl li.prog .r{color:var(--prog-sub)}
 .tl .w{min-width:0;overflow-wrap:anywhere}
 .tl .on{display:block;margin:0 0 var(--swa-s-4);font-weight:700;font-size:var(--swa-t-13);letter-spacing:1.6px;text-transform:uppercase;color:#FF7B82}
 .tl .w b{display:block;font-weight:700;font-size:var(--swa-t-13);letter-spacing:1.6px;text-transform:uppercase;line-height:1.3;color:#FFFFFF}
@@ -229,7 +233,7 @@ html body .modal .card.event-card{border:0;box-shadow:none;padding:0}
 #eventDates+button{justify-self:start}#campDays,#singleEventDate,#campPrice{display:grid;gap:var(--swa-s-12)}#campDays>p,#singleEventDate>p{margin:0;color:var(--swa-muted);font-size:var(--swa-t-13)}
 @media(max-width:650px){.camp-date-row{grid-template-columns:repeat(2,minmax(0,1fr))}.camp-date-row label:first-child{grid-column:1/-1}.pair{grid-template-columns:minmax(0,1fr)}.modalback{padding:var(--swa-s-12);align-items:flex-start;overflow:auto}.modal{padding:var(--swa-s-16);max-height:none}
  .swa-title__actions>.primary{flex-basis:100%}}
-</style><link rel="stylesheet" href="/responsive.css"></head><body><main id="main"></main><div id="overlay"></div><div id="toast"></div><script src="/portal-workspace.js"></script><script>
+</style><link rel="stylesheet" href="/responsive.css"></head><body><main id="main"></main><div id="overlay"></div><div id="toast"></div><script src="/program-color.js"></script><script src="/portal-workspace.js"></script><script>
 // Program, grade, schedule, holiday, event and price rules are typed modules in lib/workspace/, loaded above as
 // /portal-workspace.js (issue #45). This script draws the pages and saves the settings document.
 const W=SwaWorkspace;
@@ -481,7 +485,8 @@ async function loadToday(){
  const timeSpan=(a,b)=>{if(!a)return 'Time to be announced';const s=clockTime(a);if(!b)return s;const e=clockTime(b);return (s.slice(-2)===e.slice(-2)?s.replace(/ (AM|PM)$/,''):s)+'–'+e};
  if(roster){const nextUp=sessions.findIndex(s=>!s.end||now<s.end),rows=sessions.map((s,i)=>{const plan=s.type==='practice'?planOf(s.program,s.date):null,live=s.start&&s.end&&s.start<=now&&now<s.end;
    const sub=s.type==='practice'?(plan?(plan.published?'Plan shared':'Draft plan')+(plan.title?' · '+plan.title:''):'No plan yet'):s.type==='live'?'Extra practice':'Camp, clinic or event';
-   return `<li${live?' class="now"':i===nextUp?' class="next"':''}><div class="w">${live?'<span class="on">On the mat now</span>':''}<b>${esc(s.title)}</b><span class="t">${esc(timeSpan(s.start,s.end))}</span><small>${esc(s.entries.length?sub:sub+' · Nobody registered yet')}</small></div><div class="r">${s.entries.length?`<b>${s.checkedIn}</b> / ${s.entries.length}<small>checked in</small>`:''}</div></li>`}).join('');
+   const cls=((live?'now':i===nextUp?'next':'')+(globalThis.ProgramColor?ProgramColor.cls(s):'')).trim();
+   return `<li${cls?` class="${cls}"`:''}><div class="w">${live?'<span class="on">On the mat now</span>':''}<b>${esc(s.title)}</b><span class="t">${esc(timeSpan(s.start,s.end))}</span><small>${esc(s.entries.length?sub:sub+' · Nobody registered yet')}</small></div><div class="r">${s.entries.length?`<b>${s.checkedIn}</b> / ${s.entries.length}<small>checked in</small>`:''}</div></li>`}).join('');
   put('tonightBody',(rows?`<ul class="tl">${rows}</ul>`:'<p class="empty-line">No practices or events today.</p>')+'<a class="button primary" href="/roster">Open check-in</a>')}
  else put('tonightBody','<p class="empty-line">Could not load today’s sessions.</p><a class="button primary" href="/roster">Open check-in</a>');
  // ---- Needs you: what needs a decision today (the launch checklist's open items follow, from loadLaunch) ----

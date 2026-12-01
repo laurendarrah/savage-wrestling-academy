@@ -34,8 +34,9 @@ function page(file, fetch, {hash = '', extra = {}} = {}) {
   assert.equal(p.el('sessions').innerHTML, '<p class="muted">Nothing is on the mat for your programs today.</p>'); assert.equal(p.el('todayDate').textContent, 'Saturday, Nov 14');
   // A practice box: name, time, count. A camp day with no time yet says so; text is escaped.
   p.ctx.list = [{title: 'Winter <camp>', type: 'event', start: null, end: null, entries: [{}], checkedIn: 0}, {title: 'Open mat', type: 'live', start: null, entries: [], checkedIn: 0}, {title: 'SWA Advanced', start: '09:00', end: '10:30', entries: [{}, {}], checkedIn: 2}];
-  assert.equal(p.run('todayHtml(list)'), '<div class="session"><span class="name">Winter &lt;camp&gt;</span><span class="time">Time to be announced</span><span class="count"><b>0 of 1</b> checked in</span></div>'
-    + '<div class="session"><span class="name">Open mat</span><span class="time">All day</span><span class="count"><b>0 of 0</b> checked in</span></div>'
+  // Camps, events and extra practices are in the event red, practices in their program's color (issue #435).
+  assert.equal(p.run('todayHtml(list)'), '<div class="session prog prog-event"><span class="name">Winter &lt;camp&gt;</span><span class="time">Time to be announced</span><span class="count"><b>0 of 1</b> checked in</span></div>'
+    + '<div class="session prog prog-event"><span class="name">Open mat</span><span class="time">All day</span><span class="count"><b>0 of 0</b> checked in</span></div>'
     + '<div class="session"><span class="name">SWA Advanced</span><span class="time">9:00 AM–10:30 AM</span><span class="count"><b>2 of 2</b> checked in</span></div>');
   assert.equal(p.run('longDay("")'), ''); assert.equal(p.run('longDay("2026-12-02")'), 'Wednesday, Dec 2');
   // With lessons, the explanation shows again.
