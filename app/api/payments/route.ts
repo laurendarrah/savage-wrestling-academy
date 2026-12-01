@@ -27,6 +27,16 @@ export const GET = withApi(GET_); async function GET_(request: Request) {
   if (q.get('attention') === '1') return reply(await paymentAttention());
   // Issue #413: every running monthly membership, for the owner's Memberships page. Canceling is the action below.
   if (q.get('memberships') === '1') { const {ownerMemberships} = await import('../../../lib/memberships'); return reply(await ownerMemberships()); }
+  // Issue #437: each member's practices attended and missed, for the owner's Attendance page. The list leaves out each
+  // practice; opening a member asks again with wrestler=userId|wrestlerId for that member's practices.
+  if (q.get('attendance')) {
+    const {attendanceReport} = await import('../../../lib/attendance-report');
+    const report = await attendanceReport(q.get('attendance')!);
+    if (!report) return reply({error: 'Choose a semester, all semesters or a month.'}, 400);
+    const one = q.get('wrestler');
+    if (one) { const m = report.members.find(x => `${x.userId}|${x.wrestlerId}` === one); return m ? reply({...report, members: [m]}) : reply({error: 'That wrestler has no member practices in this period.'}, 404); }
+    return reply({...report, members: report.members.map(({practices, ...m}) => m)});
+  }
   if (q.get('attempts') === '1') return reply(await paymentAttempts({q: q.get('q'), days: q.get('days') === 'all' ? 36500 : 90}));
   const filters = {from: q.get('from') ?? undefined, to: q.get('to') ?? undefined, status: q.get('status') ?? undefined, kind: q.get('kind') ?? undefined, source: q.get('source') ?? undefined,
     collector: q.get('collector') ?? undefined};
