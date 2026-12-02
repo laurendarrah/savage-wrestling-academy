@@ -78,7 +78,7 @@ order('m-lee', 'w3', ny(-10), ny(27)); subscription('m-lee', 'sub_lee', 'past_du
 order('m-kai', 'w4', ny(-10), ny(20)); subscription('m-kai', 'sub_kai', 'active', ny(20), ny(20));
 const row = id => sqlite.prepare('SELECT * FROM orders WHERE id=?').get(id);
 const sub = id => sqlite.prepare('SELECT * FROM subscriptions WHERE order_id=?').get(id);
-const freezeRow = id => sqlite.prepare('SELECT * FROM membership_freezes WHERE order_id=? ORDER BY created_at DESC').get(id);
+const freezeRow = id => sqlite.prepare('SELECT * FROM membership_freezes WHERE order_id=? ORDER BY created_at DESC,rowid DESC').get(id);
 const post = body => paymentsApi.POST(new Request('https://a.test/api/payments', {method: 'POST', headers: {'content-type': 'application/json', origin: 'https://a.test'}, body: JSON.stringify(body)})).then(async r => ({status: r.status, body: await r.json()}));
 const freeze = (orderId, backOn, noteSeen = true) => post({action: 'membership-freeze', orderId, backOn, noteSeen});
 const change = (orderId, backOn) => post({action: 'membership-freeze-change', orderId, backOn});
