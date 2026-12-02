@@ -98,7 +98,7 @@ export async function noticePaymentRecorded(orderId: string) {
   if (!o || o.status !== 'paid') return;
   await notify([{userId: o.user_id, email: o.email, kind: 'payment_recorded', dedupeKey: `payment:${o.id}`, link: '/family#purchaseHistory',
     subject: `Payment received: ${o.item_label}`,
-    body: `The academy recorded your payment of $${(o.amount_cents / 100).toFixed(2)} for ${o.item_label} (${o.wrestler_name}). It now shows in your family account.`}]);
+    body: `The academy recorded your payment of $${(o.amount_cents / 100).toFixed(2)} for ${o.item_label} (${o.wrestler_name}).${o.kind === 'monthly' && o.term_start ? ` It covers ${longDate(o.term_start)} through ${longDate(o.term_end)}.` : ''} It now shows in your family account.`}]);
 }
 
 // A paid lesson: tell the coach (email) and confirm to the family.
@@ -290,7 +290,22 @@ export async function dailyReminders(force = false, today = academyToday()) {
     }
     saved += await notify(list);
   }
-  return saved;
+  return saved + await cashMonthsDue(today);
+}
+
+// A month of membership paid at the academy (issue #451) runs out in 3 days or less and nothing is paid after it: the
+// family is reminded once per month, to pay the next one at the academy. Justin decided on Dec 2. A month paid by card
+// renews by itself and is left out.
+export const CASH_DUE_DAYS = 3;
+export async function cashMonthsDue(today = academyToday()) {
+  const until = new Date(Date.parse(today + 'T12:00:00Z') + CASH_DUE_DAYS * 864e5).toISOString().slice(0, 10);
+  const rows = (await env.DB!.prepare(`SELECT o.id,o.user_id,o.email,o.wrestler_name,o.item_label,o.term_end FROM orders o LEFT JOIN subscriptions s ON s.order_id=o.id
+    WHERE s.order_id IS NULL AND o.source='offline' AND o.status='paid' AND o.kind='monthly' AND o.term_end>=? AND o.term_end<=?
+      AND NOT EXISTS (SELECT 1 FROM orders n WHERE n.user_id=o.user_id AND n.wrestler_id=o.wrestler_id AND n.program=o.program AND n.status='paid' AND n.kind IN ('monthly','annual') AND n.term_end>o.term_end)
+    ORDER BY o.term_end,o.created_at,o.rowid`).bind(today, until).all<any>()).results;
+  return notify(rows.map(o => ({userId: o.user_id, email: o.email, kind: 'cash_month_due', dedupeKey: `cash-month-due:${o.id}:${o.term_end}`, link: '/family#summary',
+    subject: `${o.wrestler_name}'s next month is due ${longDate(o.term_end)}`,
+    body: `${o.wrestler_name}'s ${o.item_label}, paid at the academy, runs through ${longDate(o.term_end)}. Please pay the next month at the academy by then so ${o.wrestler_name} stays on the practice roster.`})));
 }
 
 // The owner asked one family (or one coach) to sign a document again (issue #239), with the reason.

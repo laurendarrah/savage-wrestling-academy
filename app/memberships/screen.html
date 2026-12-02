@@ -16,6 +16,7 @@ td small{display:block;color:var(--swa-muted)}td.money,th.money{text-align:right
 .test{display:inline-block;margin-left:6px;font-size:var(--swa-t-13);font-weight:700;color:var(--swa-muted)}
 .result{display:block;margin-top:6px;font-size:var(--swa-t-13);font-weight:600}
 .state.frozen{background:#E8F0FB;color:#1D4E89}
+.state.due{background:var(--swa-warn-bg);color:var(--swa-warn-ink)}
 /* Freeze (issue #443): a small form under the row's buttons. */
 .freeze-form{display:grid;gap:8px;margin-top:8px;padding:12px;border:1px solid var(--swa-line);border-radius:var(--swa-r-control);background:var(--swa-surface-2);min-width:240px}
 .freeze-form label{margin:0}.freeze-form .check{display:flex;gap:8px;align-items:flex-start;font-weight:600}.freeze-form .check input{margin-top:3px}
@@ -38,9 +39,11 @@ td small{display:block;color:var(--swa-muted)}td.money,th.money{text-align:right
 const $=id=>document.getElementById(id),esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money=c=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format((c||0)/100);
 const longDate=d=>d?new Date(d+'T12:00:00Z').toLocaleDateString('en-US',{timeZone:'UTC',month:'short',day:'numeric',year:'numeric'}):'';
+// A month paid at the academy that runs out within 3 days, with nothing paid after it (issue #451), reads Due.
+const shortDate=d=>d?new Date(d+'T12:00:00Z').toLocaleDateString('en-US',{timeZone:'UTC',month:'short',day:'numeric'}):'';
 const STATE={active:'Active',ending:'Canceled',past_due:'Card payment failed',paused:'Paused',frozen:'Frozen'};
 // What the state means, in a short line under it.
-function stateNote(m){if(m.state==='frozen'&&m.freeze)return 'Back '+longDate(m.freeze.endDate)+' · '+(m.plan==='academy'?'paid through '+longDate(m.freeze.resumeOn):'next payment '+longDate(m.freeze.resumeOn));if(m.plan==='academy')return 'Paid at the academy';if(m.state==='ending')return 'Ends '+longDate(m.endsOn||m.paidThrough);if(m.state==='past_due')return 'Stripe is retrying the card';if(m.state==='paused')return 'The family restarts it from their account';if(m.plan==='twelve-month'&&m.endsOn)return '12-month plan, ends '+longDate(m.endsOn);return ''}
+function stateNote(m){if(m.state==='frozen'&&m.freeze)return 'Back '+longDate(m.freeze.endDate)+' · '+(m.plan==='academy'?'paid through '+longDate(m.freeze.resumeOn):'next payment '+longDate(m.freeze.resumeOn));if(m.plan==='academy')return 'Paid at the academy'+(m.due?' · record the next month on Payments':m.paidAhead?' · next month paid ahead':'');if(m.state==='ending')return 'Ends '+longDate(m.endsOn||m.paidThrough);if(m.state==='past_due')return 'Stripe is retrying the card';if(m.state==='paused')return 'The family restarts it from their account';if(m.plan==='twelve-month'&&m.endsOn)return '12-month plan, ends '+longDate(m.endsOn);return ''}
 let list=[],results={},today='',open='';
 // The same date a number of months later (the last day of a shorter month), as on the server.
 function addMonths(d,n){const [y,m,day]=d.split('-').map(Number),last=new Date(Date.UTC(y,m-1+n+1,0)).getUTCDate();return new Date(Date.UTC(y,m-1+n,Math.min(day,last),12)).toISOString().slice(0,10)}
@@ -60,10 +63,10 @@ function rowHtml(m){const note=stateNote(m),res=results[m.orderId];
   +(m.freeze?'<button type="button" data-open="'+esc(m.orderId)+'">Change the day back</button><button type="button" data-unfreeze="'+esc(m.orderId)+'">End freeze now</button>':'')
   +(m.canCancel?'<button type="button" data-cancel="'+esc(m.orderId)+'">Cancel membership</button>':'')+'</div>'+freezeHtml(m);
  return '<tr><td><strong>'+esc(m.wrestler)+'</strong>'+(m.livemode?'':'<span class="test">Test</span>')+'<small>'+esc([m.parent,m.email].filter(Boolean).join(' · '))+'</small></td><td>'+esc(m.program||'')+'</td><td class="money">'+esc(money(m.amountCents))+(m.upfront?'<small>paid upfront</small>':'')+'</td><td class="date" data-label="Started">'+esc(longDate(m.startedOn))+'</td><td class="date" data-label="Paid through">'+esc(longDate(m.paidThrough))+'</td>'
-  +'<td><span class="state '+esc(m.state)+'">'+esc(STATE[m.state]||m.state)+'</span>'+(note?'<small>'+esc(note)+'</small>':'')+'</td><td>'+action+(res?'<span class="result" role="status">'+esc(res)+'</span>':'')+'</td></tr>'}
+  +'<td><span class="state '+esc(m.due?'due':m.state)+'">'+esc(m.due?'Due '+shortDate(m.paidThrough):STATE[m.state]||m.state)+'</span>'+(note?'<small>'+esc(note)+'</small>':'')+'</td><td>'+action+(res?'<span class="result" role="status">'+esc(res)+'</span>':'')+'</td></tr>'}
 function render(){const rows=shown();$('rows').innerHTML=rows.map(rowHtml).join('');$('empty').hidden=!!rows.length;
  const n=s=>list.filter(m=>m.state===s).length;
- $('counts').textContent=list.length?list.length+' running · '+n('active')+' active · '+(n('frozen')?n('frozen')+' frozen · ':'')+n('past_due')+' card failed · '+n('paused')+' paused · '+n('ending')+' canceled, still running':'';
+ $('counts').textContent=list.length?list.length+' running · '+n('active')+' active · '+(list.some(m=>m.due)?list.filter(m=>m.due).length+' due · ':'')+(n('frozen')?n('frozen')+' frozen · ':'')+n('past_due')+' card failed · '+n('paused')+' paused · '+n('ending')+' canceled, still running':'';
  document.querySelectorAll('[data-cancel]').forEach(b=>b.onclick=()=>cancel(b.dataset.cancel));
  document.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>{open=open===b.dataset.open?'':b.dataset.open;render()});
  document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>{open='';render()});

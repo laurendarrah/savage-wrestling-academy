@@ -65,7 +65,8 @@ export const POST = withApi(POST_); async function POST_(request: Request) {
     const q = await previewOffline(input);
     if (!q.ok) return reply({error: q.error}, q.status);
     if (!q.charge) return reply({error: 'This item has no price set.'}, 400);
-    return reply({item: q.charge.itemLabel, wrestler: q.wrestler.name, listCents: q.charge.baseCents, suggestedCents: q.charge.amountCents, dates: q.charge.dates});
+    return reply({item: q.charge.itemLabel, wrestler: q.wrestler.name, listCents: q.charge.baseCents, suggestedCents: q.charge.amountCents, dates: q.charge.dates,
+      covers: q.term ? {from: q.term.start, to: q.term.end, after: q.term.after} : null});
   }
   if (input?.action === 'record') {
     const r = await recordOffline(input, auth.owner.userId);

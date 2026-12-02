@@ -10,7 +10,7 @@
 //   lib/stripe-webhook.ts). Nothing here marks anything paid or refunded.
 import {env} from 'cloudflare:workers';
 import {storedStripeKeyFor, stripeClientFor} from './stripe-test';
-import {noticeMembershipCanceled, quietly} from './notify';
+import {noticeMembershipCanceled, quietly, CASH_DUE_DAYS} from './notify';
 import {programName} from './program-names';
 import {academyToday} from './public-schedule';
 import {runningFreezes, latestBack} from './membership-freeze';
@@ -62,16 +62,20 @@ export type MembershipState = 'active' | 'ending' | 'past_due' | 'paused' | 'fro
 export type OwnerMembership = {orderId: string; wrestler: string; parent: string; email: string; program: string | null; amountCents: number;
   startedOn: string; paidThrough: string; endsOn: string | null; state: MembershipState; canCancel: boolean; plan: 'monthly' | 'twelve-month' | 'academy'; livemode: boolean;
   // latestBack: the latest day back, 3 months from the freeze's start (or from today for a new freeze).
-  canFreeze: boolean; freeze: {startDate: string; endDate: string; resumeOn: string} | null; latestBack: string; upfront?: boolean};
+  canFreeze: boolean; freeze: {startDate: string; endDate: string; resumeOn: string} | null; latestBack: string; upfront?: boolean;
+  // A membership paid at the academy month by month (issue #451): its months are one row, paid through the last one;
+  // due from 3 days before that (the family is emailed then too, lib/notify.ts cashMonthsDue). A freeze moves the months
+  // paid ahead along with it (lib/membership-freeze.ts).
+  due?: boolean; paidAhead?: boolean};
 export async function ownerMemberships(today = academyToday()): Promise<{memberships: OwnerMembership[]; today: string}> {
   const [subs, academy, freezes] = await Promise.all([
     env.DB!.prepare(`SELECT o.id,o.wrestler_name,o.email,o.program,o.amount_cents,o.livemode,s.status,s.term_start,s.paid_through,s.cancel_at,s.payments_total,
       json_extract(f.payload,'$.parentName') AS parent
     FROM subscriptions s JOIN orders o ON o.id=s.order_id LEFT JOIN family_accounts f ON f.user_id=o.user_id
     WHERE s.status IN ('active','past_due','paused') AND o.status='paid' ORDER BY o.wrestler_name COLLATE NOCASE, o.id LIMIT 2000`).all<any>(),
-    env.DB!.prepare(`SELECT o.id,o.kind,o.wrestler_name,o.email,o.program,o.amount_cents,o.livemode,o.term_start,o.term_end,json_extract(f.payload,'$.parentName') AS parent
+    env.DB!.prepare(`SELECT o.id,o.kind,o.user_id,o.wrestler_id,o.wrestler_name,o.email,o.program,o.amount_cents,o.livemode,o.term_start,o.term_end,json_extract(f.payload,'$.parentName') AS parent
     FROM orders o LEFT JOIN subscriptions s ON s.order_id=o.id LEFT JOIN family_accounts f ON f.user_id=o.user_id
-    WHERE s.order_id IS NULL AND o.status='paid' AND o.kind IN ('monthly','annual') AND o.term_start IS NOT NULL AND o.term_end>=? ORDER BY o.wrestler_name COLLATE NOCASE, o.id LIMIT 2000`).bind(today).all<any>(),
+    WHERE s.order_id IS NULL AND o.status='paid' AND o.kind IN ('monthly','annual') AND o.term_start IS NOT NULL AND o.term_end>=? ORDER BY o.wrestler_name COLLATE NOCASE, o.term_start, o.id LIMIT 2000`).bind(today).all<any>(),
     runningFreezes(today),
   ]);
   const freezeOf = (id: string) => { const f = freezes.get(id); return f ? {startDate: f.start_date, endDate: f.end_date, resumeOn: f.resume_on} : null; };
@@ -88,11 +92,22 @@ export async function ownerMemberships(today = academyToday()): Promise<{members
       startedOn: r.term_start, paidThrough: r.paid_through, endsOn: r.cancel_at ?? null, state, canCancel: state === 'active' || state === 'past_due' || state === 'frozen',
       plan: twelve ? 'twelve-month' : 'monthly', livemode: r.livemode === 1, canFreeze: state === 'active' && covers(r.term_start, r.paid_through), freeze, latestBack: latest(r.id)};
   });
+  // Months paid at the academy for the same wrestler and program, one after another, are one membership: the row is the
+  // month running now (or the first to come), paid through the last month's end.
+  const chains = new Map<string, any[]>();
   for (const r of academy.results as any[]) {
-    const freeze = freezeOf(r.id);
+    const key = [r.user_id, r.wrestler_id, r.program, r.kind].join('|');
+    if (!chains.has(key)) chains.set(key, []);
+    chains.get(key)!.push(r);
+  }
+  const dueFrom = new Date(Date.parse(today + 'T12:00:00Z') + CASH_DUE_DAYS * 864e5).toISOString().slice(0, 10);
+  for (const months of chains.values()) {
+    const r = months.find(m => covers(m.term_start, m.term_end)) ?? months[0], last = months.reduce((a, m) => m.term_end > a ? m.term_end : a, r.term_end);
+    const freeze = freezeOf(r.id), paidAhead = months.some(m => m !== r && m.term_start >= r.term_end), upfront = r.kind === 'annual';
     rows.push({orderId: r.id, wrestler: r.wrestler_name, parent: r.parent || '', email: r.email, program: r.program ? programName(r.program) : null, amountCents: r.amount_cents,
-      startedOn: r.term_start, paidThrough: r.term_end, endsOn: r.term_end, state: freeze ? 'frozen' : 'active', canCancel: false, plan: 'academy', livemode: r.livemode === 1,
-      canFreeze: !freeze && covers(r.term_start, r.term_end), freeze, latestBack: latest(r.id), upfront: r.kind === 'annual'});
+      startedOn: months[0].term_start, paidThrough: last, endsOn: last, state: freeze ? 'frozen' : 'active', canCancel: false, plan: 'academy', livemode: r.livemode === 1,
+      canFreeze: !freeze && covers(r.term_start, r.term_end), freeze, latestBack: latest(r.id), upfront,
+      due: !upfront && !freeze && last <= dueFrom, paidAhead});
   }
   rows.sort((a, b) => a.wrestler.localeCompare(b.wrestler, 'en', {sensitivity: 'base'}) || a.orderId.localeCompare(b.orderId));
   return {memberships: rows, today};
