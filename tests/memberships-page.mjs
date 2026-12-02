@@ -11,10 +11,10 @@ const m = (o) => ({orderId: 'o' + Math.random().toString(36).slice(2, 8), wrestl
 const list = [m({orderId: 'a1'}), m({orderId: 'p1', wrestler: 'Jo <b>Two</b>', parent: 'Riley Parent', email: 'riley@example.test', state: 'past_due'}),
   m({orderId: 'z1', wrestler: 'Zed Paused', state: 'paused', canCancel: false}), m({orderId: 'e1', wrestler: 'Eli Ending', state: 'ending', canCancel: false, endsOn: '2026-12-05', livemode: false})];
 const nodes = new Map(), el = id => { if (!nodes.has(id)) nodes.set(id, {id, value: id === 'show' ? 'all' : '', hidden: false, innerHTML: '', textContent: ''}); return nodes.get(id); };
-const calls = [], confirmed = [];
+const calls = [], confirmed = [], opened = [];
 let cancelReply = {status: 200, body: {ok: true, endsOn: '2026-12-05', wrestler: 'Sam Example'}};
 const ctx = vm.createContext({document: {getElementById: el, querySelectorAll: () => []}, Intl, Date, JSON, Promise, Error, String, Object, Array, Number, console,
-  confirm: text => { confirmed.push(text); return true; },
+  confirm: text => { confirmed.push(text); return true; }, SwaDelete: {open: (box, opts) => { box.hidden = false; opened.push({box, opts}); }},
   fetch: async (url, o) => { const body = o?.body ? JSON.parse(o.body) : null; calls.push({url, body}); const r = body ? cancelReply : {status: 200, body: {memberships: list}}; return {ok: r.status === 200, status: r.status, json: async () => r.body}; }});
 vm.runInContext(src.match(/<script>([\s\S]*)<\/script>/)[1], ctx);
 const settle = async () => { for (let i = 0; i < 10; i++) await new Promise(r => setImmediate(r)); };
@@ -44,16 +44,27 @@ assert.equal((el('rows').innerHTML.match(/<tr>/g) || []).length, 1, 'search cove
 el('q').value = 'nobody'; vm.runInContext('render()', ctx); assert.equal(el('empty').hidden, false);
 el('q').value = '';
 
-// Cancel: the same confirmation and action as Payments; the result shows on the row.
-await vm.runInContext("cancel('a1')", ctx); await settle();
-assert.match(confirmed[0], /^Cancel Sam Example’s membership for the family\? No more charges\. Sam Example stays on the roster through the end of the paid month, and the family gets an email\.$/);
-assert.deepEqual(calls.find(c => c.body).body, {action: 'membership-cancel', orderId: 'a1'});
+// Cancel: what will happen, then type CANCEL MEMBERSHIP (issue #447), the same as on Payments; the result shows on the row.
+assert.match(rows, /data-cancel="a1">Cancel membership<\/button><\/div><div class="del-box" id="cancel-a1" hidden><\/div>/);
+vm.runInContext("cancel('a1')", ctx);
+assert.equal(confirmed.length, 0, 'no yes/no question any more');
+assert.equal(opened[0].box, el('cancel-a1')); assert.equal(opened[0].opts.word, 'CANCEL MEMBERSHIP'); assert.equal(opened[0].opts.label, 'Cancel membership');
+assert.equal(opened[0].opts.warning, 'This cancels Sam Example’s monthly membership for the family. No more charges. Sam Example stays on the roster through the end of the paid month, and the family gets an email.');
+await opened[0].opts.run('CANCEL MEMBERSHIP'); await settle();
+assert.deepEqual(calls.find(c => c.body).body, {action: 'membership-cancel', orderId: 'a1', confirm: 'CANCEL MEMBERSHIP'});
 assert.equal(calls.at(-1).url, '/api/payments?memberships=1', 'the list reloads after canceling');
 assert.match(el('rows').innerHTML, /<span class="result" role="status">Canceled\. Sam Example can practice through Dec 5, 2026\.<\/span>/);
 // A refusal is shown on the row, in the server's words.
 cancelReply = {status: 409, body: {error: 'This membership is already canceled.'}};
-await vm.runInContext("cancel('p1')", ctx); await settle();
-assert.match(el('rows').innerHTML, /<span class="result" role="status">This membership is already canceled\.<\/span>/);
+vm.runInContext("cancel('p1')", ctx);
+await assert.rejects(opened[1].opts.run('cancel membership'), /This membership is already canceled\./, 'the box shows the server’s refusal');
+
+// Payments cancels the same way: the typed box under its button, the same phrase, the phrase sent to the server.
+const payments = readFileSync('app/payments/screen.html', 'utf8');
+assert.match(payments, /data-cancel-membership="\$\{esc\(p\.id\)\}">Cancel membership<\/button><div class="del-box" id="cm-\$\{esc\(p\.id\)\}" hidden><\/div>/);
+assert.match(payments, /SwaDelete\.open\(box,\{word:'CANCEL MEMBERSHIP',label:'Cancel membership'/); assert.match(payments, /\{action:'membership-cancel',orderId:id,confirm:typed\}/);
+assert.doesNotMatch(payments, /confirm\('Cancel '/, 'no yes/no question there either');
+for (const page of [src, payments]) assert.ok(page.indexOf('<script src="/delete-confirm.js"></script>') > 0 && page.indexOf('<script src="/delete-confirm.js"></script>') < page.indexOf('<script>'), 'the box script loads first');
 
 // The page is in the owner navigation, right under Payments, and is an owner page.
 assert.match(readFileSync('lib/owner-nav.ts', 'utf8'), /\{href: '\/payments'[^\n]*\n\s*\{href: '\/memberships', label: 'Memberships'/);

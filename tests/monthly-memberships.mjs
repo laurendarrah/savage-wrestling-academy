@@ -288,7 +288,10 @@ assert.equal((await startCheckout('w2')).status, 409, 'once restarted, a second 
 
 // --- The owner cancels for a family from Payments; a past-due membership is canceled at Stripe at once ---
 sqlite.prepare("UPDATE subscriptions SET status='past_due' WHERE order_id=?").run(restart.body.orderId);
-const owner = await paymentsApi.POST(new Request('https://a.test/api/payments', {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify({action: 'membership-cancel', orderId: restart.body.orderId})}));
+// Only after the owner typed CANCEL MEMBERSHIP (issue #447), checked on the server too.
+const ownerCancel = confirm => paymentsApi.POST(new Request('https://a.test/api/payments', {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify({action: 'membership-cancel', orderId: restart.body.orderId, ...(confirm === undefined ? {} : {confirm})})}));
+for (const typed of [undefined, 'DELETE', 'cancel']) { const r = await ownerCancel(typed); assert.equal(r.status, 400); assert.equal((await r.json()).error, 'Type CANCEL MEMBERSHIP to confirm, then try again.'); }
+const owner = await ownerCancel('Cancel Membership');
 assert.equal(owner.status, 200);
 assert.deepEqual(JSON.parse(JSON.stringify(stripe.cancels.at(-1))), {id: 'sub_3', params: {cancellation_details: {comment: 'Canceled by the academy on the website'}}, opts: {idempotencyKey: 'cancel-now-' + restart.body.orderId}});
 assert.match(notices('membership_canceled').at(-1).body, /^The academy canceled Jo's/);
