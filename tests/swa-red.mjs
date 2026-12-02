@@ -55,9 +55,12 @@ assert.match(read('app/api/staff/route.ts'), /p\.length<=PROGRAM_IDS\.length&&/,
 const form = extra => ({name: 'SWA Red', grades: 'Grades 7–12 · Girls', description: 'x', price: '200.00', walkInPrice: '40.00', ...extra});
 assert.equal(programFromForm({...red, hidden: true}, form({visibility: '1', shown: 'on'})).value.hidden, false, 'turned on');
 assert.equal(programFromForm({...red, hidden: false}, form({visibility: '1'})).value.hidden, true, 'turned off');
-assert.equal(programFromForm({...academy.programs[0]}, form({})).value.hidden, undefined, 'the other programs have no switch');
+assert.equal(programFromForm({...academy.programs[0]}, form({})).value.hidden, undefined, 'a form without the switch leaves it as it was');
+assert.equal(programFromForm({...academy.programs[0]}, form({visibility: '1'})).value.hidden, true, 'any program can be hidden');
 const portal = read('app/portal.html');
-assert.match(portal, /\$\{p\.id==='Womens'\|\|p\.hidden\?`<input type="hidden" name="visibility" value="1"><label class="check"><input type="checkbox" name="shown" \$\{p\.hidden\?'':'checked'\}> <span>Show on the site<\/span><\/label>/);
+assert.match(portal, /'On the site: families see it on the welcome page, calendar and Choose training\. Untick it to hide it everywhere, rosters included\.'\}<\/p>`\}/);
+// Issue #456 (Justin: "make all the programs with the check box to show on the site"): every program card has it.
+assert.match(portal, /\$\{`<input type="hidden" name="visibility" value="1"><label class="check"><input type="checkbox" name="shown" \$\{p\.hidden\?'':'checked'\}> <span>Show on the site<\/span><\/label>/);
 
 // ---------- Girl / Boy on a wrestler ----------
 const profile = gender => ({parentName: 'Pat', phone: '555-0150', wrestlers: [{id: 'w1', name: 'Sam', grade: '9', usawNumber: '', usawExpires: '', ...(gender === undefined ? {} : {gender})}]});
