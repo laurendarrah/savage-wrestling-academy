@@ -34,7 +34,7 @@ assert.match(rows, /<td class="money">\$200\.00<\/td>/);
 assert.equal(el('counts').textContent, '4 running · 1 active · 1 card failed · 1 paused · 1 canceled, still running');
 // No separate pause (Justin, Nov 24); a freeze for any reason, up to 3 months (Justin, Dec 2, issue #443; tests/membership-freeze.mjs).
 assert.doesNotMatch(src.replace(/\/\*[\s\S]*?\*\//g, ''), /data-pause|>Pause\b|Pause membership/i, 'no general pause button');
-assert.match(src, />Freeze<\/button>/); assert.doesNotMatch(src, /doctor|injur/i, 'any reason: no injury wording');
+assert.match(src, />Freeze membership<\/button>/, 'the row button says Freeze membership (#449)'); assert.doesNotMatch(src, /doctor|injur/i, 'any reason: no injury wording');
 
 // Filter and search.
 el('show').value = 'paused'; vm.runInContext('render()', ctx);
