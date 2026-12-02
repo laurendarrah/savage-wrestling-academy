@@ -39,15 +39,24 @@ const billingInstant = (d: string) => Math.floor(Date.parse(d + 'T17:00:00Z') / 
 export type Freeze = {id: string; order_id: string; start_date: string; end_date: string; owed_days: number; resume_on: string; payments_at_freeze: number | null};
 export {frozenOn, NOT_FROZEN} from './freeze-dates';
 
-type Row = {id: string; user_id: string; wrestler_name: string; kind: string; term_start: string | null; term_end: string | null; livemode: number;
+type Row = {id: string; user_id: string; wrestler_id: string; program: string | null; wrestler_name: string; kind: string; term_start: string | null; term_end: string | null; livemode: number;
   sub_id: string | null; sub_status: string | null; paid_through: string | null; cancel_at: string | null; payments_total: number | null; payments_made: number | null};
 async function membership(orderId: string) {
-  return env.DB!.prepare(`SELECT o.id,o.user_id,o.wrestler_name,o.kind,o.term_start,o.term_end,o.livemode,s.stripe_subscription_id AS sub_id,s.status AS sub_status,s.paid_through,s.cancel_at,
+  return env.DB!.prepare(`SELECT o.id,o.user_id,o.wrestler_id,o.program,o.wrestler_name,o.kind,o.term_start,o.term_end,o.livemode,s.stripe_subscription_id AS sub_id,s.status AS sub_status,s.paid_through,s.cancel_at,
       s.payments_total,s.payments_made FROM orders o LEFT JOIN subscriptions s ON s.order_id=o.id WHERE o.id=? AND o.status='paid' AND o.kind IN ('monthly','annual')`).bind(orderId).first<Row>();
 }
 export async function currentFreeze(orderId: string, today = academyToday()) {
   return env.DB!.prepare('SELECT id,order_id,start_date,end_date,owed_days,resume_on,payments_at_freeze FROM membership_freezes WHERE order_id=? AND end_date>? ORDER BY start_date DESC LIMIT 1')
     .bind(orderId, today).first<Freeze>();
+}
+
+// Months paid at the academy after this one (issue #451: a family can pay the next month before this one ends). They
+// move with the freeze, by the same number of days as the paid-through day, so they still follow on with no gap.
+async function laterMonths(m: Row, after: string, by: number, at: string) {
+  if (m.sub_id || !by) return [];
+  const rows = (await env.DB!.prepare(`SELECT id,term_start,term_end FROM orders WHERE user_id=? AND wrestler_id=? AND program IS ? AND id<>? AND status='paid' AND kind IN ('monthly','annual') AND term_start>=?`)
+    .bind(m.user_id, m.wrestler_id, m.program, m.id, after).all<{id: string; term_start: string; term_end: string}>()).results;
+  return rows.map(r => env.DB!.prepare('UPDATE orders SET term_start=?,term_end=?,updated_at=? WHERE id=?').bind(addDays(r.term_start, by), addDays(r.term_end, by), at, r.id));
 }
 
 // The latest day back: 3 months from the day the freeze started.
@@ -88,7 +97,9 @@ export async function freezeMembership(input: any, ownerId: string, today = acad
   if (tooFar) return {status: 400, error: tooFar};
   const failed = await moveCharge(m, resumeOn, `freeze-${id}`);
   if (failed) return {status: 502, error: failed};
+  const later = await laterMonths(m, paidEnd, daysBetween(paidEnd, resumeOn), at);
   await env.DB!.batch([
+    ...later,
     env.DB!.prepare('INSERT INTO membership_freezes(id,order_id,start_date,end_date,owed_days,resume_on,payments_at_freeze,approved_by,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?)')
       .bind(id, m.id, today, back, owed, resumeOn, m.sub_id ? m.payments_made : null, ownerId, at, at),
     env.DB!.prepare('UPDATE orders SET term_end=?,updated_at=? WHERE id=?').bind(resumeOn, at, m.id),
@@ -114,7 +125,9 @@ export async function changeFreeze(input: any, ownerId: string, today = academyT
   if (tooFar) return {status: 400, error: tooFar};
   const failed = await moveCharge(m, resumeOn, `freeze-${f.id}-${endDate}`);
   if (failed) return {status: 502, error: failed};
+  const later = await laterMonths(m, f.resume_on, daysBetween(f.resume_on, resumeOn), at);
   await env.DB!.batch([
+    ...later,
     env.DB!.prepare('UPDATE membership_freezes SET end_date=?,resume_on=?,updated_at=? WHERE id=?').bind(endDate, resumeOn, at, f.id),
     env.DB!.prepare('UPDATE orders SET term_end=?,updated_at=? WHERE id=?').bind(resumeOn, at, m.id),
     ...(m.sub_id ? [env.DB!.prepare('UPDATE subscriptions SET paid_through=?,updated_at=? WHERE order_id=?').bind(resumeOn, at, m.id)] : []),

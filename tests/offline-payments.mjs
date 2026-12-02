@@ -72,7 +72,8 @@ assert.equal((await post({action: 'preview', userId: 'nobody', wrestlerId: 'w-p1
 assert.equal((await rec({...walk, method: 'bitcoin'})).status, 400, 'unknown method');
 assert.equal((await rec({...walk, amountCents: 4001})).status, 400, 'cannot exceed the listed price');
 assert.equal((await rec({...walk, paidOn: ny(2)})).status, 400, 'no future dates');
-assert.equal((await rec({kind: 'monthly', program: 'Intermediate'})).status, 400, 'monthly is not an offline type');
+// A month of membership paid in cash is an offline type since Dec 2 (issue #451, tests/cash-month.mjs).
+assert.notEqual((await post({action: 'preview', userId: 'p1', wrestlerId: 'w-p1', kind: 'monthly', program: 'Intermediate'})).body.error, 'Choose a family, wrestler and payment type.', 'monthly is an offline type');
 // A year paid upfront is not offered, at the academy either (decision Q9 in #197, issue #210).
 assert.equal((await rec({kind: 'annual', program: 'Intermediate', amountCents: 240000})).status, 400, 'no upfront year');
 assert.equal((await post({action: 'preview', userId: 'p1', wrestlerId: 'w-p1', kind: 'annual', program: 'Intermediate'})).status, 400);

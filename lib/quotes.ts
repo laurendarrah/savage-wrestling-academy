@@ -38,7 +38,9 @@ export type Quote =
   | {ok: false; status: number; error: string; extra?: Record<string, unknown>};
 
 // ownerRecording: the owner is recording a payment taken at the academy, so a private lesson group needs no invite code.
-export type QuoteOptions = {checkoutKinds?: ReadonlySet<string>; ownerRecording?: boolean};
+// cashMonth (issue #451): the owner records a month of membership paid at the academy. A month already running doesn't
+// stop it: the new month starts where the paid one ends (lib/offline-payments.ts cashMonthTerm).
+export type QuoteOptions = {checkoutKinds?: ReadonlySet<string>; ownerRecording?: boolean; cashMonth?: boolean};
 // The review wording depends on whether this kind of purchase can be paid online yet.
 const tail = (opts: QuoteOptions | undefined, kind: ChargeKind | null) =>
   kind && opts?.checkoutKinds?.has(kind)
@@ -102,7 +104,7 @@ export async function quoteMembership(userId: string, input: any, opts?: QuoteOp
   // A paused membership (#313) is restarted with a new sign-up from today, with no back pay, even on its last paid day.
   const paused = membership ? await pausedMembership(userId, w.id, p.id) : null;
   const active = membership ? await paidMembership(userId, w.id, today, p.id) : null;
-  if (active && active.id !== paused?.id)
+  if (active && active.id !== paused?.id && !opts?.cashMonth)
     return fail(409, 'This wrestler already has an active paid membership in this program. View it in your family account.');
   // A member is never charged for a practice the membership already covers (issue #272): the same check stops a
   // walk-in at the academy (lib/offline-payments.ts) and a cash booking (lib/cash-bookings.ts).

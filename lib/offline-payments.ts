@@ -10,15 +10,17 @@ import {BATCH_SIZE, keysetPage, type Page, type SortCol} from './paging';
 import {refundedByOrder, type RefundRow} from './card-refunds';
 import {academyDay, academyDayStart} from './datetime';
 import {collectorKeySql, collectorNameSql} from './collectors';
+import {paidThroughAfter} from './membership-term';
 
 export const METHODS = ['cash', 'check', 'venmo', 'zelle', 'card-in-person', 'other'] as const;
 // A membership paid upfront for the year is not offered, online or at the academy (decision Q9 in #197, issue #210).
-export const OFFLINE_KINDS = ['walkin', 'event', 'live', 'lesson'] as const;
+// A month of membership paid in cash is (issue #451, Justin, Dec 2): see cashMonthTerm below.
+export const OFFLINE_KINDS = ['walkin', 'monthly', 'event', 'live', 'lesson'] as const;
 type Kind = typeof OFFLINE_KINDS[number];
 
 export type OfflineInput = {
   userId: string; wrestlerId: string; kind: Kind;
-  program?: string; date?: string; practiceId?: string;   // walkin
+  program?: string; date?: string; practiceId?: string;   // walkin (monthly: program)
   eventId?: string; option?: string;                       // event
   liveId?: string;                                         // live (uses date)
   openingId?: string; format?: string;                     // lesson
@@ -27,14 +29,37 @@ export type OfflineInput = {
 
 const validDate = (d: unknown): d is string => typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d) && new Date(d + 'T12:00:00Z').toISOString().slice(0, 10) === d;
 
+// A month of membership paid at the academy (issue #451). Justin decided on Dec 2: the owner records it on Payments (not
+// coaches); it covers one month from the day received, like a card membership (received Dec 10, covered through Jan 10,
+// the next payment day, lib/membership-term.ts); paid again before that, the new month starts where the paid one ends,
+// so no days are lost. Three days before the last month ends the family is reminded (dailyReminders, lib/notify.ts) and
+// Memberships shows it as due. A membership still renewing by card online is not given a cash month as well.
+export type CashTerm = {start: string; end: string; after: boolean};
+export async function cashMonthTerm(userId: string, wrestlerId: string, program: string, paidOn: string): Promise<CashTerm | {error: string}> {
+  const card = await env.DB!.prepare(`SELECT s.paid_through FROM subscriptions s JOIN orders o ON o.id=s.order_id WHERE o.user_id=? AND o.wrestler_id=? AND o.program=? AND o.status='paid'
+    AND s.status IN ('active','past_due') AND s.cancel_at IS NULL AND s.payments_total IS NULL LIMIT 1`).bind(userId, wrestlerId, program).first();
+  if (card) return {error: 'This wrestler’s membership in this program is paid by card online every month. To switch to cash, cancel it on Memberships; once it has ended, record cash here.'};
+  const last = await env.DB!.prepare(`SELECT MAX(term_end) AS ends FROM orders WHERE user_id=? AND wrestler_id=? AND program=? AND status='paid' AND kind IN ('monthly','annual') AND term_end>=?`)
+    .bind(userId, wrestlerId, program, paidOn).first<{ends: string | null}>();
+  const start = last?.ends && last.ends > paidOn ? last.ends : paidOn;
+  return {start, end: paidThroughAfter(start, 1), after: start !== paidOn};
+}
+
 // What the payment would record, using the same rules as checkout. Nothing is saved.
-export async function previewOffline(input: OfflineInput): Promise<Quote> {
+export async function previewOffline(input: OfflineInput): Promise<Quote & {term?: CashTerm}> {
   if (!input || typeof input.userId !== 'string' || typeof input.wrestlerId !== 'string' || !(OFFLINE_KINDS as readonly string[]).includes(input.kind))
     return {ok: false, status: 400, error: 'Choose a family, wrestler and payment type.'};
   const family = await env.DB!.prepare('SELECT user_id FROM family_accounts WHERE user_id=?').bind(input.userId).first();
   if (!family) return {ok: false, status: 404, error: 'Family account not found.'};
   if (input.kind === 'walkin')
     return quoteMembership(input.userId, {wrestlerId: input.wrestlerId, program: input.program, plan: input.kind, date: input.date, practiceId: input.practiceId});
+  if (input.kind === 'monthly') {
+    const quote = await quoteMembership(input.userId, {wrestlerId: input.wrestlerId, program: input.program, plan: 'monthly'}, {cashMonth: true});
+    if (!quote.ok || !quote.charge) return quote;
+    const term = await cashMonthTerm(input.userId, quote.wrestler.id, quote.charge.program!, validDate(input.paidOn) ? input.paidOn : academyToday());
+    if ('error' in term) return {ok: false, status: 409, error: term.error};
+    return {...quote, charge: {...quote.charge, dedupeKey: ['cash-month', input.userId, quote.wrestler.id, quote.charge.program, term.start].join('|')}, term};
+  }
   if (input.kind === 'event')
     return quoteBooking(input.userId, {type: 'event', wrestlerId: input.wrestlerId, id: input.eventId, option: input.option || 'full'});
   if (input.kind === 'lesson')
@@ -68,13 +93,13 @@ export async function recordOffline(input: OfflineInput, ownerId: string) {
          VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,'usd',?,?,'paid',?,0,?,?,?,?,?,'offline')`
       ).bind(id, input.userId, user!.email, quote.wrestler.id, quote.wrestler.name, charge.kind, charge.program, charge.itemId, charge.itemLabel,
         JSON.stringify(charge.dates), charge.baseCents, charge.baseCents - amount, amount, JSON.stringify(pricing), JSON.stringify({offline: true, recordedBy: ownerId, at}),
-        charge.dedupeKey, at, at, paidOn + 'T12:00:00.000Z', null, null),
+        charge.dedupeKey, at, at, paidOn + 'T12:00:00.000Z', quote.term?.start ?? null, quote.term?.end ?? null),
       env.DB!.prepare("UPDATE cash_bookings SET status='paid',order_id=?,updated_at=? WHERE dedupe_key=? AND status='due' AND EXISTS (SELECT 1 FROM orders WHERE id=?)").bind(id, at, charge.dedupeKey, id),
       env.DB!.prepare('INSERT INTO security_events(id,actor,action,target,created_at) SELECT ?,?,?,?,? WHERE EXISTS (SELECT 1 FROM orders WHERE id=?)')
         .bind(crypto.randomUUID(), ownerId, 'offline_payment_recorded', `${id} ${charge.kind} ${amount}`, at, id)
     ]);
   } catch {
-    return {status: 409, error: 'This wrestler already has a payment recorded for this item.'};
+    return {status: 409, error: quote.term ? 'This month is already recorded for this wrestler. Check the list below.' : 'This wrestler already has a payment recorded for this item.'};
   }
   // Seats are counted with this payment in place, so two owners recording the last seat at once both see it. Camps,
   // events and lessons are never booked to pay at the academy, so there is no cash booking to put back.
