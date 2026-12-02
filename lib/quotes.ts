@@ -16,6 +16,7 @@ import {lessonOpening, lessonSettings, lessonHolders, mayJoin} from './lessons';
 import {PROGRAM_ON} from './transfers';
 import {NOT_FROZEN} from './freeze-dates';
 import {renewalDisclosure} from './membership-renewal';
+import {PROGRAM_IDS} from './program-names';
 
 // No 'annual': a membership paid upfront for the year is not sold (decision Q9 in #197, issue #210). Orders of that
 // kind made before then still count as memberships below and in the roster, transfers and family history.
@@ -80,7 +81,7 @@ export async function isMember(userId: string, wrestlerId: string, today: string
 export async function quoteMembership(userId: string, input: any, opts?: QuoteOptions): Promise<Quote> {
   // An old link or page may still ask for the upfront year (#210); say plainly what is offered instead.
   if (input?.plan === 'annual') return fail(400, 'Paying for a full year upfront is no longer offered. Choose the monthly membership or a walk-in.');
-  if (!input || typeof input.wrestlerId !== 'string' || !['Elementary', 'Intermediate', 'Advanced'].includes(input.program) || !['monthly', 'walkin'].includes(input.plan))
+  if (!input || typeof input.wrestlerId !== 'string' || !(PROGRAM_IDS as readonly string[]).includes(input.program) || !['monthly', 'walkin'].includes(input.plan))
     return fail(400, 'Choose a saved wrestler, program, and plan.');
   const profile = await familyProfile(userId), w = profile?.wrestlers.find(w => w.id === input.wrestlerId);
   if (!w) return fail(404, 'Saved wrestler not found in your family account.');

@@ -25,7 +25,7 @@ assert.equal(cls(null), ''); assert.equal(name(undefined), '');
 
 // ---------- The colors: the shared tokens, the text in each color's own ink ----------
 const css = read('public/savage.css');
-for (const [k, sub] of [['development', 'var\\(--swa-muted\\)'], ['intermediate', '#FFFFFF'], ['advance', 'var\\(--swa-dark-muted\\)'], ['event', '#FFFFFF']])
+for (const [k, sub] of [['development', 'var\\(--swa-muted\\)'], ['intermediate', '#FFFFFF'], ['advance', 'var\\(--swa-dark-muted\\)'], ['women', '#FFFFFF'], ['event', 'var\\(--swa-prog-event-ink\\)']])
   assert.match(css, new RegExp(`html body \\.prog-${k}\\{--prog-bg:var\\(--swa-prog-${k}\\);--prog-ink:var\\(--swa-prog-${k}-ink\\);--prog-sub:${sub};`), k + ' sets its fill, ink and detail color');
 assert.match(css, /html body \.swa-practice\.prog\.prog\{background:var\(--prog-bg\);color:var\(--prog-ink\);border:1px solid var\(--prog-line\)\}/, 'the practice box takes the fill');
 assert.match(css, /html body \.card\.dark \.swa-practice\.prog\.prog,html body \.dark \.swa-practice\.prog\.prog,html body \.swa-practice\.dark\.prog\.prog\{border-color:rgba\(255,255,255,\.35\)\}/, 'a light outline on dark cards keeps the black box visible');
@@ -70,7 +70,7 @@ assert.ok(roster.indexOf('<script src="/program-color.js"></script>') > -1 && ro
 assert.match(roster, /role="tab" class="seg\$\{progCls\(s\)\}"/); assert.match(roster, /<div class="session-head\$\{progCls\(s\)\}"><h2>/);
 assert.match(roster, /\.sessions__in button\.seg\.prog,body\[data-swa-page="\/roster"\] \.session-head\.prog\{background:var\(--prog-bg\);border:1px solid var\(--prog-line\);color:var\(--prog-sub\)\}/);
 assert.match(roster, /button\.seg\.prog\[aria-selected=true\]\{[^}]*box-shadow:inset 0 -6px 0 var\(--swa-red\)\}/, 'the open tab is still marked');
-assert.match(roster, /button\.seg\.prog\.prog-event\[aria-selected=true\]\{box-shadow:inset 0 -6px 0 #FFFFFF\}/, 'in white on the red event tab');
+assert.match(roster, /button\.seg\.prog\.prog-women\[aria-selected=true\]\{box-shadow:inset 0 -6px 0 #FFFFFF\}/, 'in white on the SWA Red tab (events are gold since #450)');
 
 // The coach's clock: the On the clock box in its program's color, a dot on each Clock in button.
 const clockBox = {ProgramColor: sandbox.ProgramColor, hoursText: m => m + ' min', document: {head: {appendChild() {}}, createElement: () => ({}), querySelectorAll: () => [], addEventListener() {}}};

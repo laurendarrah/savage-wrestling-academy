@@ -4,7 +4,8 @@
 // Saving a profile requires them (missingDetails); stored profiles from before stay valid and readable, and the
 // family home asks them to finish. Profiles saved in ChatGPT Sites version 130 kept the whole address in homeAddress;
 // it stays as the street line.
-export type Wrestler={id:string;name:string;grade:string;usawNumber?:string;usawExpires?:string;birthDate?:string;allergies?:string};
+// gender: 'girl' or 'boy', optional (issue #450): only SWA Red, women's freestyle, asks for it, and only a girl can join.
+export type Wrestler={id:string;name:string;grade:string;usawNumber?:string;usawExpires?:string;birthDate?:string;allergies?:string;gender?:'girl'|'boy'};
 export type FamilyProfile={
  parentName:string;phone:string;wrestlers:Wrestler[];
  homeAddress?:string;homeCity?:string;homeState?:string;homeZip?:string;emergencyContactName?:string;emergencyContactPhone?:string;
@@ -26,7 +27,7 @@ export function validFamily(value:unknown):value is FamilyProfile{
  return typeof v.parentName==='string'&&v.parentName.length<=120&&typeof v.phone==='string'&&v.phone.length<=40&&
   FAMILY_DETAILS.every(k=>optional(v[k],DETAIL_LIMITS[k]))&&
   Array.isArray(v.wrestlers)&&v.wrestlers.length<=20&&new Set(v.wrestlers.map(w=>w?.id)).size===v.wrestlers.length&&v.wrestlers.every(w=>w&&typeof w.id==='string'&&/^[a-zA-Z0-9-]{1,80}$/.test(w.id)&&typeof w.name==='string'&&w.name.trim().length>0&&w.name.length<=120&&typeof w.grade==='string'&&['K',...Array.from({length:12},(_,i)=>String(i+1)),'Adult'].includes(w.grade)&&validCard(w)&&
-   optional(w.birthDate,DETAIL_LIMITS.birthDate)&&optional(w.allergies,DETAIL_LIMITS.allergies));
+   optional(w.birthDate,DETAIL_LIMITS.birthDate)&&optional(w.allergies,DETAIL_LIMITS.allergies)&&(w.gender===undefined||(w.gender as string)===''||w.gender==='girl'||w.gender==='boy'));
 }
 const text=(v:unknown)=>typeof v==='string'?v.trim():'';
 export const ZIP=/^\d{5}(?:-\d{4})?$/;
@@ -54,7 +55,7 @@ export function familyProblem(v:FamilyProfile,today:string):string|null{
 export function cleanFamily(value:FamilyProfile):FamilyProfile{
  const out:FamilyProfile={parentName:value.parentName.trim(),phone:value.phone.trim(),wrestlers:value.wrestlers.map(w=>{
   const birthDate=text(w.birthDate),allergies=text(w.allergies).replace(/\r\n/g,'\n');
-  return {id:w.id,name:w.name.trim(),grade:w.grade,usawNumber:(w.usawNumber||'').trim().toUpperCase(),usawExpires:w.usawExpires||'',...(birthDate?{birthDate}:{}),...(allergies?{allergies}:{})};
+  return {id:w.id,name:w.name.trim(),grade:w.grade,usawNumber:(w.usawNumber||'').trim().toUpperCase(),usawExpires:w.usawExpires||'',...(birthDate?{birthDate}:{}),...(allergies?{allergies}:{}),...(w.gender==='girl'||w.gender==='boy'?{gender:w.gender}:{})};
  })};
  for(const k of FAMILY_DETAILS){const t=text(value[k]);if(t)out[k]=k==='homeState'&&t.length===2?t.toUpperCase():t}
  return out;

@@ -16,7 +16,7 @@ import {coachArchive} from '../../../lib/coach-archive';
 import {withApi} from '../../../lib/api';
 export const dynamic='force-dynamic';
 type Staff={email:string;name:string;programs:string;active:number;updated_at:string;display_name:string|null;bio:string|null;specialties:string|null;phone:string|null};
-const validPrograms=(p:unknown):p is string[]=>Array.isArray(p)&&p.length<=3&&p.every(x=>PROGRAM_IDS.includes(x as string));
+const validPrograms=(p:unknown):p is string[]=>Array.isArray(p)&&p.length<=PROGRAM_IDS.length&&p.every(x=>PROGRAM_IDS.includes(x as string));
 // Booked lessons still to come per coach: paid ones, and checkouts in progress.
 async function upcomingBooked(){
  const since=new Date(Date.now()-HOLD_MINUTES*60000).toISOString();

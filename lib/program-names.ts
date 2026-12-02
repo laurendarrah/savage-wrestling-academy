@@ -2,7 +2,8 @@
 export const programDetails:Record<string,{name:string;grades:string;description:string}>={
  Elementary:{name:'SWA Development',grades:'Grades K–6',description:'For new and returning younger wrestlers. Build fundamentals, confidence, and wrestling skills, with practice partners grouped by experience and readiness.'},
  Intermediate:{name:'SWA Intermediate',grades:'Grades 7–12',description:'For beginners and intermediate wrestlers. Build sound technique, purposeful drilling habits, and confidence applying skills in live wrestling.'},
- Advanced:{name:'SWA Advanced',grades:'Grades 7–12 · Coach approval required',description:'For experienced wrestlers ready for faster drilling, demanding situations, and competitive live wrestling. Placement considers technique, size, maturity, focus, and readiness to train safely. All SWA Advanced wrestlers require coach approval.'}
+ Advanced:{name:'SWA Advanced',grades:'Grades 7–12 · Coach approval required',description:'For experienced wrestlers ready for faster drilling, demanding situations, and competitive live wrestling. Placement considers technique, size, maturity, focus, and readiness to train safely. All SWA Advanced wrestlers require coach approval.'},
+ Womens:{name:'SWA Red',grades:'Grades 7–12 · Girls',description:'Women’s freestyle for girls in grades 7–12. Technique, drilling and live wrestling in women’s freestyle, with partners matched by size and experience.'}
 };
 // The one list of built-in program names (issue #355). Everything inside the site names a program with these: the
 // code, stored records, emails as they are written, the tests. tests/program-names-one-source.mjs fails if a second
@@ -15,7 +16,8 @@ export const programName=(id:string):string=>programDetails[id]?.name??id;
 // names stay the one vocabulary. At the last step, everything the site sends out has each built-in name replaced by the
 // owner's (lib/program-renames.ts: every page and data reply, every email, the product name at Stripe). One place does
 // the replacing, so no page can be missed and two pages can never disagree.
-export const PROGRAM_IDS=['Elementary','Intermediate','Advanced'] as const;
+// SWA Red, women's freestyle (issue #450), is the fourth.
+export const PROGRAM_IDS=['Elementary','Intermediate','Advanced','Womens'] as const;
 export const NAME_MIN=2,NAME_MAX=40;
 export const NAME_RULE=`Use ${NAME_MIN} to ${NAME_MAX} letters, numbers and spaces. These marks are fine too: - . ( ) / + , : and & with a space on each side.`;
 // Letters, numbers and spaces, plus - . ( ) / + , : and an & between spaces. Nothing that means anything to a page, a

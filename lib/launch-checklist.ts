@@ -66,7 +66,7 @@ export async function launchChecklist(db: D1Database, settings: Settings, today:
   const families = Number(r.families?.n ?? 0);
 
   // The programs families see on the welcome page and calendar (the same three the registration catalog lists).
-  const listed = programs.filter(p => ['Elementary', 'Intermediate', 'Advanced'].includes(p?.id));
+  const listed = programs.filter(p => ['Elementary', 'Intermediate', 'Advanced', 'Womens'].includes(p?.id) && p?.hidden !== true);
   const priced = listed.filter(p => Number(p.priceCents) > 0 || Number(p.walkInPriceCents) > 0);
   // Names and upcoming camps, clinics and events exactly as the public calendar shows them.
   let shown: {programs: {id: string; name: string}[]; events: {type: string}[]} = {programs: [], events: []};

@@ -37,7 +37,9 @@ export function programFromForm(saved: Program, form: FormValues): Checked<Progr
   if (walkInPriceCents !== undefined && !validCents(walkInPriceCents)) return {error: 'Enter a valid walk-in price.'};
   // Inside the document the name stays the built-in one (issue #355); the owner's own name is saved beside it by
   // programNamesFromForm below (issue #363).
-  return {value: {...saved, walkInPriceCents, name: programName(saved.id) === saved.id ? saved.name : programName(saved.id), grades: v.grades.trim(), description: v.description.trim(), priceCents}};
+  // Show on the site (issue #450): only a card that offers the switch (SWA Red, or a program that is hidden) changes it.
+  const visibility = v.visibility === '1' ? (v.shown ? {hidden: false} : {hidden: true}) : {};
+  return {value: {...saved, walkInPriceCents, name: programName(saved.id) === saved.id ? saved.name : programName(saved.id), grades: v.grades.trim(), description: v.description.trim(), priceCents, ...visibility}};
 }
 
 // The owner's own name for one program, typed on Programs & pricing (issue #363). Returns every renamed program's name

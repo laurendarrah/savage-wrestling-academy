@@ -20,6 +20,9 @@ export async function approvalStatus(userId:string,w:Wrestler){
 export async function checkCompetitionAccess(userId:string,program:string,w:Wrestler){
  if(program==='Elementary')return ['K','1','2','3','4','5','6'].includes(w.grade)?null:'SWA Development is for grades K–6. Choose a program that matches this wrestler’s saved grade.';
  if(program==='Intermediate')return HIGH_SCHOOL.includes(w.grade)?null:'SWA Intermediate is for grades 7–12. Choose a program that matches this wrestler’s saved grade.';
+ // SWA Red, women's freestyle (issue #450): grades 7–12, girls only, no approval. Gender is optional on a wrestler's
+ // profile; only this program asks for it.
+ if(program==='Womens')return !HIGH_SCHOOL.includes(w.grade)?'SWA Red is for grades 7–12. Choose a program that matches this wrestler’s saved grade.':w.gender!=='girl'?'SWA Red is women’s freestyle, for girls. If this wrestler is a girl, mark Girl on the wrestler in your family account, then choose SWA Red.':null;
  if(program!=='Advanced')return 'Choose an available program.';
  if(!HIGH_SCHOOL.includes(w.grade))return 'SWA Advanced is for grades 7–12 and requires coach approval.';
  if(requiresApproval(program,w)&&await approvalStatus(userId,w)!=='approved')return 'Contact Justin and receive approval before registering for SWA Advanced.';

@@ -19,7 +19,7 @@ function load(file) {
 }
 const plain = v => JSON.parse(JSON.stringify(v));
 const {programDetails, programName, standardProgramNames, upgradeProgramNames} = load('lib/program-names.ts');
-const NAMES = {Elementary: 'SWA Development', Intermediate: 'SWA Intermediate', Advanced: 'SWA Advanced'};
+const NAMES = {Elementary: 'SWA Development', Intermediate: 'SWA Intermediate', Advanced: 'SWA Advanced', Womens: 'SWA Red'};
 
 // The list, and the helper everything else calls.
 assert.deepEqual(Object.fromEntries(Object.entries(programDetails).map(([id, d]) => [id, d.name])), NAMES);

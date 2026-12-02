@@ -22,7 +22,7 @@ export const POST = withApi(POST_); async function POST_(request:Request){
  if((input.id&&input.revision===0)||(!input.id&&input.revision!==0))return reply({error:'Reload the current version before updating.'},400);
  const id=input.id||crypto.randomUUID(),name=input.name.trim(),nameKey=name.toLocaleLowerCase('en-US'),now=new Date().toISOString();
  if(input.action==='saveGroup'){
- if(!['Elementary','Intermediate','Advanced'].includes(input.program))return reply({error:'Choose a valid program.'},400);
+ if(!['Elementary','Intermediate','Advanced','Womens'].includes(input.program))return reply({error:'Choose a valid program.'},400);
  const row=input.id?await env.DB!.prepare('UPDATE practice_curriculum_groups SET name=?,name_key=?,revision=revision+1,updated_by=?,updated_at=? WHERE id=? AND program=? AND revision=? AND NOT EXISTS (SELECT 1 FROM practice_curriculum_groups WHERE program=? AND name_key=? AND id!=?) RETURNING revision').bind(name,nameKey,auth.user!.id,now,id,input.program,input.revision,input.program,nameKey,id).first<{revision:number}>():await env.DB!.prepare('INSERT INTO practice_curriculum_groups(id,program,name,name_key,revision,updated_by,updated_at) VALUES (?,?,?,?,1,?,?) ON CONFLICT(program,name_key) DO NOTHING RETURNING revision').bind(id,input.program,name,nameKey,auth.user!.id,now).first<{revision:number}>();
  if(!row)return reply({error:'That curriculum name is in use for this program, or the curriculum changed. Refresh before editing.'},409);await securityEvent(auth.user!.id,'program_curriculum_saved',id);return reply({id,revision:row.revision,updatedAt:now});
  }

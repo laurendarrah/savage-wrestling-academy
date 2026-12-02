@@ -8,7 +8,7 @@ import {publicSchedule,academyToday} from '../../../lib/public-schedule';
 import {practiceMonth} from '../../../lib/practice-calendar';
 import {withApi} from '../../../lib/api';
 export const dynamic='force-dynamic';
-const ids=['Elementary','Intermediate','Advanced'];
+const ids=['Elementary','Intermediate','Advanced','Womens'];
 const monthValid=(v:string)=>/^\d{4}-(0[1-9]|1[0-2])$/.test(v)&&Number(v.slice(0,4))>=2020&&Number(v.slice(0,4))<=2100;
 async function settings(){const row=await env.DB!.prepare("SELECT payload FROM academy_state WHERE id='academy'").first<{payload:string}>();return row?JSON.parse(row.payload):{}}
 async function catalog(month:string){return registrationCatalog(await settings(),month,'0000-01-01')}

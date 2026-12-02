@@ -1,20 +1,22 @@
 // Programs and grades in the owner workspace (issue #45). The server's rules in lib/program-approval.ts are the source
 // of truth: SWA Development is grades K to 6, SWA Intermediate 7 to 12, SWA Advanced 7 to 12 and every wrestler needs
-// coach approval. tests/workspace-modules.mjs checks that these rules and the server agree for every grade.
+// coach approval; SWA Red (women's freestyle, issue #450) is grades 7 to 12, for girls. tests/workspace-modules.mjs
+// checks that these rules and the server agree for every grade.
 import {programDetails} from '../program-names';
 import type {Program} from './types';
 
-export const PROGRAM_IDS = ['Elementary', 'Intermediate', 'Advanced'] as const;
+export const PROGRAM_IDS = ['Elementary', 'Intermediate', 'Advanced', 'Womens'] as const;
 export type ProgramId = typeof PROGRAM_IDS[number];
 
 // Kindergarten is "K"; the other grades are numeric strings, as saved on a family's wrestler.
 export const GRADES = ['K', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12'] as const;
 const grades = (from: string, through: string) => GRADES.slice(GRADES.indexOf(from as never), GRADES.indexOf(through as never) + 1);
 
-export const PROGRAM_RULES: Record<ProgramId, {grades: readonly string[]; coachApproval: boolean}> = {
+export const PROGRAM_RULES: Record<ProgramId, {grades: readonly string[]; coachApproval: boolean; girls?: boolean}> = {
   Elementary: {grades: grades('K', '6'), coachApproval: false},
   Intermediate: {grades: grades('7', '12'), coachApproval: false},
   Advanced: {grades: grades('7', '12'), coachApproval: true},
+  Womens: {grades: grades('7', '12'), coachApproval: false, girls: true},
 };
 
 const rules = (program: string) => (PROGRAM_IDS as readonly string[]).includes(program) ? PROGRAM_RULES[program as ProgramId] : null;
@@ -32,7 +34,7 @@ export function needsCoachApproval(program: string, grade: string): boolean {
 // "Grades K–6", "Grades 7–12 · Coach approval required".
 export function gradesLabel(program: ProgramId): string {
   const r = PROGRAM_RULES[program];
-  return `Grades ${r.grades[0]}–${r.grades[r.grades.length - 1]}${r.coachApproval ? ' · Coach approval required' : ''}`;
+  return `Grades ${r.grades[0]}–${r.grades[r.grades.length - 1]}${r.coachApproval ? ' · Coach approval required' : ''}${r.girls ? ' · Girls' : ''}`;
 }
 
 // The three programs a new academy starts from. Nothing is public until the owner publishes them.
@@ -43,13 +45,14 @@ export function starterPrograms(): StarterProgram[] {
     {id: 'Elementary', name: programDetails.Elementary.name, grades: gradesLabel('Elementary'), days: [1, 3, 5], time: '6:00–7:30 PM', short: 'Mon, Wed & Fri', color: 'el'},
     {id: 'Intermediate', name: programDetails.Intermediate.name, grades: gradesLabel('Intermediate'), days: [1, 3], time: '7:30–9:00 PM', short: 'Mon & Wed', color: 'mid'},
     {id: 'Advanced', name: programDetails.Advanced.name, grades: gradesLabel('Advanced'), days: [2, 4, 0], time: '7:30–9:00 PM · Sun 10:00 AM–12:00 PM', short: 'Tue, Thu & Sun', color: ''},
+    {id: 'Womens', name: programDetails.Womens.name, grades: gradesLabel('Womens'), days: [], time: '', short: '', color: ''},
   ];
 }
 
 // The first SWA Advanced description, before the program names changed. hydratePrograms() replaces it straight away.
 const FIRST_ADVANCED_DESCRIPTION = 'For experienced wrestlers ready for faster drilling, demanding situations, and competitive live wrestling. All SWA Advanced wrestlers require coach approval.';
 export function starterDescription(id: string): string {
-  return id === 'Elementary' ? programDetails.Elementary.description : id === 'Intermediate' ? programDetails.Intermediate.description : FIRST_ADVANCED_DESCRIPTION;
+  return id === 'Elementary' ? programDetails.Elementary.description : id === 'Intermediate' ? programDetails.Intermediate.description : id === 'Womens' ? programDetails.Womens.description : FIRST_ADVANCED_DESCRIPTION;
 }
 
 // Starter prices, until the owner sets their own under Programs & pricing.

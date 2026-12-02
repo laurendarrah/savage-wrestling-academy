@@ -18,7 +18,7 @@ export function programOn(order: {id: string; program: string}, transfers: {orde
 }
 
 const validDate = (d: unknown): d is string => typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d) && new Date(d + 'T12:00:00Z').toISOString().slice(0, 10) === d;
-const PROGRAMS = ['Elementary', 'Intermediate', 'Advanced'];
+const PROGRAMS = ['Elementary', 'Intermediate', 'Advanced', 'Womens'];
 
 export async function activeMemberships() {
   const today = academyToday();

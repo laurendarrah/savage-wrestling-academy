@@ -40,6 +40,7 @@ html body .hero__next .swa-practice.prog{border:1px solid rgba(255,255,255,.35)}
 html body .hero__next .swa-practice.prog-development{background:var(--swa-prog-development);color:var(--swa-prog-development-ink)}
 html body .hero__next .swa-practice.prog-intermediate{background:var(--swa-prog-intermediate);color:var(--swa-prog-intermediate-ink)}
 html body .hero__next .swa-practice.prog-advance{background:var(--swa-prog-advance);color:var(--swa-prog-advance-ink)}
+html body .hero__next .swa-practice.prog-women{background:var(--swa-prog-women);color:var(--swa-prog-women-ink)}
 html body .hero__next .swa-practice.prog-event{background:var(--swa-prog-event);color:var(--swa-prog-event-ink)}
 html body .hero__next .swa-practice.prog .swa-practice__time{color:inherit}
 .hero__next .what{overflow-wrap:anywhere}
@@ -128,9 +129,9 @@ html body .teaser a.button:hover{border-color:#fff;color:#fff}
 <script>
 const $=id=>document.getElementById(id),esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 // Program colors from the shared tokens (public/savage.css), as on the calendar: Development white, Intermediate gray, Advanced black.
-const swatch={Elementary:'background:var(--swa-prog-development);color:var(--swa-prog-development-ink);box-shadow:inset 0 0 0 1.5px var(--swa-prog-development-line)',Intermediate:'background:var(--swa-prog-intermediate);color:var(--swa-prog-intermediate-ink)',Advanced:'background:var(--swa-prog-advance);color:var(--swa-prog-advance-ink)'};
+const swatch={Elementary:'background:var(--swa-prog-development);color:var(--swa-prog-development-ink);box-shadow:inset 0 0 0 1.5px var(--swa-prog-development-line)',Intermediate:'background:var(--swa-prog-intermediate);color:var(--swa-prog-intermediate-ink)',Advanced:'background:var(--swa-prog-advance);color:var(--swa-prog-advance-ink)',Womens:'background:var(--swa-prog-women);color:var(--swa-prog-women-ink)'};
 // Program grades follow lib/program-approval.ts; the academy's own wording is used when it has one.
-const GRADES={Elementary:'Grades K–6',Intermediate:'Grades 7–12',Advanced:'Grades 7–12'};
+const GRADES={Elementary:'Grades K–6',Intermediate:'Grades 7–12',Advanced:'Grades 7–12',Womens:'Grades 7–12 · Girls'};
 const money=c=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',minimumFractionDigits:c%100?2:0}).format(c/100);
 // Dates and times read like lib/datetime.ts: "Mon, Nov 9" and "3:00 PM".
 const clock=t=>{const m=/^(\d{1,2}):(\d{2})/.exec(String(t||''));if(!m)return '';const h=Number(m[1]);return (h%12||12)+':'+m[2]+' '+(h<12?'AM':'PM')};
@@ -176,7 +177,7 @@ function upcoming(schedules,today,limit=6){
 // "Today" line beside the label when the session is today.
 // Each session's box in its program's color (issue #425): a box per program, so sessions at the same time in two
 // programs get one box each. The class names the color token.
-const PROG_CLASS={Elementary:'development',Intermediate:'intermediate',Advanced:'advance'};
+const PROG_CLASS={Elementary:'development',Intermediate:'intermediate',Advanced:'advance',Womens:'women'};
 const timeOf=g=>g.start?clock(g.start):g.items.some(i=>i.tba)?'Time to be announced':'';
 function boxes(g,when,compact){const by=[];for(const i of g.items){const k=PROG_CLASS[i.prog]||'event',b=by.find(x=>x.k===k);if(b)b.items.push(i);else by.push({k,items:[i]})}
  return by.map(b=>'<span class="swa-practice dark'+(compact?' compact':'')+' prog prog-'+b.k+'"><span class="swa-practice__name what">'+b.items.map(i=>esc(i.title)).join(', ')+'</span><span class="swa-practice__time when">'+esc(when)+'</span></span>').join('')}
