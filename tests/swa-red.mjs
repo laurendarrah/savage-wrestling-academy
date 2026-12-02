@@ -82,6 +82,10 @@ assert.match(portal, /function calendarProgramColor\(id\)\{return id==='Womens'\
 assert.match(read('app/practice-plans/screen.html'), /html body \.cal \.p-Womens,\.cal-key \.p-Womens\{background:var\(--swa-prog-women\)/);
 assert.match(read('app/coach/screen.html'), /\.witem\.p-Womens\{background:var\(--swa-prog-women,#c4222c\)/);
 assert.match(read('app/welcome/screen.html'), /const PROG_CLASS=\{Elementary:'development',Intermediate:'intermediate',Advanced:'advance',Womens:'women'\};/);
+// Issue #454 (Justin: "put the programs in a line of 4"): on a wide screen the programs are one row, however many.
+assert.match(read('app/welcome/screen.html'), /@media \(min-width:760px\)\{\.compare-switch\{display:none\}html body \.compare\{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax\(0,1fr\)\}/);
+assert.match(portal, /\.cols\.programs-row\{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax\(0,1fr\)\}\.programs-row \.pair\{grid-template-columns:minmax\(0,1fr\)\}\}/, 'four across, the two prices stack so they fit');
+assert.match(portal, /`<div class="cols programs-row">\$\{programs\.map\(/);
 // Coaches can be given SWA Red.
 assert.match(read('app/staff/screen.html'), /\['Advanced','SWA Advanced'\],\['Womens','SWA Red'\]\]/);
 assert.ok(load('lib/coach-invites.ts').PROGRAM_IDS.includes('Womens'));
