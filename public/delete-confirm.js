@@ -5,7 +5,8 @@
 //   SwaDelete.open(box, {warning: 'What happens, in plain words.', label: 'Delete for good', run: async typed => {…}})
 //
 // `box` is an empty element on the page. `run` receives the typed word and throws an Error with a message to show.
-// Another phrase (issue #447): {word: 'CANCEL MEMBERSHIP', busy: 'Canceling…'} asks for that instead, in any capitals.
+// Another phrase (issue #447): {word: 'CANCEL MEMBERSHIP', busy: 'Canceling…', keep: 'Keep membership'} asks for that
+// instead, in any capitals; `keep` names the button that closes the box when "Cancel" would read as the action itself.
 (function () {
   var norm = function (v) { return String(v == null ? '' : v).trim().replace(/\s+/g, ' ').toLowerCase(); };
   var matches = function (v, word) { return norm(v) === norm(word || 'DELETE'); };
@@ -18,6 +19,8 @@
     var q = function (s) { return box.querySelector(s); }, input = q('.del-input'), go = q('.del-go'), note = q('.del-note');
     q('.del-warn').textContent = opts.warning;
     q('.del-ask').textContent = 'Type ' + word + ' to confirm';
+    if (opts.keep) q('.del-cancel').textContent = opts.keep;
+    if (box.classList) box.classList.toggle('del-long', word.length > 12);
     if (opts.label) go.textContent = opts.label;
     go.disabled = true;
     input.oninput = function () { go.disabled = !matches(input.value, word); };

@@ -62,7 +62,7 @@ await assert.rejects(opened[1].opts.run('cancel membership'), /This membership i
 // Payments cancels the same way: the typed box under its button, the same phrase, the phrase sent to the server.
 const payments = readFileSync('app/payments/screen.html', 'utf8');
 assert.match(payments, /data-cancel-membership="\$\{esc\(p\.id\)\}">Cancel membership<\/button><div class="del-box" id="cm-\$\{esc\(p\.id\)\}" hidden><\/div>/);
-assert.match(payments, /SwaDelete\.open\(box,\{word:'CANCEL MEMBERSHIP',label:'Cancel membership'/); assert.match(payments, /\{action:'membership-cancel',orderId:id,confirm:typed\}/);
+assert.match(payments, /SwaDelete\.open\(box,\{word:'CANCEL MEMBERSHIP',label:'Cancel membership',keep:'Keep membership'/); assert.match(payments, /\{action:'membership-cancel',orderId:id,confirm:typed\}/);
 assert.doesNotMatch(payments, /confirm\('Cancel '/, 'no yes/no question there either');
 for (const page of [src, payments]) assert.ok(page.indexOf('<script src="/delete-confirm.js"></script>') > 0 && page.indexOf('<script src="/delete-confirm.js"></script>') < page.indexOf('<script>'), 'the box script loads first');
 

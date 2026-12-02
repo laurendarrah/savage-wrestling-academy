@@ -76,7 +76,7 @@ async function load(){try{const d=await call('/api/payments?memberships=1');list
 // The same confirmation and the same cancel as on Payments (lib/memberships.ts cancelMembership).
 // Cancel only after typing CANCEL MEMBERSHIP (issue #447, public/delete-confirm.js); the server checks it too.
 function cancel(id){const m=list.find(x=>x.orderId===id),box=document.getElementById('cancel-'+id);if(!m||!box||typeof SwaDelete==='undefined')return;
- SwaDelete.open(box,{word:'CANCEL MEMBERSHIP',label:'Cancel membership',busy:'Canceling…',failed:'That could not be canceled. Try again.',warning:'This cancels '+m.wrestler+'’s monthly membership for the family. No more charges. '+m.wrestler+' stays on the roster through the end of the paid month, and the family gets an email.',
+ SwaDelete.open(box,{word:'CANCEL MEMBERSHIP',label:'Cancel membership',keep:'Keep membership',busy:'Canceling…',failed:'That could not be canceled. Try again.',warning:'This cancels '+m.wrestler+'’s monthly membership for the family. No more charges. '+m.wrestler+' stays on the roster through the end of the paid month, and the family gets an email.',
   run:async typed=>{const d=await call('/api/payments',{action:'membership-cancel',orderId:id,confirm:typed});results[id]='Canceled. '+m.wrestler+' can practice through '+longDate(d.endsOn)+'.';await load()}})}
 // Freeze, or a new day back for a freeze (lib/membership-freeze.ts).
 async function freeze(f){const id=f.dataset.freeze||f.dataset.freezeChange,m=list.find(x=>x.orderId===id),change=!!f.dataset.freezeChange;if(!m)return;
