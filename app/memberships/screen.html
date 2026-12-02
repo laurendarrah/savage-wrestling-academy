@@ -19,7 +19,7 @@ td small{display:block;color:var(--swa-muted)}td.money,th.money{text-align:right
 .state.due{background:var(--swa-warn-bg);color:var(--swa-warn-ink)}
 /* Freeze (issue #443): a small form under the row's buttons. */
 .freeze-form{display:grid;gap:8px;margin-top:8px;padding:12px;border:1px solid var(--swa-line);border-radius:var(--swa-r-control);background:var(--swa-surface-2);min-width:240px}
-.freeze-form label{margin:0}.freeze-form .check{display:flex;gap:8px;align-items:flex-start;font-weight:600}.freeze-form .check input{margin-top:3px}
+.freeze-form label{margin:0}.freeze-form .freeze-word{max-width:220px;text-transform:uppercase;letter-spacing:1px}.freeze-form .check{display:flex;gap:8px;align-items:flex-start;font-weight:600}.freeze-form .check input{margin-top:3px}
 .freeze-form p{margin:0;font-size:var(--swa-t-13);color:var(--swa-muted)}.actions{display:flex;flex-wrap:wrap;gap:6px}html body .actions>button{white-space:nowrap}
 /* Phones (issue #443): each membership is a block (wrestler, program, price and dates in one line, the state, the
    buttons and the freeze form) instead of a wide table. */
@@ -57,7 +57,7 @@ function freezeHtml(m){if(open!==m.orderId)return '';
  const max=' max="'+esc(m.latestBack)+'"';
  if(m.freeze)return '<form class="freeze-form" data-freeze-change="'+esc(m.orderId)+'"><label>New day back<input type="date" name="backOn" required min="'+esc(today)+'"'+max+' value="'+esc(m.freeze.endDate)+'"></label><p>Up to '+esc(longDate(m.latestBack))+'. The days owed move with it.</p><div class="actions"><button type="submit" class="sm primary">Save the new day</button><button type="button" class="sm" data-close>Close</button></div></form>';
  const back=addMonths(today,1);
- return '<form class="freeze-form" data-freeze="'+esc(m.orderId)+'"><label>Back on<input type="date" name="backOn" required min="'+esc(addDays(today,1))+'"'+max+' value="'+esc(back>m.latestBack?m.latestBack:back)+'"></label><p>Frozen from today; '+esc(m.wrestler)+' is off the roster until then. '+(m.plan==='academy'?'The days left in the time they paid for are added after.':'No payments until then; the days left in the paid month are added after.')+' Up to 3 months. The family gets an email.</p><div class="actions"><button type="submit" class="sm primary">Freeze membership</button><button type="button" class="sm" data-close>Close</button></div></form>'}
+ return '<form class="freeze-form" data-freeze="'+esc(m.orderId)+'"><label>Back on<input type="date" name="backOn" required min="'+esc(addDays(today,1))+'"'+max+' value="'+esc(back>m.latestBack?m.latestBack:back)+'"></label><p>Frozen from today; '+esc(m.wrestler)+' is off the roster until then. '+(m.plan==='academy'?'The days left in the time they paid for are added after.':'No payments until then; the days left in the paid month are added after.')+' Up to 3 months. The family gets an email.</p><label>Type FREEZE to confirm<input name="confirm" class="freeze-word" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="20" required></label><div class="actions"><button type="submit" class="sm primary" disabled>Freeze membership</button><button type="button" class="sm" data-close>Close</button></div></form>'}
 function rowHtml(m){const note=stateNote(m),res=results[m.orderId];
  const action='<div class="actions">'+(m.canFreeze?'<button type="button" data-open="'+esc(m.orderId)+'">Freeze membership</button>':'')
   +(m.freeze?'<button type="button" data-open="'+esc(m.orderId)+'">Change the day back</button><button type="button" data-unfreeze="'+esc(m.orderId)+'">End freeze now</button>':'')
@@ -71,7 +71,10 @@ function render(){const rows=shown();$('rows').innerHTML=rows.map(rowHtml).join(
  document.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>{open=open===b.dataset.open?'':b.dataset.open;render()});
  document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>{open='';render()});
  document.querySelectorAll('[data-unfreeze]').forEach(b=>b.onclick=()=>unfreeze(b.dataset.unfreeze));
- document.querySelectorAll('form[data-freeze],form[data-freeze-change]').forEach(f=>f.onsubmit=e=>{e.preventDefault();freeze(f)})}
+ document.querySelectorAll('form[data-freeze],form[data-freeze-change]').forEach(f=>f.onsubmit=e=>{e.preventDefault();freeze(f)});
+ // Freeze membership works once FREEZE is typed (issue #458), in any capitals; the server checks it again.
+ document.querySelectorAll('form[data-freeze]').forEach(f=>{const w=f.elements.confirm,b=f.querySelector('[type=submit]');if(w&&b)w.oninput=()=>{b.disabled=!typedFreeze(w.value)}})}
+const typedFreeze=v=>String(v||'').trim().toLowerCase()==='freeze';
 async function load(){try{const d=await call('/api/payments?memberships=1');list=d.memberships;today=d.today||today;$('status').textContent=list.length?'':'No running memberships yet.';render()}catch(e){$('status').textContent=e.message}}
 // The same confirmation and the same cancel as on Payments (lib/memberships.ts cancelMembership).
 // Cancel only after typing CANCEL MEMBERSHIP (issue #447, public/delete-confirm.js); the server checks it too.
@@ -80,7 +83,8 @@ function cancel(id){const m=list.find(x=>x.orderId===id),box=document.getElement
   run:async typed=>{const d=await call('/api/payments',{action:'membership-cancel',orderId:id,confirm:typed});results[id]='Canceled. '+m.wrestler+' can practice through '+longDate(d.endsOn)+'.';await load()}})}
 // Freeze, or a new day back for a freeze (lib/membership-freeze.ts).
 async function freeze(f){const id=f.dataset.freeze||f.dataset.freezeChange,m=list.find(x=>x.orderId===id),change=!!f.dataset.freezeChange;if(!m)return;
- const body={action:change?'membership-freeze-change':'membership-freeze',orderId:id,backOn:f.elements.backOn.value};
+ const body={action:change?'membership-freeze-change':'membership-freeze',orderId:id,backOn:f.elements.backOn.value,...(change?{}:{confirm:f.elements.confirm.value})};
+ if(!change&&!typedFreeze(body.confirm))return;
  f.querySelector('[type=submit]').disabled=true;
  try{const d=await call('/api/payments',body);results[id]=(change?'Saved. ':'Frozen. ')+m.wrestler+' is back '+longDate(d.freeze.endDate)+'; '+(m.plan==='academy'?'paid through ':'next payment ')+longDate(d.freeze.resumeOn)+'.';open='';await load()}
  catch(e){results[id]=e.message;render()}}

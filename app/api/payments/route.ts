@@ -9,7 +9,7 @@ import {unpaidCashBookings, receiveCash, cancelByOwner} from '../../../lib/cash-
 import {ownerCollector} from '../../../lib/collectors';
 import {paymentAttempts, paymentAttention} from '../../../lib/payment-attempts';
 import {withApi} from '../../../lib/api';
-import {confirmsCancel, TYPE_CANCEL} from '../../../lib/delete-confirm';
+import {confirmsCancel, TYPE_CANCEL, confirmsFreeze, TYPE_FREEZE} from '../../../lib/delete-confirm';
 export const dynamic = 'force-dynamic';
 const FAMILY_PICKER = 50;
 
@@ -93,6 +93,7 @@ export const POST = withApi(POST_); async function POST_(request: Request) {
   }
   // Freeze a membership, or change or end the freeze (issue #443): owner only, for any reason, no time limit.
   if (input?.action === 'membership-freeze' || input?.action === 'membership-freeze-change') {
+    if (input.action === 'membership-freeze' && !confirmsFreeze(input.confirm)) return reply({error: TYPE_FREEZE}, 400);
     const {freezeMembership, changeFreeze} = await import('../../../lib/membership-freeze');
     const r = input.action === 'membership-freeze' ? await freezeMembership(input, auth.owner.userId) : await changeFreeze(input, auth.owner.userId);
     return r.status === 200 ? reply({ok: true, freeze: r.freeze, wrestler: r.wrestler}) : reply({error: r.error}, r.status);

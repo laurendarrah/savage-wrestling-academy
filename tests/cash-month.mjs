@@ -135,7 +135,7 @@ assert.match(readFileSync('lib/notify.ts', 'utf8'), /return saved \+ await cashM
 
 // ---------- A freeze moves the months paid ahead with it ----------
 const before = row(third.id);
-r = await post({action: 'membership-freeze', orderId: first.id, backOn: ny(10)});
+r = await post({action: 'membership-freeze', orderId: first.id, backOn: ny(10), confirm: 'FREEZE'});
 assert.equal(r.status, 200);
 const owed = r.body.freeze.owedDays, resume = r.body.freeze.resumeOn;
 assert.equal(row(first.id).term_end, resume);

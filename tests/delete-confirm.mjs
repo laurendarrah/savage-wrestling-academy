@@ -14,6 +14,10 @@ const as = who => { actor.owner = who === 'owner'; actor.id = who === 'owner' ? 
 // ---------- The typed word ----------
 for (const ok of ['DELETE', 'delete', ' Delete ', 'DeLeTe']) assert.equal(word.confirmsDelete(ok), true, ok);
 for (const no of ['', 'DELET', 'delete it', 'yes', null, undefined, 1, ['DELETE'], 'DELETE'.padEnd(25, ' ')]) assert.equal(word.confirmsDelete(no), false, JSON.stringify(no));
+// FREEZE before a freeze (issue #458).
+for (const ok of ['FREEZE', 'freeze', ' Freeze ']) assert.equal(word.confirmsFreeze(ok), true, ok);
+for (const no of ['', 'FREEZ', 'freeze it', 'DELETE', null, undefined, ['FREEZE'], 'FREEZE'.padEnd(25, ' ')]) assert.equal(word.confirmsFreeze(no), false, JSON.stringify(no));
+assert.equal(word.TYPE_FREEZE, 'Type FREEZE to confirm, then try again.');
 
 // ---------- SWA Advanced approvals ----------
 const family = (uid, email, wid, name) => sqlite.prepare('INSERT INTO family_accounts VALUES (?,?,?,?,?)').run(uid, email, JSON.stringify({parentName: 'Pat', phone: '631-555-0100', wrestlers: [{id: wid, name, grade: '9'}]}), 1, now);

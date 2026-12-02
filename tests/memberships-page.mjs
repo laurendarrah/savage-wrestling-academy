@@ -34,7 +34,8 @@ assert.match(rows, /<td class="money">\$200\.00<\/td>/);
 assert.equal(el('counts').textContent, '4 running · 1 active · 1 card failed · 1 paused · 1 canceled, still running');
 // No separate pause (Justin, Nov 24); a freeze for any reason, up to 3 months (Justin, Dec 2, issue #443; tests/membership-freeze.mjs).
 assert.doesNotMatch(src.replace(/\/\*[\s\S]*?\*\//g, ''), /data-pause|>Pause\b|Pause membership/i, 'no general pause button');
-assert.match(src, />Freeze membership<\/button>/, 'the row button says Freeze membership (#449)'); assert.doesNotMatch(src, /doctor|injur/i, 'any reason: no injury wording');
+assert.match(src, />Freeze membership<\/button>/, 'the row button says Freeze membership (#449)');
+ assert.doesNotMatch(src, /doctor|injur/i, 'any reason: no injury wording');
 
 // Filter and search.
 el('show').value = 'paused'; vm.runInContext('render()', ctx);
@@ -69,5 +70,19 @@ for (const page of [src, payments]) assert.ok(page.indexOf('<script src="/delete
 // The page is in the owner navigation, right under Payments, and is an owner page.
 assert.match(readFileSync('lib/owner-nav.ts', 'utf8'), /\{href: '\/payments'[^\n]*\n\s*\{href: '\/memberships', label: 'Memberships'/);
 assert.match(readFileSync('app/memberships/route.ts', 'utf8'), /ownerPage\(request, html\)/);
+
+// Type FREEZE to freeze (issue #458): the form asks for it, its button starts off, and nothing is sent without it.
+assert.match(src, /<label>Type FREEZE to confirm<input name="confirm" class="freeze-word" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="20" required><\/label><div class="actions"><button type="submit" class="sm primary" disabled>Freeze membership<\/button>/);
+{
+  const form = word => ({dataset: {freeze: 'a1'}, elements: {backOn: {value: '2027-01-05'}, confirm: {value: word}}, querySelector: () => ({disabled: false})});
+  const before = calls.length;
+  ctx.f = form('freez'); await vm.runInContext('freeze(f)', ctx); await settle();
+  assert.equal(calls.length, before, 'no word, nothing sent');
+  cancelReply = {status: 200, body: {ok: true, wrestler: 'Sam Example', freeze: {startDate: '2026-12-02', endDate: '2027-01-05', resumeOn: '2027-01-08'}}};
+  ctx.f = form(' Freeze '); await vm.runInContext('freeze(f)', ctx); await settle();
+  assert.deepEqual(calls[before].body, {action: 'membership-freeze', orderId: 'a1', backOn: '2027-01-05', confirm: ' Freeze '}, 'the word goes to the server, which checks it again');
+  assert.equal(vm.runInContext("typedFreeze('FREEZE')&&typedFreeze('freeze')&&!typedFreeze('free')", ctx), true);
+  cancelReply = {status: 200, body: {ok: true, endsOn: '2026-12-05', wrestler: 'Sam Example'}};
+}
 
 console.log('Memberships page (#413): every running membership with its state, Cancel only where it applies, the same confirmation and action as Payments, results on the row, filter and search, escaped names, test-mode marked, no general pause, owner-only page under Payments.');
