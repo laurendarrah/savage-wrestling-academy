@@ -19,8 +19,13 @@ td small{display:block;color:var(--swa-muted)}td.money,th.money{text-align:right
 /* Freeze for an injury (issue #443): a small form under the row's buttons. */
 .freeze-form{display:grid;gap:8px;margin-top:8px;padding:12px;border:1px solid var(--swa-line);border-radius:var(--swa-r-control);background:var(--swa-surface-2);min-width:240px}
 .freeze-form label{margin:0}.freeze-form .check{display:flex;gap:8px;align-items:flex-start;font-weight:600}.freeze-form .check input{margin-top:3px}
-.freeze-form p{margin:0;font-size:var(--swa-t-13);color:var(--swa-muted)}.actions{display:flex;flex-wrap:wrap;gap:6px}
-@media(max-width:640px){th:nth-child(4),td:nth-child(4){display:none}}
+.freeze-form p{margin:0;font-size:var(--swa-t-13);color:var(--swa-muted)}.actions{display:flex;flex-wrap:wrap;gap:6px}html body .actions>button{white-space:nowrap}
+/* Phones (issue #443): each membership is a block (wrestler, program, price and dates in one line, the state, the
+   buttons and the freeze form) instead of a wide table. */
+@media(max-width:640px){thead{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+ table,tbody,tr,td{display:block;width:100%}tr{padding:var(--swa-s-12) 0;border-bottom:1px solid var(--swa-line)}td{border:0;padding:3px 0}
+ td.money,td.date{display:inline-block;width:auto;margin-right:14px;text-align:left}td.money small{display:inline;margin-left:4px}
+ td.date::before{content:attr(data-label) " ";color:var(--swa-muted)}.freeze-form{min-width:0}}
 </style><link rel="stylesheet" href="/responsive.css"></head><body><main><h1>Memberships</h1>
 <p class="muted">Every monthly membership that is still running. Cancel one for a family here: nothing more is charged, the wrestler stays on the roster through the end of the month already paid for, and the family gets an email. Families can also cancel their own from their account.</p>
 <p id="status" role="status" aria-live="polite">Loading…</p>
@@ -53,7 +58,7 @@ function rowHtml(m){const note=stateNote(m),res=results[m.orderId];
  const action='<div class="actions">'+(m.canFreeze?'<button type="button" data-open="'+esc(m.orderId)+'">Freeze for injury</button>':'')
   +(m.freeze?'<button type="button" data-open="'+esc(m.orderId)+'">Change the day back</button><button type="button" data-unfreeze="'+esc(m.orderId)+'">End freeze now</button>':'')
   +(m.canCancel?'<button type="button" data-cancel="'+esc(m.orderId)+'">Cancel membership</button>':'')+'</div>'+freezeHtml(m);
- return '<tr><td><strong>'+esc(m.wrestler)+'</strong>'+(m.livemode?'':'<span class="test">Test</span>')+'<small>'+esc([m.parent,m.email].filter(Boolean).join(' · '))+'</small></td><td>'+esc(m.program||'')+'</td><td class="money">'+esc(money(m.amountCents))+'</td><td class="date">'+esc(longDate(m.startedOn))+'</td><td class="date">'+esc(longDate(m.paidThrough))+'</td>'
+ return '<tr><td><strong>'+esc(m.wrestler)+'</strong>'+(m.livemode?'':'<span class="test">Test</span>')+'<small>'+esc([m.parent,m.email].filter(Boolean).join(' · '))+'</small></td><td>'+esc(m.program||'')+'</td><td class="money">'+esc(money(m.amountCents))+(m.upfront?'<small>paid upfront</small>':'')+'</td><td class="date" data-label="Started">'+esc(longDate(m.startedOn))+'</td><td class="date" data-label="Paid through">'+esc(longDate(m.paidThrough))+'</td>'
   +'<td><span class="state '+esc(m.state)+'">'+esc(STATE[m.state]||m.state)+'</span>'+(note?'<small>'+esc(note)+'</small>':'')+'</td><td>'+action+(res?'<span class="result" role="status">'+esc(res)+'</span>':'')+'</td></tr>'}
 function render(){const rows=shown();$('rows').innerHTML=rows.map(rowHtml).join('');$('empty').hidden=!!rows.length;
  const n=s=>list.filter(m=>m.state===s).length;

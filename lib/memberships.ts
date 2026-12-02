@@ -61,14 +61,14 @@ export async function cancelMembership(orderId: unknown, by: {userId: string; ro
 export type MembershipState = 'active' | 'ending' | 'past_due' | 'paused' | 'frozen';
 export type OwnerMembership = {orderId: string; wrestler: string; parent: string; email: string; program: string | null; amountCents: number;
   startedOn: string; paidThrough: string; endsOn: string | null; state: MembershipState; canCancel: boolean; plan: 'monthly' | 'twelve-month' | 'academy'; livemode: boolean;
-  canFreeze: boolean; freeze: {startDate: string; endDate: string; resumeOn: string; latestEnd: string} | null};
+  canFreeze: boolean; freeze: {startDate: string; endDate: string; resumeOn: string; latestEnd: string} | null; upfront?: boolean};
 export async function ownerMemberships(today = academyToday()): Promise<{memberships: OwnerMembership[]; today: string; freezeMonths: number}> {
   const [subs, academy, freezes] = await Promise.all([
     env.DB!.prepare(`SELECT o.id,o.wrestler_name,o.email,o.program,o.amount_cents,o.livemode,s.status,s.term_start,s.paid_through,s.cancel_at,s.payments_total,
       json_extract(f.payload,'$.parentName') AS parent
     FROM subscriptions s JOIN orders o ON o.id=s.order_id LEFT JOIN family_accounts f ON f.user_id=o.user_id
     WHERE s.status IN ('active','past_due','paused') AND o.status='paid' ORDER BY o.wrestler_name COLLATE NOCASE, o.id LIMIT 2000`).all<any>(),
-    env.DB!.prepare(`SELECT o.id,o.wrestler_name,o.email,o.program,o.amount_cents,o.livemode,o.term_start,o.term_end,json_extract(f.payload,'$.parentName') AS parent
+    env.DB!.prepare(`SELECT o.id,o.kind,o.wrestler_name,o.email,o.program,o.amount_cents,o.livemode,o.term_start,o.term_end,json_extract(f.payload,'$.parentName') AS parent
     FROM orders o LEFT JOIN subscriptions s ON s.order_id=o.id LEFT JOIN family_accounts f ON f.user_id=o.user_id
     WHERE s.order_id IS NULL AND o.status='paid' AND o.kind IN ('monthly','annual') AND o.term_start IS NOT NULL AND o.term_end>=? ORDER BY o.wrestler_name COLLATE NOCASE, o.id LIMIT 2000`).bind(today).all<any>(),
     runningFreezes(today),
@@ -90,7 +90,7 @@ export async function ownerMemberships(today = academyToday()): Promise<{members
     const freeze = freezeOf(r.id);
     rows.push({orderId: r.id, wrestler: r.wrestler_name, parent: r.parent || '', email: r.email, program: r.program ? programName(r.program) : null, amountCents: r.amount_cents,
       startedOn: r.term_start, paidThrough: r.term_end, endsOn: r.term_end, state: freeze ? 'frozen' : 'active', canCancel: false, plan: 'academy', livemode: r.livemode === 1,
-      canFreeze: !freeze && covers(r.term_start, r.term_end), freeze});
+      canFreeze: !freeze && covers(r.term_start, r.term_end), freeze, upfront: r.kind === 'annual'});
   }
   rows.sort((a, b) => a.wrestler.localeCompare(b.wrestler, 'en', {sensitivity: 'base'}) || a.orderId.localeCompare(b.orderId));
   return {memberships: rows, today, freezeMonths: FREEZE_MONTHS};
