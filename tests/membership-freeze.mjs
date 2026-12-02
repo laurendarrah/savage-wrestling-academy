@@ -80,7 +80,7 @@ const row = id => sqlite.prepare('SELECT * FROM orders WHERE id=?').get(id);
 const sub = id => sqlite.prepare('SELECT * FROM subscriptions WHERE order_id=?').get(id);
 const freezeRow = id => sqlite.prepare('SELECT * FROM membership_freezes WHERE order_id=? ORDER BY created_at DESC,rowid DESC').get(id);
 const post = body => paymentsApi.POST(new Request('https://a.test/api/payments', {method: 'POST', headers: {'content-type': 'application/json', origin: 'https://a.test'}, body: JSON.stringify(body)})).then(async r => ({status: r.status, body: await r.json()}));
-const freeze = (orderId, backOn) => post({action: 'membership-freeze', orderId, backOn});
+const freeze = (orderId, backOn, confirm = 'freeze') => post({action: 'membership-freeze', orderId, backOn, confirm});
 const change = (orderId, backOn) => post({action: 'membership-freeze-change', orderId, backOn});
 const onRoster = async (date, wrestlerId) => (await roster.rosterFor(date, {role: 'owner'})).some(s => s.type === 'practice' && s.entries.some(e => e.wrestlerId === wrestlerId));
 
@@ -89,6 +89,13 @@ assert.equal(freezeLib.addMonths('2026-12-02', 3), '2027-03-02'); assert.equal(f
 assert.equal(freezeLib.daysBetween('2026-12-02', '2026-12-22'), 20); assert.equal(freezeLib.addDays('2027-02-27', 2), '2027-03-01');
 
 // ---------- What can't be frozen ----------
+// Typed FREEZE first (issue #458), in any capitals; nothing changes without it.
+for (const word of [null, '', 'DELETE', 'freez', 'freeze now']) {
+  const refused = await freeze('m-sam', ny(30), word);
+  assert.equal(refused.status, 400); assert.equal(refused.body.error, 'Type FREEZE to confirm, then try again.');
+}
+assert.equal((await post({action: 'membership-freeze', orderId: 'm-sam', backOn: ny(30)})).body.error, 'Type FREEZE to confirm, then try again.', 'no word at all');
+assert.equal(sqlite.prepare('SELECT COUNT(*) AS n FROM membership_freezes').get().n, 0, 'nothing frozen without the word');
 assert.equal((await freeze('m-sam', today)).status, 400, 'the day back is after today');
 assert.match((await freeze('m-sam', freezeLib.addDays(freezeLib.addMonths(today, 3), 1))).body.error, /up to 3 months/);
 assert.equal((await freeze('nope', ny(30))).status, 404);
