@@ -35,7 +35,7 @@ td small{display:block;color:var(--swa-muted)}td.money,th.money{text-align:right
 <div class="table"><table><thead><tr><th scope="col">Wrestler</th><th scope="col">Program</th><th scope="col" class="money">Monthly</th><th scope="col">Started</th><th scope="col">Paid through</th><th scope="col">State</th><th scope="col"><span class="vh">Action</span></th></tr></thead><tbody id="rows"></tbody></table></div>
 <p class="muted" id="empty" hidden>No memberships match.</p>
 <p class="muted">Payments for each membership are on <a href="/payments">Payments</a>.</p></section></main>
-<script>
+<script src="/delete-confirm.js"></script><script>
 const $=id=>document.getElementById(id),esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money=c=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format((c||0)/100);
 const longDate=d=>d?new Date(d+'T12:00:00Z').toLocaleDateString('en-US',{timeZone:'UTC',month:'short',day:'numeric',year:'numeric'}):'';
@@ -59,9 +59,9 @@ function freezeHtml(m){if(open!==m.orderId)return '';
  const back=addMonths(today,1);
  return '<form class="freeze-form" data-freeze="'+esc(m.orderId)+'"><label>Back on<input type="date" name="backOn" required min="'+esc(addDays(today,1))+'"'+max+' value="'+esc(back>m.latestBack?m.latestBack:back)+'"></label><p>Frozen from today; '+esc(m.wrestler)+' is off the roster until then. '+(m.plan==='academy'?'The days left in the time they paid for are added after.':'No payments until then; the days left in the paid month are added after.')+' Up to 3 months. The family gets an email.</p><div class="actions"><button type="submit" class="sm primary">Freeze membership</button><button type="button" class="sm" data-close>Close</button></div></form>'}
 function rowHtml(m){const note=stateNote(m),res=results[m.orderId];
- const action='<div class="actions">'+(m.canFreeze?'<button type="button" data-open="'+esc(m.orderId)+'">Freeze</button>':'')
+ const action='<div class="actions">'+(m.canFreeze?'<button type="button" data-open="'+esc(m.orderId)+'">Freeze membership</button>':'')
   +(m.freeze?'<button type="button" data-open="'+esc(m.orderId)+'">Change the day back</button><button type="button" data-unfreeze="'+esc(m.orderId)+'">End freeze now</button>':'')
-  +(m.canCancel?'<button type="button" data-cancel="'+esc(m.orderId)+'">Cancel membership</button>':'')+'</div>'+freezeHtml(m);
+  +(m.canCancel?'<button type="button" data-cancel="'+esc(m.orderId)+'">Cancel membership</button>':'')+'</div>'+(m.canCancel?'<div class="del-box" id="cancel-'+esc(m.orderId)+'" hidden></div>':'')+freezeHtml(m);
  return '<tr><td><strong>'+esc(m.wrestler)+'</strong>'+(m.livemode?'':'<span class="test">Test</span>')+'<small>'+esc([m.parent,m.email].filter(Boolean).join(' · '))+'</small></td><td>'+esc(m.program||'')+'</td><td class="money">'+esc(money(m.amountCents))+(m.upfront?'<small>paid upfront</small>':'')+'</td><td class="date" data-label="Started">'+esc(longDate(m.startedOn))+'</td><td class="date" data-label="Paid through">'+esc(longDate(m.paidThrough))+'</td>'
   +'<td><span class="state '+esc(m.due?'due':m.state)+'">'+esc(m.due?'Due '+shortDate(m.paidThrough):STATE[m.state]||m.state)+'</span>'+(note?'<small>'+esc(note)+'</small>':'')+'</td><td>'+action+(res?'<span class="result" role="status">'+esc(res)+'</span>':'')+'</td></tr>'}
 function render(){const rows=shown();$('rows').innerHTML=rows.map(rowHtml).join('');$('empty').hidden=!!rows.length;
@@ -74,9 +74,10 @@ function render(){const rows=shown();$('rows').innerHTML=rows.map(rowHtml).join(
  document.querySelectorAll('form[data-freeze],form[data-freeze-change]').forEach(f=>f.onsubmit=e=>{e.preventDefault();freeze(f)})}
 async function load(){try{const d=await call('/api/payments?memberships=1');list=d.memberships;today=d.today||today;$('status').textContent=list.length?'':'No running memberships yet.';render()}catch(e){$('status').textContent=e.message}}
 // The same confirmation and the same cancel as on Payments (lib/memberships.ts cancelMembership).
-async function cancel(id){const m=list.find(x=>x.orderId===id);if(!m)return;
- if(!confirm('Cancel '+m.wrestler+'’s membership for the family? No more charges. '+m.wrestler+' stays on the roster through the end of the paid month, and the family gets an email.'))return;
- try{const d=await call('/api/payments',{action:'membership-cancel',orderId:id});results[id]='Canceled. '+m.wrestler+' can practice through '+longDate(d.endsOn)+'.';await load()}catch(e){results[id]=e.message;render()}}
+// Cancel only after typing CANCEL MEMBERSHIP (issue #447, public/delete-confirm.js); the server checks it too.
+function cancel(id){const m=list.find(x=>x.orderId===id),box=document.getElementById('cancel-'+id);if(!m||!box||typeof SwaDelete==='undefined')return;
+ SwaDelete.open(box,{word:'CANCEL MEMBERSHIP',label:'Cancel membership',keep:'Keep membership',busy:'Canceling…',failed:'That could not be canceled. Try again.',warning:'This cancels '+m.wrestler+'’s monthly membership for the family. No more charges. '+m.wrestler+' stays on the roster through the end of the paid month, and the family gets an email.',
+  run:async typed=>{const d=await call('/api/payments',{action:'membership-cancel',orderId:id,confirm:typed});results[id]='Canceled. '+m.wrestler+' can practice through '+longDate(d.endsOn)+'.';await load()}})}
 // Freeze, or a new day back for a freeze (lib/membership-freeze.ts).
 async function freeze(f){const id=f.dataset.freeze||f.dataset.freezeChange,m=list.find(x=>x.orderId===id),change=!!f.dataset.freezeChange;if(!m)return;
  const body={action:change?'membership-freeze-change':'membership-freeze',orderId:id,backOn:f.elements.backOn.value};

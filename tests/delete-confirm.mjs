@@ -83,7 +83,7 @@ assert.deepEqual(sqlite.prepare("SELECT target FROM security_events WHERE action
   const D = win.SwaDelete; let ran = [], fail = null;
   D.open(box, {warning: 'This deletes <b>Sam</b>’s request for good.', label: 'Delete request for good', run: async typed => { ran.push(typed); if (fail) throw Error(fail); }});
   const p = s => box.parts[s];
-  assert.equal(box.hidden, false); assert.match(box.innerHTML, /Type DELETE to confirm<input class="del-input"/); assert.match(box.innerHTML, /class="danger del-go" disabled>Delete for good<\/button>/);
+  assert.equal(box.hidden, false); assert.match(box.innerHTML, /<span class="del-ask"><\/span><input class="del-input"/); assert.equal(p('.del-ask').textContent, 'Type DELETE to confirm'); assert.match(box.innerHTML, /class="danger del-go" disabled>Delete for good<\/button>/);
   assert.equal(p('.del-warn').textContent, 'This deletes <b>Sam</b>’s request for good.', 'the warning is set as text, never as markup');
   assert.equal(p('.del-go').textContent, 'Delete request for good'); assert.equal(p('.del-input').focused, 1, 'the cursor goes to the box');
   assert.equal(p('.del-go').disabled, true, 'the button waits for the word');
@@ -96,6 +96,14 @@ assert.deepEqual(sqlite.prepare("SELECT target FROM security_events WHERE action
   let prevented = 0; p('.del-input').onkeydown({key: 'Enter', preventDefault() { prevented++; }}); assert.equal(prevented, 1);
   p('.del-cancel').onclick(); assert.deepEqual([box.hidden, box.innerHTML], [true, ''], 'Cancel closes it');
   D.open(box, {warning: 'x', run: async () => {}}); p('.del-input').onkeydown({key: 'Escape'}); assert.equal(box.hidden, true, 'Escape closes it');
+  // Another phrase (issue #447): CANCEL MEMBERSHIP before the owner cancels a membership, in any capitals and spacing.
+  box.parts = {}; ran = [];
+  D.open(box, {word: 'CANCEL MEMBERSHIP', label: 'Cancel membership', keep: 'Keep membership', busy: 'Canceling…', warning: 'x', run: async typed => { ran.push(typed); await new Promise(() => {}); }});
+  assert.equal(p('.del-ask').textContent, 'Type CANCEL MEMBERSHIP to confirm'); assert.equal(p('.del-cancel').textContent, 'Keep membership', 'the close button doesn’t say Cancel here');
+  for (const [typed, off] of [['DELETE', true], ['cancel', true], ['cancel membership', false], ['  Cancel   Membership ', false], ['cancel memberships', true]]) { p('.del-input').value = typed; p('.del-input').oninput(); assert.equal(p('.del-go').disabled, off, typed); }
+  p('.del-input').value = 'Cancel membership'; p('.del-go').onclick();
+  assert.deepEqual(ran, ['Cancel membership']); assert.equal(p('.del-note').textContent, 'Canceling…');
+  assert.equal(D.matches('delete'), true, 'DELETE stays the default');
 }
 
 // ---------- The two pages ----------

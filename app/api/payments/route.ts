@@ -9,6 +9,7 @@ import {unpaidCashBookings, receiveCash, cancelByOwner} from '../../../lib/cash-
 import {ownerCollector} from '../../../lib/collectors';
 import {paymentAttempts, paymentAttention} from '../../../lib/payment-attempts';
 import {withApi} from '../../../lib/api';
+import {confirmsCancel, TYPE_CANCEL} from '../../../lib/delete-confirm';
 export const dynamic = 'force-dynamic';
 const FAMILY_PICKER = 50;
 
@@ -84,6 +85,8 @@ export const POST = withApi(POST_); async function POST_(request: Request) {
   // The owner cancels a family's monthly membership for them (issue #314): the same rules as the family's own button.
   if (input?.action === 'membership-cancel') {
     // Loaded only for this action, so the rest of Payments never loads the Stripe client.
+    // Only after the owner typed CANCEL MEMBERSHIP (issue #447).
+    if (!confirmsCancel(input.confirm)) return reply({error: TYPE_CANCEL}, 400);
     const {cancelMembership} = await import('../../../lib/memberships');
     const r = await cancelMembership(input.orderId, {userId: auth.owner.userId, role: 'owner'});
     return r.status === 200 ? reply({ok: true, endsOn: r.endsOn, wrestler: r.wrestler}) : reply({error: r.error}, r.status);

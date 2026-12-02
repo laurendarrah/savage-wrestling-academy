@@ -498,6 +498,8 @@ html body .del-box{margin-top:var(--swa-s-12);padding:var(--swa-s-12) var(--swa-
 html body .del-box .del-warn{margin:0 0 var(--swa-s-12);font-size:var(--swa-t-15);color:var(--swa-bad);overflow-wrap:anywhere}
 html body .del-box .del-label{display:grid;gap:6px;font-weight:600;font-size:var(--swa-t-15)}
 html body .del-box .del-input{max-width:220px;text-transform:uppercase;letter-spacing:1px}
+/* A longer phrase (issue #447: CANCEL MEMBERSHIP) gets a wider box. */
+html body .del-box.del-long .del-input{max-width:320px}
 html body .del-box .del-row{display:flex;flex-wrap:wrap;gap:var(--swa-s-8);margin-top:var(--swa-s-12)}
 html body .del-box .del-note{margin:var(--swa-s-8) 0 0;font-weight:600;font-size:var(--swa-t-15)}html body .del-box .del-note:empty{display:none}
 @media(max-width:600px){html body .del-box .del-input{max-width:none}html body .del-box .del-row>button{flex:1 1 100%}}
