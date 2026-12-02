@@ -301,6 +301,8 @@ reset();
 // Issue #450 added a fourth program, SWA Red (hidden until the owner shows it): the program lists, the editor with its
 // Show on the site switch, a saved three-program document getting SWA Red, the calendar's key and filters, and the
 // schedule form's program list were frozen again.
+// Issue #454 lays the four programs out in one row (class programs-row instead of cols three), so ownerPrograms was
+// frozen again.
 // Issue #363 (the owner renames programs) put the name field back in the programs editor and shows the owner's own
 // names in the page's copy of the programs, so ownerPrograms was frozen again.
 // Issue #341 (the design pass on the owner screens) redrew every section's markup on purpose: the shared title row, the

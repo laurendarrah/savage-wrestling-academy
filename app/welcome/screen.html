@@ -1,7 +1,7 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><!--slot:head--><link rel="stylesheet" href="/responsive.css"><style>
 /* The welcome page (issue #196; redesign Phase 2, issue #282): the hero on the texture with a photo slot ready for
    Phase 5, one red button in the first screen, the next session as one row in the hero, the programs as one comparison
-   card (three columns on a desk, a switch on a phone), then the steps, the team and the visit details.
+   card (one row on a desk, issue #454; a switch on a phone), then the steps, the team and the visit details.
    Design pass (issue #340), after the academy's own posts: the next session in the hero is the practice box (a thin
    outline with the red bar on its left, the session in caps and the time larger under it), with one red "Today" line
    when it is today; section titles carry a thin rule; the page's columns line up with the hero's. */
@@ -73,7 +73,7 @@ html body .program a.button.quiet{align-self:flex-start;min-height:44px;padding:
 html body .compare-cta a.button{min-height:var(--swa-h-big);padding:0 var(--swa-s-32);display:inline-flex;align-items:center;text-decoration:none}
 .compare-cta span{font-size:var(--swa-t-15);color:var(--swa-muted)}
 @media (max-width:759px){html body .compare .program:not(.is-on){display:none}}
-@media (min-width:760px){.compare-switch{display:none}html body .compare{grid-template-columns:repeat(3,minmax(0,1fr))}.program{padding:var(--swa-s-24)}.program+.program{border-left:1px solid var(--swa-line)}}
+@media (min-width:760px){.compare-switch{display:none}html body .compare{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}.program{padding:var(--swa-s-24)}.program+.program{border-left:1px solid var(--swa-line)}}
 .steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));padding:0;margin:0;counter-reset:s;background:var(--swa-surface);border:1px solid var(--swa-hair);border-radius:var(--swa-r-card);overflow:hidden;box-shadow:var(--swa-shadow)}
 .steps li{list-style:none;padding:18px 20px;border-top:1px solid var(--swa-line);margin-top:-1px;display:flex;flex-direction:column;gap:4px;counter-increment:s}
 .steps li::before{content:counter(s);font-family:var(--swa-display);font-weight:800;font-size:32px;line-height:1;color:var(--swa-red)}
