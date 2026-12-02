@@ -82,7 +82,7 @@ export const RECORD_TABLES:Record<string,Col[]>={
  // Each coach's W-9 on file, by email (issue #400): only the day it came in, never a tax ID. Added after version 3 first
  // shipped (V3_LATER). Restoring never changes a W-9 already marked.
  coach_w9:[['email','text'],['received_on','text'],['recorded_at','text'],['recorded_by','text']],
- // A membership frozen for an injury (issue #443): the dates and who approved it, never the doctor's note. Added after
+ // A membership frozen by the owner (issue #443): the dates and who froze it. Added after
  // version 3 first shipped (V3_LATER).
  membership_freezes:[['id','text'],['order_id','text'],['start_date','text'],['end_date','text'],['owed_days','int'],['resume_on','text'],['payments_at_freeze','int',true],['approved_by','text'],['created_at','text'],['updated_at','text']]
 };

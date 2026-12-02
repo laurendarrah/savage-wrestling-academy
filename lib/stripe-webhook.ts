@@ -299,7 +299,7 @@ async function invoicePlan(event: any, at: string): Promise<Plan> {
   const paid = Number.isSafeInteger(obj.amount_paid) && obj.amount_paid >= 0 ? obj.amount_paid : null;
   if (paid === null) return none('rejected:malformed', sub.order_id);
   const made = sub.payments_made + 1;
-  // After an injury freeze (issue #443, lib/membership-freeze.ts) Stripe bills from the freeze's resume_on, so the months
+  // After a freeze (issue #443, lib/membership-freeze.ts) Stripe bills from the freeze's resume_on, so the months
   // after it count from that day; before any freeze, from the start.
   const freeze = await env.DB!.prepare('SELECT resume_on,payments_at_freeze FROM membership_freezes WHERE order_id=? AND payments_at_freeze IS NOT NULL ORDER BY created_at DESC,rowid DESC LIMIT 1')
     .bind(sub.order_id).first<{resume_on: string; payments_at_freeze: number}>();

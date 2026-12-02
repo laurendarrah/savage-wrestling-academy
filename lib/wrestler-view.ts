@@ -17,7 +17,7 @@ type Upcoming = {date: string; start: string | null; end: string | null; title: 
 const addDays = (d: string, n: number) => new Date(Date.parse(d + 'T12:00:00Z') + n * 86400000).toISOString().slice(0, 10);
 
 type CashDue = {kind: string; program: string | null; item_id: string; session_date: string; amount_cents: number; dates: string; days: string[]};
-// freezes: the wrestler's memberships frozen for an injury (issue #443); a frozen day isn't a membership day.
+// freezes: the wrestler's memberships frozen (issue #443); a frozen day isn't a membership day.
 type Reads = {orders: any[]; scholarships: {program: string; accepted_at: string}[]; transfers: any[]; cash: CashDue[]; state: any; freezes?: FreezeDays[]};
 // The wrestler's unpaid cash bookings touching the window. A camp booked to pay cash covers each of its days (#273), so a
 // booking whose first day has passed can still be due; `days` is that list (older rows carry only the session date).

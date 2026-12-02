@@ -8,7 +8,7 @@
 //     counted. Walk-ins, camps, clinics and extra practices are not part of this report.
 //   - Attended: checked in for that practice (matched as the roster does, by program and date: sessionBase). Missed: not
 //     checked in. Only practices that have ended count; today's counts once it is over (New York time).
-//   - Days a membership is frozen for an injury (issue #443) are not expected, so they are not missed.
+//   - Days a membership is frozen (issue #443) are not expected, so they are not missed.
 // Everything is read in one batch; the schedule is worked out once per day, not once per wrestler.
 import {env} from 'cloudflare:workers';
 import {sessionsOn, sessionBase} from './roster';
@@ -68,7 +68,7 @@ export async function attendanceReport(range: string, today = academyToday(), no
     env.DB!.prepare("SELECT user_id,wrestler_id,program,status,accepted_at,ended_at FROM scholarship_awards WHERE status IN ('active','ended','revoked') AND accepted_at IS NOT NULL AND user_id IS NOT NULL AND wrestler_id IS NOT NULL"),
     env.DB!.prepare('SELECT order_id,from_program,effective_date,created_at FROM membership_transfers'),
     env.DB!.prepare('SELECT session_key,user_id,wrestler_id FROM attendance WHERE session_date>=? AND session_date<=?').bind(from, end),
-    // Days a membership was frozen for an injury (issue #443) are neither expected nor missed.
+    // Days a membership was frozen (issue #443) are neither expected nor missed.
     env.DB!.prepare('SELECT order_id,start_date,end_date FROM membership_freezes WHERE start_date<=? AND end_date>?').bind(end, from),
   ]);
   const seen = new Set((checks.results as any[]).map(c => `${sessionBase(c.session_key)}|${c.user_id}|${c.wrestler_id}`));

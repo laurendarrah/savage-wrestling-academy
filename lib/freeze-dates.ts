@@ -1,4 +1,4 @@
-// When a membership is frozen for an injury (issue #443): the day checks shared by the roster, a wrestler's sessions,
+// When a membership is frozen (issue #443): the day checks shared by the roster, a wrestler's sessions,
 // booking and attendance. Frozen from start_date up to the day before end_date (the day the wrestler is back). No imports,
 // so any module can use it. Freezing and changing a freeze are in lib/membership-freeze.ts.
 export type FreezeDays = {order_id: string; start_date: string; end_date: string};

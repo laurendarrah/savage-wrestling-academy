@@ -168,11 +168,11 @@ export const subscriptions=sqliteTable("subscriptions",{
  cancelAt:text("cancel_at"),updatedAt:text("updated_at").notNull()
 },t=>[uniqueIndex("subscriptions_stripe").on(t.stripeSubscriptionId),check("subscriptions_status",sql`${t.status} IN ('active','past_due','canceled','completed','paused')`),check("subscriptions_payments",sql`${t.paymentsMade} >= 0 AND (${t.paymentsTotal} IS NULL OR ${t.paymentsMade} <= ${t.paymentsTotal})`)]);
 
-// A membership frozen for an injury (issue #443, lib/membership-freeze.ts): frozen from start_date up to the day before
+// A membership frozen by the owner (issue #443, lib/membership-freeze.ts): frozen from start_date up to the day before
 // end_date (the day the wrestler is back). owed_days, the days left in the paid month when it started, are given back
 // after it: the next payment is on resume_on. payments_at_freeze is the Stripe membership's payment count then (null for
 // one paid at the academy), so the renewal webhook counts the months after the freeze from resume_on. approved_by is
-// the owner who saw the doctor's note; the note itself is never stored.
+// the owner who froze it.
 export const membershipFreezes=sqliteTable("membership_freezes",{
  id:text("id").primaryKey(),orderId:text("order_id").notNull(),startDate:text("start_date").notNull(),endDate:text("end_date").notNull(),
  owedDays:integer("owed_days").notNull(),resumeOn:text("resume_on").notNull(),paymentsAtFreeze:integer("payments_at_freeze"),

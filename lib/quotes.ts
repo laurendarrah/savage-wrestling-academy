@@ -59,7 +59,7 @@ export async function pausedMembership(userId: string, wrestlerId: string, progr
 
 // A wrestler counts as a member when they hold an active scholarship or a paid membership whose term covers today.
 // 'annual' is kept here so a membership paid upfront before #210 still counts until its term ends.
-// practicing: only a membership the wrestler can practice under that day, so not one frozen for an injury (issue #443).
+// practicing: only a membership the wrestler can practice under that day, so not one frozen (issue #443).
 // A frozen membership is still the wrestler's membership: it still stops a second sign-up and keeps member prices.
 export async function paidMembership(userId: string, wrestlerId: string, today: string, program?: string, practicing = false) {
   const row = await env.DB!.prepare(

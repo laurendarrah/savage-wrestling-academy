@@ -112,7 +112,7 @@ async function entitled(session: Session): Promise<Raw[]> {
     list.forEach(r => rows.push({userId: r.user_id, wrestlerId: r.wrestler_id, name: r.wrestler_name, source}));
   if (session.type === 'practice') {
     // The program on that date, so a transfer (issue #74) does not rewrite earlier rosters.
-    // Not while the membership is frozen for an injury (issue #443, lib/membership-freeze.ts).
+    // Not while the membership is frozen (issue #443, lib/membership-freeze.ts).
     add((await env.DB!.prepare(`SELECT user_id,wrestler_id,wrestler_name FROM orders WHERE status='paid' AND kind IN ('annual','monthly') AND ${PROGRAM_ON}=? AND term_start<=? AND term_end>=? AND ${NOT_FROZEN('orders')}`)
       .bind(d, session.program, d, d, d, d).all<any>()).results, 'Member');
     // Walk-ins and cash bookings by program and date, not by the start time they were booked with (issue #272).

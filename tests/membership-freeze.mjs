@@ -1,8 +1,8 @@
-// Issue #443 (Justin, Dec 2): freeze a membership for an injury. Up to 3 months with a doctor's note the owner has seen
-// (membership terms decisions, #2); no payments while frozen; the freeze starts right away and the days left in the paid
-// month are given back after it (decided Dec 2). Runs lib/membership-freeze.ts, the payments API, the roster, a
-// wrestler's sessions, booking, attendance and the Stripe webhook against a database built from every migration, with
-// Stripe stood in for. Everyone below is a made-up example.test family.
+// Issue #443 (Justin, Dec 2): freeze a membership, for any reason, when a family asks; up to 3 months; owner only; no
+// doctor's note. No payments while frozen; the freeze starts right away and the days left in the paid month are given
+// back after it. Runs lib/membership-freeze.ts, the payments API, the roster, a wrestler's sessions, booking, attendance
+// and the Stripe webhook against a database built from every migration, with Stripe stood in for. Everyone below is a
+// made-up example.test family.
 import assert from 'node:assert/strict';
 import {readFileSync, readdirSync} from 'node:fs';
 import {DatabaseSync} from 'node:sqlite';
@@ -80,7 +80,7 @@ const row = id => sqlite.prepare('SELECT * FROM orders WHERE id=?').get(id);
 const sub = id => sqlite.prepare('SELECT * FROM subscriptions WHERE order_id=?').get(id);
 const freezeRow = id => sqlite.prepare('SELECT * FROM membership_freezes WHERE order_id=? ORDER BY created_at DESC,rowid DESC').get(id);
 const post = body => paymentsApi.POST(new Request('https://a.test/api/payments', {method: 'POST', headers: {'content-type': 'application/json', origin: 'https://a.test'}, body: JSON.stringify(body)})).then(async r => ({status: r.status, body: await r.json()}));
-const freeze = (orderId, backOn, noteSeen = true) => post({action: 'membership-freeze', orderId, backOn, noteSeen});
+const freeze = (orderId, backOn) => post({action: 'membership-freeze', orderId, backOn});
 const change = (orderId, backOn) => post({action: 'membership-freeze-change', orderId, backOn});
 const onRoster = async (date, wrestlerId) => (await roster.rosterFor(date, {role: 'owner'})).some(s => s.type === 'practice' && s.entries.some(e => e.wrestlerId === wrestlerId));
 
@@ -89,7 +89,6 @@ assert.equal(freezeLib.addMonths('2026-12-02', 3), '2027-03-02'); assert.equal(f
 assert.equal(freezeLib.daysBetween('2026-12-02', '2026-12-22'), 20); assert.equal(freezeLib.addDays('2027-02-27', 2), '2027-03-01');
 
 // ---------- What can't be frozen ----------
-assert.equal((await freeze('m-sam', ny(30), false)).status, 400, 'the doctor’s note box is required');
 assert.equal((await freeze('m-sam', today)).status, 400, 'the day back is after today');
 assert.match((await freeze('m-sam', freezeLib.addDays(freezeLib.addMonths(today, 3), 1))).body.error, /up to 3 months/);
 assert.equal((await freeze('nope', ny(30))).status, 404);
@@ -114,7 +113,7 @@ assert.deepEqual([f.start_date, f.end_date, f.owed_days, f.resume_on, f.payments
 assert.equal(row('m-sam').term_end, ny(50)); assert.equal(sub('m-sam').paid_through, ny(50));
 assert.ok(sqlite.prepare("SELECT 1 FROM security_events WHERE action='membership_frozen' AND target LIKE 'm-sam %'").get(), 'in the security log');
 const mail = sqlite.prepare("SELECT * FROM notifications WHERE kind='membership_frozen'").get();
-assert.match(mail.subject, /Sam's membership is frozen/); assert.doesNotMatch(mail.body, /doctor/i, 'nothing about the injury or the note');
+assert.match(mail.subject, /Sam's membership is frozen/); assert.doesNotMatch(mail.body, /injur|doctor/i, 'a freeze for any reason');
 assert.equal((await freeze('m-sam', ny(40))).status, 409, 'already frozen: change the day instead');
 
 // While frozen: off the roster, no member sessions, a walk-in isn't "covered", nothing counted as missed.
@@ -133,7 +132,7 @@ assert.ok(!samRow || samRow.practices.every(p => p.date < today), 'frozen days a
 // The Memberships page
 let list = plain(await ownerMemberships(today)).memberships;
 const sam = list.find(m => m.orderId === 'm-sam');
-assert.equal(sam.state, 'frozen'); assert.deepEqual(sam.freeze, {startDate: today, endDate: ny(30), resumeOn: ny(50), latestEnd: freezeLib.addMonths(today, 3)});
+assert.equal(sam.state, 'frozen'); assert.deepEqual(sam.freeze, {startDate: today, endDate: ny(30), resumeOn: ny(50)}); assert.equal(sam.latestBack, freezeLib.addMonths(today, 3), 'up to 3 months from the start');
 assert.equal(sam.canFreeze, false); assert.equal(sam.canCancel, true);
 const jo = list.find(m => m.orderId === 'm-jo');
 assert.deepEqual([jo.plan, jo.state, jo.canFreeze, jo.canCancel, jo.paidThrough], ['academy', 'active', true, false, ny(25)], 'a membership paid at the academy is listed and can be frozen');
@@ -177,6 +176,6 @@ assert.equal(row('m-ana').term_end, paidThroughAfter(ny(-15), 1));
 const page = readFileSync('app/memberships/screen.html', 'utf8');
 assert.match(page, /action:change\?'membership-freeze-change':'membership-freeze'/);
 assert.match(page, /\{action:'membership-freeze-change',orderId:id,backOn:today\}/, 'End freeze now');
-assert.match(page, /<input type="checkbox" name="noteSeen" required>/);
+assert.doesNotMatch(page, /noteSeen|doctor/, 'no doctor’s note to confirm');
 
-console.log('Passed: injury freeze: up to 3 months with the doctor’s note box, from today with the paid days given back; Stripe’s next charge moved (none for one paid at the academy); off the roster, sessions, walk-in cover and attendance while frozen; change or end it; the first payment after counts from the new billing day; the Memberships page.');
+console.log('Passed: freeze for any reason, up to 3 months, from today with the paid days given back; Stripe’s next charge moved (none for one paid at the academy); off the roster, sessions, walk-in cover and attendance while frozen; change or end it; the first payment after counts from the new billing day; the Memberships page.');

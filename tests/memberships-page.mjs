@@ -1,6 +1,6 @@
 // Issue #413: the owner's Memberships page. Every running monthly membership in one list, filtered by state and
 // searched by name, with Cancel membership only where it can be done, sending the same action as Payments. No general
-// pause (Justin, Nov 24); a freeze for an injury since Dec 2 (issue #443, tests/membership-freeze.mjs). The page's inline script is run here because the typecheck does not cover it.
+// pause (Justin, Nov 24); a freeze since Dec 2, for any reason, up to 3 months (issue #443, tests/membership-freeze.mjs). The page's inline script is run here because the typecheck does not cover it.
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
@@ -32,9 +32,9 @@ assert.match(rows, /<span class="state past_due">Card payment failed<\/span><sma
 assert.match(rows, /Eli Ending<\/strong><span class="test">Test<\/span>/, 'a test-mode membership says so');
 assert.match(rows, /<td class="money">\$200\.00<\/td>/);
 assert.equal(el('counts').textContent, '4 running · 1 active · 1 card failed · 1 paused · 1 canceled, still running');
-// No general pause (Justin, Nov 24); a freeze for an injury only, with a doctor's note (Justin, Dec 2, issue #443; tests/membership-freeze.mjs).
+// No separate pause (Justin, Nov 24); a freeze for any reason, up to 3 months (Justin, Dec 2, issue #443; tests/membership-freeze.mjs).
 assert.doesNotMatch(src.replace(/\/\*[\s\S]*?\*\//g, ''), /data-pause|>Pause\b|Pause membership/i, 'no general pause button');
-assert.match(src, />Freeze for injury<\/button>/); assert.match(src, /I have seen a doctor’s note for this injury\./);
+assert.match(src, />Freeze<\/button>/); assert.doesNotMatch(src, /doctor|injur/i, 'any reason: no injury wording');
 
 // Filter and search.
 el('show').value = 'paused'; vm.runInContext('render()', ctx);

@@ -1,7 +1,7 @@
-// Freezing a membership for an injury (issue #443). Decided: up to 3 months, with a doctor's note that Justin has seen
-// (the membership terms decisions, #2; the site records only that he saw it and approved, never the note); no payments
-// while frozen; and (Dec 2) the freeze starts right away and the days left in the month already paid for are given back
-// after it, so the family loses nothing.
+// Freezing a membership (issue #443). Justin, Dec 2: a freeze for any reason ("there doesn't have to be anything for
+// injury just an overall freeze if someone wants to"), up to 3 months (FREEZE_MONTHS, "lets do the 3 month recommend
+// freeze"), done by the owner when a family asks; no doctor's note. The freeze starts right away, no payments are taken
+// while frozen, and the days left in the month already paid for are given back after it, so the family loses nothing.
 //   - A freeze runs from today (start_date) to the day the wrestler is back (end_date): frozen on start_date and every
 //     day before end_date. The wrestler is off the roster for those days and they are not counted as missed.
 //   - owed_days = the paid-through day minus today. resume_on = end_date + owed_days: the wrestler is covered again from
@@ -50,6 +50,9 @@ export async function currentFreeze(orderId: string, today = academyToday()) {
     .bind(orderId, today).first<Freeze>();
 }
 
+// The latest day back: 3 months from the day the freeze started.
+export const latestBack = (start: string) => addMonths(start, FREEZE_MONTHS);
+const tooLong = (start: string, back: string) => back > latestBack(start) ? `A freeze can last up to ${FREEZE_MONTHS} months: choose a day back by ${latestBack(start)}.` : null;
 type Result = {status: number; error?: string; freeze?: {startDate: string; endDate: string; resumeOn: string; owedDays: number}; wrestler?: string};
 // Moves the next Stripe charge to resume_on. Returns an error message, or null when it worked or there is no Stripe.
 async function moveCharge(m: Row, resumeOn: string, key: string): Promise<string | null> {
@@ -59,7 +62,7 @@ async function moveCharge(m: Row, resumeOn: string, key: string): Promise<string
   if (!secret) return 'Stripe isn’t connected right now, so nothing changed. Please try again in a few minutes.';
   try {
     const stripe: any = stripeClientFor(mode, secret);
-    await stripe.subscriptions.update(m.sub_id, {trial_end: billingInstant(resumeOn), proration_behavior: 'none', metadata: {frozen_for_injury: 'yes', next_charge: resumeOn}}, {idempotencyKey: key});
+    await stripe.subscriptions.update(m.sub_id, {trial_end: billingInstant(resumeOn), proration_behavior: 'none', metadata: {frozen_by_academy: 'yes', next_charge: resumeOn}}, {idempotencyKey: key});
     return null;
   } catch {
     return 'Stripe didn’t answer, so nothing changed. Please try again in a minute.';
@@ -68,10 +71,8 @@ async function moveCharge(m: Row, resumeOn: string, key: string): Promise<string
 
 export async function freezeMembership(input: any, ownerId: string, today = academyToday()): Promise<Result> {
   if (typeof input?.orderId !== 'string' || !/^[\w-]{1,64}$/.test(input.orderId)) return {status: 400, error: 'Choose a membership.'};
-  if (input.noteSeen !== true) return {status: 400, error: 'Confirm that you have seen a doctor’s note for the injury.'};
   const back = input.backOn;
   if (!validDay(back) || back <= today) return {status: 400, error: 'Choose the day the wrestler is back, after today.'};
-  if (back > addMonths(today, FREEZE_MONTHS)) return {status: 400, error: `A freeze can last up to ${FREEZE_MONTHS} months: choose a day by ${addMonths(today, FREEZE_MONTHS)}.`};
   const m = await membership(input.orderId);
   if (!m) return {status: 404, error: 'Membership not found.'};
   if (m.sub_id) {
@@ -83,6 +84,8 @@ export async function freezeMembership(input: any, ownerId: string, today = acad
   if (!m.term_start || !paidEnd || m.term_start > today || paidEnd < today) return {status: 409, error: 'This membership doesn’t cover today, so there is nothing to freeze.'};
   if (await currentFreeze(m.id, today)) return {status: 409, error: 'This membership is already frozen. Change the day the wrestler is back instead.'};
   const owed = Math.max(0, daysBetween(today, paidEnd)), resumeOn = addDays(back, owed), id = crypto.randomUUID(), at = new Date().toISOString();
+  const tooFar = tooLong(today, back);
+  if (tooFar) return {status: 400, error: tooFar};
   const failed = await moveCharge(m, resumeOn, `freeze-${id}`);
   if (failed) return {status: 502, error: failed};
   await env.DB!.batch([
@@ -104,10 +107,11 @@ export async function changeFreeze(input: any, ownerId: string, today = academyT
   const m = await membership(input.orderId);
   const f = m ? await currentFreeze(m.id, today) : null;
   if (!m || !f) return {status: 404, error: 'This membership isn’t frozen.'};
-  if (back > addMonths(f.start_date, FREEZE_MONTHS)) return {status: 400, error: `A freeze can last up to ${FREEZE_MONTHS} months: choose a day by ${addMonths(f.start_date, FREEZE_MONTHS)}.`};
   if (m.sub_id && !['active', 'past_due'].includes(m.sub_status ?? '')) return {status: 409, error: 'This membership has ended.'};
   // Ending on the day it started leaves nothing frozen: it simply didn't happen.
   const endDate = back <= f.start_date ? f.start_date : back, resumeOn = addDays(endDate, f.owed_days), at = new Date().toISOString();
+  const tooFar = tooLong(f.start_date, endDate);
+  if (tooFar) return {status: 400, error: tooFar};
   const failed = await moveCharge(m, resumeOn, `freeze-${f.id}-${endDate}`);
   if (failed) return {status: 502, error: failed};
   await env.DB!.batch([
