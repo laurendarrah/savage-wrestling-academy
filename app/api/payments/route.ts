@@ -87,6 +87,12 @@ export const POST = withApi(POST_); async function POST_(request: Request) {
     const r = await cancelMembership(input.orderId, {userId: auth.owner.userId, role: 'owner'});
     return r.status === 200 ? reply({ok: true, endsOn: r.endsOn, wrestler: r.wrestler}) : reply({error: r.error}, r.status);
   }
+  // Freeze a membership for an injury, or change or end the freeze (issue #443): owner only, doctor's note seen.
+  if (input?.action === 'membership-freeze' || input?.action === 'membership-freeze-change') {
+    const {freezeMembership, changeFreeze} = await import('../../../lib/membership-freeze');
+    const r = input.action === 'membership-freeze' ? await freezeMembership(input, auth.owner.userId) : await changeFreeze(input, auth.owner.userId);
+    return r.status === 200 ? reply({ok: true, freeze: r.freeze, wrestler: r.wrestler}) : reply({error: r.error}, r.status);
+  }
   if (input?.action === 'cash-cancel') {
     const r = await cancelByOwner(auth.owner.userId, input.bookingId, input.reason);
     return r.status === 200 ? reply({ok: true}) : reply({error: r.error}, r.status);

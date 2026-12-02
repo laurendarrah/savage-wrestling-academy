@@ -5,6 +5,7 @@ import {publicSchedule} from './public-schedule';
 import {cardStatus, type CardStatus} from './usaw';
 import {CARRIED_NAME, DOCUMENTS, FAMILY_KINDS, LIVE_SIGNATURE, SIGNATURE_JOIN, currentVersion, signatureCounts, type Kind} from './documents';
 import {PROGRAM_ON} from './transfers';
+import {NOT_FROZEN} from './freeze-dates';
 import {fullDate} from './datetime';
 import {programName} from './program-names';
 import {collectorNameSql} from './collectors';
@@ -111,8 +112,9 @@ async function entitled(session: Session): Promise<Raw[]> {
     list.forEach(r => rows.push({userId: r.user_id, wrestlerId: r.wrestler_id, name: r.wrestler_name, source}));
   if (session.type === 'practice') {
     // The program on that date, so a transfer (issue #74) does not rewrite earlier rosters.
-    add((await env.DB!.prepare(`SELECT user_id,wrestler_id,wrestler_name FROM orders WHERE status='paid' AND kind IN ('annual','monthly') AND ${PROGRAM_ON}=? AND term_start<=? AND term_end>=?`)
-      .bind(d, session.program, d, d).all<any>()).results, 'Member');
+    // Not while the membership is frozen for an injury (issue #443, lib/membership-freeze.ts).
+    add((await env.DB!.prepare(`SELECT user_id,wrestler_id,wrestler_name FROM orders WHERE status='paid' AND kind IN ('annual','monthly') AND ${PROGRAM_ON}=? AND term_start<=? AND term_end>=? AND ${NOT_FROZEN('orders')}`)
+      .bind(d, session.program, d, d, d, d).all<any>()).results, 'Member');
     // Walk-ins and cash bookings by program and date, not by the start time they were booked with (issue #272).
     add((await env.DB!.prepare(`SELECT user_id,wrestler_id,wrestler_name FROM orders WHERE status='paid' AND kind='walkin' AND program=? AND EXISTS (SELECT 1 FROM json_each(orders.dates) WHERE value=?)`)
       .bind(session.program, d).all<any>()).results, 'Walk-in paid');

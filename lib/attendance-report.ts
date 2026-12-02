@@ -8,10 +8,12 @@
 //     counted. Walk-ins, camps, clinics and extra practices are not part of this report.
 //   - Attended: checked in for that practice (matched as the roster does, by program and date: sessionBase). Missed: not
 //     checked in. Only practices that have ended count; today's counts once it is over (New York time).
+//   - Days a membership is frozen for an injury (issue #443) are not expected, so they are not missed.
 // Everything is read in one batch; the schedule is worked out once per day, not once per wrestler.
 import {env} from 'cloudflare:workers';
 import {sessionsOn, sessionBase} from './roster';
 import {programOn} from './transfers';
+import {frozenOn, type FreezeDays} from './freeze-dates';
 import {academyToday} from './public-schedule';
 
 export type Practice = {date: string; start: string | null; end: string | null; program: string; title: string; attended: boolean};
@@ -60,12 +62,14 @@ export async function attendanceReport(range: string, today = academyToday(), no
     else { kind = 'semester'; range = 'semester:' + pick.start; from = pick.start; to = pick.end; label = pick.label; }
   } else return null;
   const end = to < today ? to : today;
-  const [families, orders, awards, transfers, checks] = await env.DB!.batch([
+  const [families, orders, awards, transfers, checks, freezes] = await env.DB!.batch([
     env.DB!.prepare('SELECT user_id,payload FROM family_accounts'),
     env.DB!.prepare("SELECT id,user_id,wrestler_id,kind,program,term_start,term_end FROM orders WHERE status='paid' AND kind IN ('monthly','annual') AND term_start IS NOT NULL AND term_start<=? AND (term_end IS NULL OR term_end>=?)").bind(end, from),
     env.DB!.prepare("SELECT user_id,wrestler_id,program,status,accepted_at,ended_at FROM scholarship_awards WHERE status IN ('active','ended','revoked') AND accepted_at IS NOT NULL AND user_id IS NOT NULL AND wrestler_id IS NOT NULL"),
     env.DB!.prepare('SELECT order_id,from_program,effective_date,created_at FROM membership_transfers'),
     env.DB!.prepare('SELECT session_key,user_id,wrestler_id FROM attendance WHERE session_date>=? AND session_date<=?').bind(from, end),
+    // Days a membership was frozen for an injury (issue #443) are neither expected nor missed.
+    env.DB!.prepare('SELECT order_id,start_date,end_date FROM membership_freezes WHERE start_date<=? AND end_date>?').bind(end, from),
   ]);
   const seen = new Set((checks.results as any[]).map(c => `${sessionBase(c.session_key)}|${c.user_id}|${c.wrestler_id}`));
 
@@ -86,7 +90,7 @@ export async function attendanceReport(range: string, today = academyToday(), no
     let p: any = {}; try { p = JSON.parse(f.payload); } catch {}
     for (const w of Array.isArray(p.wrestlers) ? p.wrestlers : []) names.set(`${f.user_id}|${w.id}`, {name: String(w.name || ''), parent: String(p.parentName || '')});
   }
-  const trans = transfers.results as any[];
+  const trans = transfers.results as any[], frozen = freezes.results as FreezeDays[];
 
   const members: MemberRow[] = [];
   for (const [k, {orders: os, awards: as}] of byWrestler) {
@@ -95,7 +99,7 @@ export async function attendanceReport(range: string, today = academyToday(), no
     if (!who) continue; // A wrestler since removed from the family account.
     const practices: Practice[] = [];
     for (const {date, practices: list} of days) for (const s of list) {
-      const member = os.some(o => programOn(o, trans, date) === s.program && o.term_start <= date && (!o.term_end || o.term_end >= date))
+      const member = os.some(o => programOn(o, trans, date) === s.program && o.term_start <= date && (!o.term_end || o.term_end >= date) && !frozenOn(frozen, o.id, date))
         || as.some(a => a.program === s.program && a.accepted_at.slice(0, 10) <= date && (a.status === 'active' || !a.ended_at || date < a.ended_at.slice(0, 10)));
       if (member) practices.push({date, start: s.start, end: s.end, program: s.program!, title: s.title, attended: seen.has(`${sessionBase(s.key)}|${userId}|${wrestlerId}`)});
     }

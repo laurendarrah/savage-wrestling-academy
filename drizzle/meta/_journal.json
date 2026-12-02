@@ -372,6 +372,13 @@
       "when": 1795531998472,
       "tag": "0052_coach_w9",
       "breakpoints": true
+    },
+    {
+      "idx": 53,
+      "version": "6",
+      "when": 1796224925656,
+      "tag": "0053_membership_freezes",
+      "breakpoints": true
     }
   ]
 }
