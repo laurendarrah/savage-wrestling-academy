@@ -9,7 +9,7 @@ import {programName} from './program-names';
 
 // How long a link works. The owner can make a new link at any time, which ends the old one.
 export const INVITE_DAYS = 7;
-export const PROGRAM_IDS = ['Elementary', 'Intermediate', 'Advanced'];
+export const PROGRAM_IDS = ['Elementary', 'Intermediate', 'Advanced', 'Womens'];
 export const validEmail = (e: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e) && e.length <= 254;
 
 export function newToken() { return Array.from(crypto.getRandomValues(new Uint8Array(32)), b => b.toString(16).padStart(2, '0')).join(''); }

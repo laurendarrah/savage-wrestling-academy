@@ -25,7 +25,12 @@ export function ensureEventIds(doc: AcademyDoc, newId: () => string = () => cryp
 // server). Returns a copy of the programs for the page to show.
 export function hydratePrograms(doc: AcademyDoc, shown: readonly {id: string; name: string; grades: string}[]): Program[] {
   ensureExtraPractices(doc);
-  doc.programs ??= shown.map(p => ({...p, description: starterDescription(p.id), priceCents: STARTER_PRICE_CENTS, walkInPriceCents: STARTER_WALK_IN_CENTS} as Program));
+  doc.programs ??= shown.map(p => ({...p, description: starterDescription(p.id), priceCents: STARTER_PRICE_CENTS, walkInPriceCents: STARTER_WALK_IN_CENTS, ...(p.id === 'Womens' ? {hidden: true} : {})} as Program));
+  // A document saved with the first three programs, before SWA Red (issue #450), gets it at the end, hidden until the
+  // owner shows it on the site. Nothing else is added: a saved document is otherwise left as it is.
+  const red = shown.find(p => p.id === 'Womens');
+  if (red && doc.programs.length === 3 && ['Elementary', 'Intermediate', 'Advanced'].every((id, i) => doc.programs![i]?.id === id))
+    doc.programs.push({...red, description: starterDescription('Womens'), priceCents: STARTER_PRICE_CENTS, walkInPriceCents: STARTER_WALK_IN_CENTS, hidden: true} as Program);
   if (!((doc.programNamingVersion ?? 0) >= 2)) {
     doc.programs = doc.programs.map(p => ({...p, ...programDetails[p.id], priceCents: STARTER_PRICE_CENTS, walkInPriceCents: STARTER_WALK_IN_CENTS}));
     doc.programNamingVersion = 2;

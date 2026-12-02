@@ -3,6 +3,8 @@
 
 export type Program = {
   id: string;
+  // Saved but not on the site yet (SWA Red, issue #450, starts hidden until the owner shows it).
+  hidden?: boolean;
   name: string;
   grades: string;
   description: string;

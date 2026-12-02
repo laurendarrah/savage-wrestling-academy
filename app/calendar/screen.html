@@ -18,6 +18,7 @@ html body .key button::before{content:"";width:12px;height:12px;border-radius:3p
 html body .key button.elementary::before{background:var(--swa-prog-development);border-color:var(--swa-prog-development-line)}
 html body .key button.development::before{background:var(--swa-prog-intermediate);border-color:var(--swa-prog-intermediate)}
 html body .key button.competition::before{background:var(--swa-prog-advance);border-color:var(--swa-prog-advance)}
+html body .key button.women::before{background:var(--swa-prog-women);border-color:var(--swa-prog-women)}
 html body .key button.special::before{background:var(--swa-prog-event);border-color:var(--swa-prog-event)}
 html body .key button.lesson::before{background:var(--swa-surface);border-color:var(--swa-ink)}
 html body .key button[data-filter=all]::before{display:none}
@@ -33,6 +34,7 @@ html body .key button[aria-pressed=true]{border-color:var(--swa-ink);box-shadow:
 .slot.elementary{background:var(--swa-prog-development);color:var(--swa-prog-development-ink);border-color:var(--swa-prog-development-line)}
 .slot.development{background:var(--swa-prog-intermediate);color:var(--swa-prog-intermediate-ink);border-color:var(--swa-prog-intermediate)}
 .slot.competition{background:var(--swa-prog-advance);color:var(--swa-prog-advance-ink);border-color:var(--swa-prog-advance)}
+.slot.women{background:var(--swa-prog-women);color:var(--swa-prog-women-ink);border-color:var(--swa-prog-women)}
 .slot.special{background:var(--swa-prog-event);color:var(--swa-prog-event-ink);border-color:var(--swa-prog-event)}
 a.slot.special:hover{box-shadow:0 0 0 2px var(--swa-ink)}
 /* A private lesson time a coach has open (issue #390): quiet, outlined, so practices stay the eye's first stop. */
@@ -68,7 +70,7 @@ function namedMonthOptions(key,min='2020-01',max='2100-12'){
 // month in the list, so the month shown is always one of the choices.
 function setNamedMonth(control,key,from){const start=from&&from<key?from:from?key:control.min||'2020-01';control.innerHTML=namedMonthOptions(key,start);control.value=key}
 
-const $=id=>document.getElementById(id),esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));let state=null,version=0;const params=new URLSearchParams(location.search),embed=params.get('embed')==='1';$('heading').hidden=embed;$('doors').hidden=embed;$('join').hidden=embed;const color=id=>id==='Advanced'?'competition':id==='Intermediate'?'development':'elementary';const clock=t=>{const [h,m]=t.split(':').map(Number);return (h%12||12)+':'+String(m).padStart(2,'0')+' '+(h<12?'AM':'PM')};const date=d=>new Date(d+'T12:00:00Z').toLocaleDateString('en-US',{timeZone:'UTC',month:'short',day:'numeric',year:'numeric'});const money=c=>c===null?'Price to be confirmed':new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(c/100);const link=(path,label,classes='action')=>`<a class="${classes}" href="${esc(path)}" target="_top">${label}</a>`;
+const $=id=>document.getElementById(id),esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));let state=null,version=0;const params=new URLSearchParams(location.search),embed=params.get('embed')==='1';$('heading').hidden=embed;$('doors').hidden=embed;$('join').hidden=embed;const color=id=>id==='Womens'?'women':id==='Advanced'?'competition':id==='Intermediate'?'development':'elementary';const clock=t=>{const [h,m]=t.split(':').map(Number);return (h%12||12)+':'+String(m).padStart(2,'0')+' '+(h<12?'AM':'PM')};const date=d=>new Date(d+'T12:00:00Z').toLocaleDateString('en-US',{timeZone:'UTC',month:'short',day:'numeric',year:'numeric'});const money=c=>c===null?'Price to be confirmed':new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(c/100);const link=(path,label,classes='action')=>`<a class="${classes}" href="${esc(path)}" target="_top">${label}</a>`;
 function liveLink(c,label,classes='action'){return link('/booking?type=live&id='+encodeURIComponent(c.id)+'&date='+c.date,label,classes)}
 // Issue #189: each camp, clinic or event day has its own time, or "Time to be announced" until the owner sets one.
 function eventTime(e,day){const s=(e.schedule||[]).find(x=>x.date===day);return s?clock(s.start)+'–'+clock(s.end):'Time to be announced'}

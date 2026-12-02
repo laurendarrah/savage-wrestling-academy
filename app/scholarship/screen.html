@@ -30,7 +30,7 @@ fieldset{border:0;margin:0;padding:0;min-width:0}
 fieldset:disabled .signature-canvas{opacity:.55}
 </style></head><body><main><h1>Your SWA scholarship offer</h1><p id="status" role="status" aria-live="polite">Loading invitation…</p><section id="signin" hidden><h2>Use the invited parent email</h2><p>Sign in or create your family account in a new tab and save the invited wrestler. Then come back to this tab and choose the button below.</p><p><a href="/login" target="_blank" rel="noopener">Sign in / create account →</a> · <a href="/family" target="_blank" rel="noopener">Save your family profile →</a></p><button id="retry">I’ve signed in and saved my wrestler – refresh</button></section><section id="offer" hidden></section></main><script>
 const $=id=>document.getElementById(id),esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const token=new URLSearchParams(location.hash.slice(1)).get('token')||'',names={Elementary:'SWA Development',Intermediate:'SWA Intermediate',Advanced:'SWA Advanced'};
+const token=new URLSearchParams(location.hash.slice(1)).get('token')||'',names={Elementary:'SWA Development',Intermediate:'SWA Intermediate',Advanced:'SWA Advanced',Womens:'SWA Red'};
 let award=null,signatureStrokes=[],drawing=null,loads=0;
 // Only the latest load draws the offer (issue #247): a refresh's older answer must not bring back a form already signed.
 // The form stays disabled until the family's wrestlers are in and the signature pad listens, so nothing drawn is lost.

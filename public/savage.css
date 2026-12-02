@@ -33,7 +33,10 @@
   --swa-prog-advance:#000000; --swa-prog-advance-ink:#FFFFFF;
   --swa-prog-intermediate:#686868; --swa-prog-intermediate-ink:#FFFFFF;
   --swa-prog-development:#FFFFFF; --swa-prog-development-ink:#18191C; --swa-prog-development-line:#999999;
-  --swa-prog-event:#D72732; --swa-prog-event-ink:#FFFFFF;
+  /* SWA Red, women's freestyle (issue #450), is the academy red; camps, clinics, events and extra practices moved from
+     red to gold the same day, with dark text, so the two never look alike. */
+  --swa-prog-women:#C4222C; --swa-prog-women-ink:#FFFFFF;
+  --swa-prog-event:#E3A21A; --swa-prog-event-ink:#18191C;
   /* Warnings and "not set up yet" notes: the soft amber box */
   --swa-warn-bg:#FFF7E6; --swa-warn-line:#F0D49C; --swa-warn-ink:#5C3B00;
   /* Content widths for a page's main column: wide for lists and dashboards, narrow for reading and forms */
@@ -469,7 +472,8 @@ html body .card.dark .swa-practice__time small,html body .swa-practice.dark .swa
 html body .prog-development{--prog-bg:var(--swa-prog-development);--prog-ink:var(--swa-prog-development-ink);--prog-sub:var(--swa-muted);--prog-line:var(--swa-prog-development-line)}
 html body .prog-intermediate{--prog-bg:var(--swa-prog-intermediate);--prog-ink:var(--swa-prog-intermediate-ink);--prog-sub:#FFFFFF;--prog-line:var(--swa-prog-intermediate)}
 html body .prog-advance{--prog-bg:var(--swa-prog-advance);--prog-ink:var(--swa-prog-advance-ink);--prog-sub:var(--swa-dark-muted);--prog-line:var(--swa-prog-advance)}
-html body .prog-event{--prog-bg:var(--swa-prog-event);--prog-ink:var(--swa-prog-event-ink);--prog-sub:#FFFFFF;--prog-line:var(--swa-prog-event)}
+html body .prog-women{--prog-bg:var(--swa-prog-women);--prog-ink:var(--swa-prog-women-ink);--prog-sub:#FFFFFF;--prog-line:var(--swa-prog-women)}
+html body .prog-event{--prog-bg:var(--swa-prog-event);--prog-ink:var(--swa-prog-event-ink);--prog-sub:var(--swa-prog-event-ink);--prog-line:var(--swa-prog-event)}
 html body .swa-practice.prog.prog{background:var(--prog-bg);color:var(--prog-ink);border:1px solid var(--prog-line)}
 html body .card.dark .swa-practice.prog.prog,html body .dark .swa-practice.prog.prog,html body .swa-practice.dark.prog.prog{border-color:rgba(255,255,255,.35)}
 html body .swa-practice.prog .swa-practice__time{color:inherit}

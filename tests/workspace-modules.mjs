@@ -33,7 +33,8 @@ let checked = 0;
 for (const program of [...programs.PROGRAM_IDS, 'Other']) {
   for (const grade of grades) {
     current = grade;
-    const w = {id: 'w1', name: 'Sam', grade};
+    // SWA Red (issue #450) is for girls: the grade rules are compared on a girl; the boy check is below.
+    const w = {id: 'w1', name: 'Sam', grade, gender: 'girl'};
     approval = 'approved';
     const allowed = await server.checkCompetitionAccess('u1', program, w) === null;
     assert.equal(programs.gradeAllowed(program, grade), allowed, `${program} grade ${JSON.stringify(grade)}: allowed`);
@@ -51,6 +52,13 @@ for (const id of programs.PROGRAM_IDS) {
   current = 'Adult'; approval = 'approved';
   assert.match(await server.checkCompetitionAccess('u1', id, {id: 'w1', name: 'Sam', grade: 'Adult'}), new RegExp(`grades ${r.grades[0]}–${r.grades.at(-1)}`), id + ': the server names the same grades');
 }
+// SWA Red, women's freestyle (issue #450): grades 7–12 and girls only, with no approval; a boy or a wrestler with no
+// girl/boy saved is refused in plain words. The other programs don't ask.
+current = '9'; approval = 'pending';
+assert.equal(programs.PROGRAM_RULES.Womens.girls, true); assert.equal(programs.needsCoachApproval('Womens', '9'), false);
+for (const gender of ['boy', undefined, '']) assert.match(await server.checkCompetitionAccess('u1', 'Womens', {id: 'w1', name: 'Sam', grade: '9', gender}), /SWA Red is women’s freestyle, for girls\. If this wrestler is a girl, mark Girl/);
+assert.equal(await server.checkCompetitionAccess('u1', 'Intermediate', {id: 'w1', name: 'Sam', grade: '9', gender: 'boy'}), null, 'the other programs don’t ask');
+assert.equal(await server.checkCompetitionAccess('u1', 'Intermediate', {id: 'w1', name: 'Sam', grade: '9'}), null);
 assert.deepEqual(plain(programs.starterPrograms().map(p => [p.id, p.name, p.grades])), plain(programs.PROGRAM_IDS.map(id => [id, programDetails[id].name, programDetails[id].grades])));
 console.log(`Passed: program and grade rules agree with lib/program-approval.ts for ${checked} programs and grades, with and without approval.`);
 
@@ -81,6 +89,11 @@ const old = {...settings.emptyAcademy(), programs: programs.PROGRAM_IDS.map(id =
 const upgraded = upgradeProgramNames(structuredClone(old));
 settings.hydratePrograms(old, []);
 assert.deepEqual(plain(old.programs), plain(upgraded.programs), 'same upgrade as upgradeProgramNames()');
+// A document saved with the three programs before SWA Red (issue #450) gets SWA Red at the end, hidden; still valid.
+const before450 = {...settings.emptyAcademy(), programNamingVersion: 2, programs: structuredClone(fresh.programs).slice(0, 3)};
+settings.hydratePrograms(before450, programs.starterPrograms());
+assert.deepEqual(plain(before450.programs.map(p => [p.id, p.hidden ?? false])), [['Elementary', false], ['Intermediate', false], ['Advanced', false], ['Womens', true]]);
+assert.equal(validation.validState(plain(before450)), true, 'and saves');
 // A saved document is left alone.
 const saved = {...settings.emptyAcademy(), programNamingVersion: 2, programs: [{id: 'Elementary', name: 'Mine', grades: 'g', description: 'd', priceCents: 1}]};
 settings.hydratePrograms(saved, programs.starterPrograms());

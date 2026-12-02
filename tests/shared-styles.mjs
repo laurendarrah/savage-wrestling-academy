@@ -10,7 +10,8 @@ const token = name => (root.match(new RegExp(`--${name}:([^;]+);`)) || [])[1];
 assert.equal(token('swa-prog-advance'), '#000000');
 assert.equal(token('swa-prog-intermediate'), '#686868');
 assert.equal(token('swa-prog-development'), '#FFFFFF');
-assert.equal(token('swa-prog-event'), '#D72732');
+// Events are gold since SWA Red took the red (issue #450).
+assert.equal(token('swa-prog-event'), '#E3A21A'); assert.equal(token('swa-prog-event-ink'), '#18191C'); assert.equal(token('swa-prog-women'), '#C4222C'); assert.equal(token('swa-prog-women-ink'), '#FFFFFF');
 for (const t of ['swa-prog-advance-ink', 'swa-prog-intermediate-ink', 'swa-prog-development-ink', 'swa-prog-development-line', 'swa-prog-event-ink']) assert.ok(token(t), t);
 assert.equal(token('swa-warn-bg'), '#FFF7E6');
 assert.equal(token('swa-warn-line'), '#F0D49C');
