@@ -1,6 +1,6 @@
 // Issue #413: the owner's Memberships page. Every running monthly membership in one list, filtered by state and
-// searched by name, with Cancel membership only where it can be done, sending the same action as Payments. No freeze
-// (Justin, Nov 24). The page's inline script is run here because the typecheck does not cover it.
+// searched by name, with Cancel membership only where it can be done, sending the same action as Payments. No general
+// pause (Justin, Nov 24); a freeze since Dec 2, for any reason, up to 3 months (issue #443, tests/membership-freeze.mjs). The page's inline script is run here because the typecheck does not cover it.
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
@@ -32,7 +32,9 @@ assert.match(rows, /<span class="state past_due">Card payment failed<\/span><sma
 assert.match(rows, /Eli Ending<\/strong><span class="test">Test<\/span>/, 'a test-mode membership says so');
 assert.match(rows, /<td class="money">\$200\.00<\/td>/);
 assert.equal(el('counts').textContent, '4 running · 1 active · 1 card failed · 1 paused · 1 canceled, still running');
-assert.doesNotMatch(src.replace(/\/\*[\s\S]*?\*\//g, ''), /freeze|data-pause|>Pause\b|Pause membership/i, 'no freeze or pause button (Justin, Nov 24)');
+// No separate pause (Justin, Nov 24); a freeze for any reason, up to 3 months (Justin, Dec 2, issue #443; tests/membership-freeze.mjs).
+assert.doesNotMatch(src.replace(/\/\*[\s\S]*?\*\//g, ''), /data-pause|>Pause\b|Pause membership/i, 'no general pause button');
+assert.match(src, />Freeze<\/button>/); assert.doesNotMatch(src, /doctor|injur/i, 'any reason: no injury wording');
 
 // Filter and search.
 el('show').value = 'paused'; vm.runInContext('render()', ctx);
@@ -57,4 +59,4 @@ assert.match(el('rows').innerHTML, /<span class="result" role="status">This memb
 assert.match(readFileSync('lib/owner-nav.ts', 'utf8'), /\{href: '\/payments'[^\n]*\n\s*\{href: '\/memberships', label: 'Memberships'/);
 assert.match(readFileSync('app/memberships/route.ts', 'utf8'), /ownerPage\(request, html\)/);
 
-console.log('Memberships page (#413): every running membership with its state, Cancel only where it applies, the same confirmation and action as Payments, results on the row, filter and search, escaped names, test-mode marked, no freeze, owner-only page under Payments.');
+console.log('Memberships page (#413): every running membership with its state, Cancel only where it applies, the same confirmation and action as Payments, results on the row, filter and search, escaped names, test-mode marked, no general pause, owner-only page under Payments.');

@@ -15,11 +15,21 @@ td small{display:block;color:var(--swa-muted)}td.money,th.money{text-align:right
 .state.active{background:#E6F4EA;color:#1E6B34}.state.ending{background:#EEF0F2;color:#3A3D44}.state.past_due{background:var(--swa-warn-bg);color:var(--swa-warn-ink)}.state.paused{background:#FDECEC;color:#9B1C1C}
 .test{display:inline-block;margin-left:6px;font-size:var(--swa-t-13);font-weight:700;color:var(--swa-muted)}
 .result{display:block;margin-top:6px;font-size:var(--swa-t-13);font-weight:600}
-@media(max-width:640px){th:nth-child(4),td:nth-child(4){display:none}}
+.state.frozen{background:#E8F0FB;color:#1D4E89}
+/* Freeze (issue #443): a small form under the row's buttons. */
+.freeze-form{display:grid;gap:8px;margin-top:8px;padding:12px;border:1px solid var(--swa-line);border-radius:var(--swa-r-control);background:var(--swa-surface-2);min-width:240px}
+.freeze-form label{margin:0}.freeze-form .check{display:flex;gap:8px;align-items:flex-start;font-weight:600}.freeze-form .check input{margin-top:3px}
+.freeze-form p{margin:0;font-size:var(--swa-t-13);color:var(--swa-muted)}.actions{display:flex;flex-wrap:wrap;gap:6px}html body .actions>button{white-space:nowrap}
+/* Phones (issue #443): each membership is a block (wrestler, program, price and dates in one line, the state, the
+   buttons and the freeze form) instead of a wide table. */
+@media(max-width:640px){thead{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+ table,tbody,tr,td{display:block;width:100%}tr{padding:var(--swa-s-12) 0;border-bottom:1px solid var(--swa-line)}td{border:0;padding:3px 0}
+ td.money,td.date{display:inline-block;width:auto;margin-right:14px;text-align:left}td.money small{display:inline;margin-left:4px}
+ td.date::before{content:attr(data-label) " ";color:var(--swa-muted)}.freeze-form{min-width:0}}
 </style><link rel="stylesheet" href="/responsive.css"></head><body><main><h1>Memberships</h1>
 <p class="muted">Every monthly membership that is still running. Cancel one for a family here: nothing more is charged, the wrestler stays on the roster through the end of the month already paid for, and the family gets an email. Families can also cancel their own from their account.</p>
 <p id="status" role="status" aria-live="polite">Loading…</p>
-<section aria-label="Memberships"><div class="filters"><label>Show<select id="show"><option value="all">All running memberships</option><option value="active">Active</option><option value="past_due">Card payment failed</option><option value="paused">Paused after failed payments</option><option value="ending">Canceled, still running</option></select></label><label>Search<input id="q" type="search" placeholder="Wrestler, parent or email"></label></div>
+<section aria-label="Memberships"><div class="filters"><label>Show<select id="show"><option value="all">All running memberships</option><option value="active">Active</option><option value="past_due">Card payment failed</option><option value="paused">Paused after failed payments</option><option value="ending">Canceled, still running</option><option value="frozen">Frozen</option></select></label><label>Search<input id="q" type="search" placeholder="Wrestler, parent or email"></label></div>
 <p class="counts" id="counts"></p>
 <div class="table"><table><thead><tr><th scope="col">Wrestler</th><th scope="col">Program</th><th scope="col" class="money">Monthly</th><th scope="col">Started</th><th scope="col">Paid through</th><th scope="col">State</th><th scope="col"><span class="vh">Action</span></th></tr></thead><tbody id="rows"></tbody></table></div>
 <p class="muted" id="empty" hidden>No memberships match.</p>
@@ -28,26 +38,51 @@ td small{display:block;color:var(--swa-muted)}td.money,th.money{text-align:right
 const $=id=>document.getElementById(id),esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money=c=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format((c||0)/100);
 const longDate=d=>d?new Date(d+'T12:00:00Z').toLocaleDateString('en-US',{timeZone:'UTC',month:'short',day:'numeric',year:'numeric'}):'';
-const STATE={active:'Active',ending:'Canceled',past_due:'Card payment failed',paused:'Paused'};
+const STATE={active:'Active',ending:'Canceled',past_due:'Card payment failed',paused:'Paused',frozen:'Frozen'};
 // What the state means, in a short line under it.
-function stateNote(m){if(m.state==='ending')return 'Ends '+longDate(m.endsOn||m.paidThrough);if(m.state==='past_due')return 'Stripe is retrying the card';if(m.state==='paused')return 'The family restarts it from their account';if(m.plan==='twelve-month'&&m.endsOn)return '12-month plan, ends '+longDate(m.endsOn);return ''}
-let list=[],results={};
+function stateNote(m){if(m.state==='frozen'&&m.freeze)return 'Back '+longDate(m.freeze.endDate)+' · '+(m.plan==='academy'?'paid through '+longDate(m.freeze.resumeOn):'next payment '+longDate(m.freeze.resumeOn));if(m.plan==='academy')return 'Paid at the academy';if(m.state==='ending')return 'Ends '+longDate(m.endsOn||m.paidThrough);if(m.state==='past_due')return 'Stripe is retrying the card';if(m.state==='paused')return 'The family restarts it from their account';if(m.plan==='twelve-month'&&m.endsOn)return '12-month plan, ends '+longDate(m.endsOn);return ''}
+let list=[],results={},today='',open='';
+// The same date a number of months later (the last day of a shorter month), as on the server.
+function addMonths(d,n){const [y,m,day]=d.split('-').map(Number),last=new Date(Date.UTC(y,m-1+n+1,0)).getUTCDate();return new Date(Date.UTC(y,m-1+n,Math.min(day,last),12)).toISOString().slice(0,10)}
+const addDays=(d,n)=>new Date(Date.parse(d+'T12:00:00Z')+n*864e5).toISOString().slice(0,10);
 async function call(url,body){const r=await fetch(url,body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{cache:'no-store'}),d=await r.json();if(!r.ok)throw Error((d.error||'Something went wrong. Please try again.')+(d.requestId?' (reference '+String(d.requestId).slice(0,8)+')':''));return d}
 function shown(){const show=$('show').value,q=$('q').value.trim().toLowerCase();
  return list.filter(m=>(show==='all'||m.state===show)&&(!q||[m.wrestler,m.parent,m.email].some(v=>String(v||'').toLowerCase().includes(q))))}
+// Freeze (issue #443; Justin, Dec 2: for any reason, up to 3 months): the day the wrestler is back, by latestBack. A
+// frozen one can get a new day back (still within 3 months of its start) or end now.
+function freezeHtml(m){if(open!==m.orderId)return '';
+ const max=' max="'+esc(m.latestBack)+'"';
+ if(m.freeze)return '<form class="freeze-form" data-freeze-change="'+esc(m.orderId)+'"><label>New day back<input type="date" name="backOn" required min="'+esc(today)+'"'+max+' value="'+esc(m.freeze.endDate)+'"></label><p>Up to '+esc(longDate(m.latestBack))+'. The days owed move with it.</p><div class="actions"><button type="submit" class="sm primary">Save the new day</button><button type="button" class="sm" data-close>Close</button></div></form>';
+ const back=addMonths(today,1);
+ return '<form class="freeze-form" data-freeze="'+esc(m.orderId)+'"><label>Back on<input type="date" name="backOn" required min="'+esc(addDays(today,1))+'"'+max+' value="'+esc(back>m.latestBack?m.latestBack:back)+'"></label><p>Frozen from today; '+esc(m.wrestler)+' is off the roster until then. '+(m.plan==='academy'?'The days left in the time they paid for are added after.':'No payments until then; the days left in the paid month are added after.')+' Up to 3 months. The family gets an email.</p><div class="actions"><button type="submit" class="sm primary">Freeze membership</button><button type="button" class="sm" data-close>Close</button></div></form>'}
 function rowHtml(m){const note=stateNote(m),res=results[m.orderId];
- const action=m.canCancel?'<button type="button" data-cancel="'+esc(m.orderId)+'">Cancel membership</button>':'';
- return '<tr><td><strong>'+esc(m.wrestler)+'</strong>'+(m.livemode?'':'<span class="test">Test</span>')+'<small>'+esc([m.parent,m.email].filter(Boolean).join(' · '))+'</small></td><td>'+esc(m.program||'')+'</td><td class="money">'+esc(money(m.amountCents))+'</td><td class="date">'+esc(longDate(m.startedOn))+'</td><td class="date">'+esc(longDate(m.paidThrough))+'</td>'
+ const action='<div class="actions">'+(m.canFreeze?'<button type="button" data-open="'+esc(m.orderId)+'">Freeze</button>':'')
+  +(m.freeze?'<button type="button" data-open="'+esc(m.orderId)+'">Change the day back</button><button type="button" data-unfreeze="'+esc(m.orderId)+'">End freeze now</button>':'')
+  +(m.canCancel?'<button type="button" data-cancel="'+esc(m.orderId)+'">Cancel membership</button>':'')+'</div>'+freezeHtml(m);
+ return '<tr><td><strong>'+esc(m.wrestler)+'</strong>'+(m.livemode?'':'<span class="test">Test</span>')+'<small>'+esc([m.parent,m.email].filter(Boolean).join(' · '))+'</small></td><td>'+esc(m.program||'')+'</td><td class="money">'+esc(money(m.amountCents))+(m.upfront?'<small>paid upfront</small>':'')+'</td><td class="date" data-label="Started">'+esc(longDate(m.startedOn))+'</td><td class="date" data-label="Paid through">'+esc(longDate(m.paidThrough))+'</td>'
   +'<td><span class="state '+esc(m.state)+'">'+esc(STATE[m.state]||m.state)+'</span>'+(note?'<small>'+esc(note)+'</small>':'')+'</td><td>'+action+(res?'<span class="result" role="status">'+esc(res)+'</span>':'')+'</td></tr>'}
 function render(){const rows=shown();$('rows').innerHTML=rows.map(rowHtml).join('');$('empty').hidden=!!rows.length;
  const n=s=>list.filter(m=>m.state===s).length;
- $('counts').textContent=list.length?list.length+' running · '+n('active')+' active · '+n('past_due')+' card failed · '+n('paused')+' paused · '+n('ending')+' canceled, still running':'';
- document.querySelectorAll('[data-cancel]').forEach(b=>b.onclick=()=>cancel(b.dataset.cancel))}
-async function load(){try{list=(await call('/api/payments?memberships=1')).memberships;$('status').textContent=list.length?'':'No running memberships yet.';render()}catch(e){$('status').textContent=e.message}}
+ $('counts').textContent=list.length?list.length+' running · '+n('active')+' active · '+(n('frozen')?n('frozen')+' frozen · ':'')+n('past_due')+' card failed · '+n('paused')+' paused · '+n('ending')+' canceled, still running':'';
+ document.querySelectorAll('[data-cancel]').forEach(b=>b.onclick=()=>cancel(b.dataset.cancel));
+ document.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>{open=open===b.dataset.open?'':b.dataset.open;render()});
+ document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>{open='';render()});
+ document.querySelectorAll('[data-unfreeze]').forEach(b=>b.onclick=()=>unfreeze(b.dataset.unfreeze));
+ document.querySelectorAll('form[data-freeze],form[data-freeze-change]').forEach(f=>f.onsubmit=e=>{e.preventDefault();freeze(f)})}
+async function load(){try{const d=await call('/api/payments?memberships=1');list=d.memberships;today=d.today||today;$('status').textContent=list.length?'':'No running memberships yet.';render()}catch(e){$('status').textContent=e.message}}
 // The same confirmation and the same cancel as on Payments (lib/memberships.ts cancelMembership).
 async function cancel(id){const m=list.find(x=>x.orderId===id);if(!m)return;
  if(!confirm('Cancel '+m.wrestler+'’s membership for the family? No more charges. '+m.wrestler+' stays on the roster through the end of the paid month, and the family gets an email.'))return;
  try{const d=await call('/api/payments',{action:'membership-cancel',orderId:id});results[id]='Canceled. '+m.wrestler+' can practice through '+longDate(d.endsOn)+'.';await load()}catch(e){results[id]=e.message;render()}}
+// Freeze, or a new day back for a freeze (lib/membership-freeze.ts).
+async function freeze(f){const id=f.dataset.freeze||f.dataset.freezeChange,m=list.find(x=>x.orderId===id),change=!!f.dataset.freezeChange;if(!m)return;
+ const body={action:change?'membership-freeze-change':'membership-freeze',orderId:id,backOn:f.elements.backOn.value};
+ f.querySelector('[type=submit]').disabled=true;
+ try{const d=await call('/api/payments',body);results[id]=(change?'Saved. ':'Frozen. ')+m.wrestler+' is back '+longDate(d.freeze.endDate)+'; '+(m.plan==='academy'?'paid through ':'next payment ')+longDate(d.freeze.resumeOn)+'.';open='';await load()}
+ catch(e){results[id]=e.message;render()}}
+async function unfreeze(id){const m=list.find(x=>x.orderId===id);if(!m)return;
+ if(!confirm('End the freeze on '+m.wrestler+'’s membership today? '+m.wrestler+' is back on the roster now, and the days owed still count from today.'))return;
+ try{const d=await call('/api/payments',{action:'membership-freeze-change',orderId:id,backOn:today});results[id]='Freeze ended. '+(m.plan==='academy'?'Paid through ':'Next payment ')+longDate(d.freeze.resumeOn)+'.';await load()}catch(e){results[id]=e.message;render()}}
 $('show').onchange=render;$('q').oninput=render;
 load();
 </script></body></html>

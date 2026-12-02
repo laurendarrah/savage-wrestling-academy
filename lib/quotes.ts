@@ -14,6 +14,7 @@ import {dayDate, dayTime} from './datetime';
 import {waiverProblem} from './waivers';
 import {lessonOpening, lessonSettings, lessonHolders, mayJoin} from './lessons';
 import {PROGRAM_ON} from './transfers';
+import {NOT_FROZEN} from './freeze-dates';
 import {renewalDisclosure} from './membership-renewal';
 
 // No 'annual': a membership paid upfront for the year is not sold (decision Q9 in #197, issue #210). Orders of that
@@ -58,13 +59,15 @@ export async function pausedMembership(userId: string, wrestlerId: string, progr
 
 // A wrestler counts as a member when they hold an active scholarship or a paid membership whose term covers today.
 // 'annual' is kept here so a membership paid upfront before #210 still counts until its term ends.
-export async function paidMembership(userId: string, wrestlerId: string, today: string, program?: string) {
+// practicing: only a membership the wrestler can practice under that day, so not one frozen (issue #443).
+// A frozen membership is still the wrestler's membership: it still stops a second sign-up and keeps member prices.
+export async function paidMembership(userId: string, wrestlerId: string, today: string, program?: string, practicing = false) {
   const row = await env.DB!.prepare(
     `SELECT id, kind, program, term_start, term_end FROM orders
      WHERE user_id=? AND wrestler_id=? AND status='paid' AND kind IN ('annual','monthly')
-       AND term_start<=? AND term_end>=? ${program ? `AND ${PROGRAM_ON}=?` : ''}
+       AND term_start<=? AND term_end>=? ${program ? `AND ${PROGRAM_ON}=?` : ''} ${practicing ? `AND ${NOT_FROZEN('orders')}` : ''}
      ORDER BY term_end DESC LIMIT 1`
-  ).bind(...[userId, wrestlerId, today, today, ...(program ? [today, program] : [])]).first<{id: string; kind: string; program: string; term_start: string; term_end: string}>();
+  ).bind(...[userId, wrestlerId, today, today, ...(program ? [today, program] : []), ...(practicing ? [today, today] : [])]).first<{id: string; kind: string; program: string; term_start: string; term_end: string}>();
   return row ?? null;
 }
 export async function isMember(userId: string, wrestlerId: string, today: string) {
@@ -102,7 +105,7 @@ export async function quoteMembership(userId: string, input: any, opts?: QuoteOp
     return fail(409, 'This wrestler already has an active paid membership in this program. View it in your family account.');
   // A member is never charged for a practice the membership already covers (issue #272): the same check stops a
   // walk-in at the academy (lib/offline-payments.ts) and a cash booking (lib/cash-bookings.ts).
-  if (!membership && await paidMembership(userId, w.id, date, p.id))
+  if (!membership && await paidMembership(userId, w.id, date, p.id, true))
     return fail(409, `${w.name}'s membership already covers ${p.name} practices on ${dayDate(date)}, so there is nothing to pay for this walk-in. Just come to practice.`);
   // Decision #67: no booking without a USA Wrestling card valid on the session date (membership: purchase date).
   const card = await cardProblem(userId, w, [input.plan === 'walkin' ? date : today]);

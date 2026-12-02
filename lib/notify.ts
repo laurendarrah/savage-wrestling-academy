@@ -172,6 +172,20 @@ export async function noticeMembershipCanceled(orderId: string, by: 'family' | '
       subject: `Membership canceled: ${o.wrestler_name} (${o.email})`,
       body: `The family canceled ${o.wrestler_name}'s ${o.item_label} online. No more payments are taken. ${o.wrestler_name} stays on the roster through ${longDate(endsOn)}, the end of the month already paid for.`}) : [])]);
 }
+// A membership frozen, or its freeze changed or ended (issue #443, lib/membership-freeze.ts). The family hears what is
+// frozen, when the wrestler is back, and when the next payment is.
+export async function noticeMembershipFrozen(orderId: string, f: {startDate: string; endDate: string; resumeOn: string; charged: boolean; changed?: boolean}) {
+  // Any membership, billed by Stripe or paid at the academy.
+  const o = await env.DB!.prepare('SELECT user_id,email,wrestler_name,item_label FROM orders WHERE id=?').bind(orderId).first<any>();
+  if (!o) return;
+  const ended = !!f.changed && f.endDate <= academyToday();
+  const next = f.charged ? `No payments are taken until ${longDate(f.resumeOn)}; the days left in the month you already paid for are added after the freeze, so the next payment is on ${longDate(f.resumeOn)}.`
+    : `The days left in the time you already paid for are added after the freeze: the membership now runs through ${longDate(f.resumeOn)}.`;
+  await notify([{userId: o.user_id, email: o.email, kind: 'membership_frozen', dedupeKey: `membership-frozen:${orderId}:${f.startDate}:${f.endDate}`, link: '/family#memberships',
+    subject: ended ? `${o.wrestler_name}'s membership is active again` : `${o.wrestler_name}'s membership is frozen${f.changed ? ': new date' : ''}`,
+    body: ended ? `The freeze on ${o.wrestler_name}'s ${o.item_label} has ended, so ${o.wrestler_name} is back on the roster. ${next}`
+      : `The academy froze ${o.wrestler_name}'s ${o.item_label} from ${longDate(f.startDate)}, as you asked. ${o.wrestler_name} is back on ${longDate(f.endDate)}. ${next} If plans change, just tell the academy.`}]);
+}
 // The membership ended at Stripe after a cancellation (by the family, the owner, or in Stripe): access ends on the
 // paid-through day.
 export async function noticeSubscriptionCanceled(orderId: string, eventId: string) {
