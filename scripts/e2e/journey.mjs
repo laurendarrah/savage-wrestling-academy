@@ -445,7 +445,7 @@ await step('a walk-in offers no cash option online; the owner takes $40 with Cas
   await at(family, '#payNotice', /Online payment for walk-ins isn’t open yet\. Come to the practice and pay in cash at the academy/);
   await shot(family, 'register-no-cash-online');
   // Only the owner takes cash (#491): Coach Dana's roster has no Cash at door, and the server refuses her.
-  await coach.goto(BASE + '/roster'); await coach.waitForFunction(() => document.getElementById('doorCashStart'));
+  await coach.goto(BASE + '/roster'); await coach.waitForSelector('#switcher [data-session]');
   expect(await coach.isHidden('#doorCashStart') && await coach.isHidden('#doorCashDock'), 'no Cash at door for a coach');
   expect((await api(coach, '/api/roster', {action: 'door-find', q: 'Sam'})).status === 403, 'the server refuses a coach');
   // At the door, the owner finds Sam, chooses today's SWA Intermediate practice and takes the cash.
@@ -710,7 +710,8 @@ await step('a clinic offers no cash option online; the owner records the cash at
   await family.goto(BASE + '/booking?type=event&id=spring-clinic'); await family.waitForSelector('#wrestlerChips [data-wrestler]');
   await waitText(family, 'h1', /Spring clinic/); await waitText(family, '#wrestlerStatus', /Sam Example is not registered yet/);
   await family.waitForSelector('#review:not([hidden])');
-  await at(family, '#details', /Event\s*Spring clinic[\s\S]*Wrestler\s*Sam Example[\s\S]*Total\s*\$60\.00/);
+  // Sam is a member: 10% off a clinic (Justin's perks, #485), $60.00 less $6.00.
+  await at(family, '#details', /Event\s*Spring clinic[\s\S]*Wrestler\s*Sam Example[\s\S]*Total\s*\$54\.00/);
   await at(family, '#details', /2 spots left/);
   // Online checkout is closed in this walkthrough and families get no cash option (#482): the page says to pay a coach.
   expect(await family.isHidden('#payChoice') && await family.isHidden('#cashBox') && await family.isHidden('#payBox'), 'no cash option online for a clinic');
@@ -721,7 +722,7 @@ await step('a clinic offers no cash option online; the owner records the cash at
   // At the academy, the owner records the cash on Payments: a paid order that takes the seat.
   const rec = await api(owner, '/api/payments', {action: 'record', userId: 'e2e-family-a', wrestlerId: samId, kind: 'event', eventId: 'spring-clinic', option: 'full', method: 'cash'});
   expect(rec.status === 200, 'the owner records the clinic cash: ' + JSON.stringify(rec.body));
-  await openPayments(owner); await at(owner, '#rows', /Sam Example[\s\S]*Spring clinic[\s\S]*Cash[\s\S]*\$60\.00/);
+  await openPayments(owner); await at(owner, '#rows', /Sam Example[\s\S]*Spring clinic[\s\S]*Cash[\s\S]*\$54\.00/);
   const after = await api(family2, '/api/booking-review', {type: 'event', id: 'spring-clinic', wrestlerId: await wid(family2)});
   expect(after.status === 200 && after.body.review.seatsLeft === 1, 'the paid order takes a seat: ' + JSON.stringify(after.body));
   await family.goto(BASE + '/booking?type=event&id=spring-clinic'); await waitText(family, '#wrestlerStatus', /Sam Example is already registered/);

@@ -25,7 +25,7 @@ assert.match(portal, /kind:'live',id:p\.id/, 'extra practices are in the owner c
 // Public calendar: camps, events and extra practices are all "slot special".
 assert.match(calendar, /\.slot\.special\{background:var\(--swa-prog-event\);color:var\(--swa-prog-event-ink\);border-color:var\(--swa-prog-event\)\}/);
 assert.match(calendar, /<span>Extra practice<\/span>','slot special'\)/);
-assert.match(calendar, /<span>\$\{esc\(e\.type\)\}\$\{e\.full\?' · Full':''\}<\/span>`,'slot special'\)/);
+assert.match(calendar, /<span>\$\{esc\(e\.type\)\}\$\{e\.membersOnly\?' · Members only':''\}\$\{e\.full\?' · Full':''\}<\/span>`,'slot special'\)/);
 // Coach practice-plans month and coach home week: both kinds are p-extra, which is gold.
 assert.match(plans, /html body \.cal \.p-extra,\.cal-key \.p-extra\{background:var\(--swa-prog-event\);border-color:var\(--swa-prog-event\);color:var\(--swa-prog-event-ink\)\}/);
 assert.match(plans, /if\(item\.kind!=='practice'\)return '<div class="cal-item p-extra">'/);

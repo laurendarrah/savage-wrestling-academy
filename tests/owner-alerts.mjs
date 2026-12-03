@@ -34,6 +34,7 @@ function load(file) {
         if (name.endsWith('/notify') && file.endsWith('worker.ts')) return {dailyReminders: async () => { if (reminderFails) throw Error('Reminder for sam@example.test failed: D1_ERROR at row 7'); return 0; }};
         if (name.endsWith('/reminder-watch') && file.endsWith('worker.ts')) return {reminderWatch: async () => 'early'};
         if (name.endsWith('/usaw-check') && file.endsWith('worker.ts')) return {purgeStaleLookups: async () => 0};
+        if (name.endsWith('/siblings') && file.endsWith('worker.ts')) return {reviewSiblingDiscounts: async () => ({ended: [], failed: []})};
         if (name.startsWith('.')) return load(path.resolve(path.dirname(file), name + '.ts'));
         throw Error('unexpected import ' + name);
       }});

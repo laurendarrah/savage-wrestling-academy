@@ -73,6 +73,15 @@ export async function paidMembership(userId: string, wrestlerId: string, today: 
   ).bind(...[userId, wrestlerId, today, today, ...(program ? [today, program] : []), ...(practicing ? [today, today] : [])]).first<{id: string; kind: string; program: string; term_start: string; term_end: string}>();
   return row ?? null;
 }
+// Sibling discount (issue #486; Justin, Dec 3: "10% Sibling Discount – Receive a membership discount for each additional
+// sibling enrolled at SWA"). In one family account, a wrestler signing up for a monthly membership while a brother or
+// sister has an active full-price membership gets 10% off, for as long as a full-price sibling stays active (lib/siblings.ts
+// keeps that true later). Not combined with a team code: the bigger discount applies.
+export const SIBLING_PERCENT = 10;
+export async function fullPriceSibling(userId: string, wrestlerId: string, today: string) {
+  return !!(await env.DB!.prepare(`SELECT 1 FROM orders WHERE user_id=? AND wrestler_id<>? AND status='paid' AND kind IN ('annual','monthly')
+    AND term_start<=? AND term_end>=? AND COALESCE(json_extract(pricing,'$.sibling'),0)=0 LIMIT 1`).bind(userId, wrestlerId, today, today).first());
+}
 export async function isMember(userId: string, wrestlerId: string, today: string) {
   return (await hasScholarship(userId, wrestlerId)) || !!(await paidMembership(userId, wrestlerId, today));
 }
@@ -116,11 +125,16 @@ export async function quoteMembership(userId: string, input: any, opts?: QuoteOp
   const waiver = await waiverProblem(userId, w, [input.plan === 'walkin' ? date : today]);
   if (waiver) return fail(403, waiver, {waiverRequired: true});
   const baseCents = input.plan === 'walkin' ? p.walkInCents : p.monthlyCents;
-  const pricing = teamCodeDiscount(state.teamCodes ?? [], input.teamCode, p.id, input.plan, baseCents);
-  if ('error' in pricing) return fail(400, pricing.error);
+  const coded = teamCodeDiscount(state.teamCodes ?? [], input.teamCode, p.id, input.plan, baseCents);
+  if ('error' in coded) return fail(400, coded.error);
+  let pricing = coded, sibling: {percent: number; cents: number} | null = null;
+  if (membership && baseCents !== null && coded.cents !== null && await fullPriceSibling(userId, w.id, today)) {
+    const off = Math.round(baseCents * SIBLING_PERCENT / 100);
+    if (baseCents - off < coded.cents) { sibling = {percent: SIBLING_PERCENT, cents: off}; pricing = {cents: baseCents - off, discount: null}; }
+  }
   const review = {
     wrestlerName: w.name, grade: w.grade, programName: p.name, programId: p.id, plan: input.plan, baseCents,
-    cents: pricing.cents, discount: pricing.discount, practice,
+    cents: pricing.cents, discount: pricing.discount, sibling, practice,
     // The automatic-renewal terms shown beside the consent tick (NY GBL §527-a), and the first billing day: today.
     renewal: membership ? 'monthly' : null, termsStatus: membership ? 'final' : null, termsUrl: membership ? '/membership-terms' : null,
     billingStart: membership ? today : null, restart: !!paused,
@@ -135,7 +149,7 @@ export async function quoteMembership(userId: string, input: any, opts?: QuoteOp
       itemLabel: kind === 'walkin' ? `${p.name} walk-in` : `${p.name}: monthly membership`,
       dates: kind === 'walkin' ? [date] : [],
       baseCents, discountCents: baseCents - pricing.cents, amountCents: pricing.cents,
-      pricing: {plan: kind, teamCode: input.teamCode ? String(input.teamCode).trim().toUpperCase() : null, discount: pricing.discount ?? null},
+      pricing: {plan: kind, teamCode: sibling ? null : input.teamCode ? String(input.teamCode).trim().toUpperCase() : null, discount: pricing.discount ?? null, ...(sibling ? {sibling: true} : {})},
       dedupeKey: [userId, w.id, kind, p.id, kind === 'walkin' ? date : today].join('|')
     };
   }
@@ -224,6 +238,8 @@ export async function quoteBooking(userId: string, input: any, opts?: QuoteOptio
   }
   const event = catalog.events.find((e: any) => e.id === input.id);
   if (!event) return fail(409, 'This event is archived or no longer available.');
+  // Members only (issue #487; Justin, Dec 3: "Exclusive Members-Only Opportunities"): an active membership is needed.
+  if (event.membersOnly && !member) return fail(403, `${event.name} is for SWA members only. ${w.name} needs an active membership to sign up.`, {membersOnly: true});
   // A full event is simply full: there are no waitlists (decision Q10 in #197, issue #210).
   const fullError = () => fail(409, 'This event is full.');
   const option = input.option || 'full';
@@ -239,14 +255,15 @@ export async function quoteBooking(userId: string, input: any, opts?: QuoteOptio
   const left = slots === null ? null : await seatsLeft(event.id, eventDates, slots, 'event', {userId, wrestlerId: w.id});
   if (left !== null && left <= 0) return fullError();
   const baseCents = option === 'full' ? event.cents : event.dayCents;
-  const memberDiscount = member && event.type === 'Camp' && baseCents !== null ? Math.round(baseCents * .1) : 0;
+  // 10% off camps and clinics for members (Justin's perks, Dec 3, issue #485: "10% Off Camps & Clinics"; camps only before).
+  const memberDiscount = member && (event.type === 'Camp' || event.type === 'Clinic') && baseCents !== null ? Math.round(baseCents * .1) : 0;
   const review = {
     type: 'event', title: event.name, wrestler: w.name, dates: option === 'full' ? event.dates : [option], baseCents,
     // Times of the chosen days, for the review only (issue #189). Days without one show "Time to be announced".
     schedule: (event.schedule ?? []).filter((x: any) => eventDates.includes(x.date)),
     cents: baseCents === null ? null : baseCents - memberDiscount, memberDiscountCents: memberDiscount, seatsLeft: left, status: 'registration_review',
     // No cash option online (#482): while online payment is closed, the family pays a coach at the academy.
-    message: (memberDiscount ? 'Your membership is active, so the 10% member discount for camps is applied.' : 'The price shown is the full price for this event.')
+    message: (memberDiscount ? 'Your membership is active, so the 10% member discount for camps and clinics is applied.' : 'The price shown is the full price for this event.')
       + (baseCents !== null && !opts?.checkoutKinds?.has('event') ? ' Online payment isn’t open yet. Come to the academy and pay in cash.' : tail(opts, baseCents === null ? null : 'event'))
   };
   const charge: Charge | null = baseCents === null ? null : {

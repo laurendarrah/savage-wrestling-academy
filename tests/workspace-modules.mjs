@@ -204,8 +204,12 @@ assert.equal(events.isEventArchived({...camp, archived: true}, '2026-01-01'), tr
 const campForm = new Fields([['campDate', '2026-12-29'], ['campStart', '09:00'], ['campEnd', '12:00'], ['campDate', '2026-12-28'], ['campStart', ''], ['campEnd', '']]);
 const made = events.eventFromForm({name: ' Camp ', type: 'Camp', price: '100.555', slots: '20'}, campForm, undefined, () => 'camp-1');
 assert.deepEqual(plain(made.value), {archived: false, archivedAt: null, id: 'camp-1', name: 'Camp', gradeRange: '', description: '', type: 'Camp', dates: ['2026-12-28', '2026-12-29'],
-  schedule: [{date: '2026-12-29', start: '09:00', end: '12:00'}], date: 'Dec 28, 2026 · Dec 29, 2026', price: 100.56, day: null, slots: 20});
+  schedule: [{date: '2026-12-29', start: '09:00', end: '12:00'}], date: 'Dec 28, 2026 · Dec 29, 2026', price: 100.56, day: null, slots: 20, membersOnly: false});
 assert.equal(validation.validState({...plain(fresh), events: [made.value]}), true, 'the server accepts the event');
+// Members only (issue #487): the editor's checkbox, a true/false the server checks.
+assert.equal(validation.validState({...plain(fresh), events: [{...plain(made.value), membersOnly: true}]}), true);
+assert.equal(validation.validState({...plain(fresh), events: [{...plain(made.value), membersOnly: 'yes'}]}), false);
+assert.equal(events.eventFromForm({name: 'Camp', type: 'Camp', price: '100', slots: '20', membersOnly: 'on'}, campForm, undefined, () => 'camp-2').value.membersOnly, true, 'ticked: members only');
 assert.equal(events.eventFromForm({name: 'Camp', type: 'Camp', price: '1', slots: '1'}, new Fields([['campDate', '2026-12-29']])).error, events.EVENT_FORM_ERROR);
 console.log('Passed: event days, times, archiving and the event form.');
 

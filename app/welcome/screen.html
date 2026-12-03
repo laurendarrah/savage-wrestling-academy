@@ -101,6 +101,9 @@ html body .teaser a.button:hover{border-color:#fff;color:#fff}
 @media (min-width:900px){.hero .in:has(.hero__media.has-photo){grid-template-columns:minmax(0,7fr) minmax(0,5fr)}.hero .in:has(.hero__media.has-photo) .hero__media{display:block}}
 @media (max-width:760px){html body main>section.mission{grid-template-columns:1fr}.teaser__in{grid-template-columns:1fr}html body .teaser a.button{width:100%}}
 @media (max-width:640px){.hero{padding:var(--swa-s-32) 16px}main{gap:var(--swa-s-32)}html body .actions a.button.primary{flex:1 1 auto;justify-content:center}}
+/* Membership perks (issue #485, Justin's list of Dec 3): two across on a wide screen. */
+.perks{list-style:none;padding:0;margin:var(--swa-s-12) 0 0;display:grid;gap:var(--swa-s-12)}.perks li{background:var(--swa-surface);border:1px solid var(--swa-line);border-radius:var(--swa-r-card);padding:var(--swa-s-16);line-height:1.45}.perks strong{display:block;font-size:var(--swa-t-17);margin-bottom:4px}
+@media (min-width:760px){.perks{grid-template-columns:1fr 1fr}}
 </style></head><body>
 <section class="hero" aria-labelledby="welcomeHeading"><div class="in"><div class="hero__text">
 <p class="eyebrow">Huntington Station, NY</p>
@@ -113,6 +116,7 @@ html body .teaser a.button:hover{border-color:#fff;color:#fff}
 <main>
 <!--slot:mission-->
 <section class="plain" aria-labelledby="programsTitle"><h2 id="programsTitle">Programs</h2><div class="swa-seg compare-switch" id="programSwitch" role="group" aria-label="Program" hidden></div><div class="compare card" id="programs"><p class="muted">Loading the programs…</p></div><p class="compare-cta"><a class="button primary" href="/login?mode=signup">Start registration</a><span>Create your account, add your wrestler, choose a program.</span></p></section>
+<section class="plain" aria-labelledby="perksTitle"><h2 id="perksTitle">Membership perks</h2><p>Being a member of Savage Wrestling Academy comes with more than just world-class wrestling instruction. All active SWA members receive the following exclusive benefits:</p><ul class="perks"><li><strong>FREE Friday Night Live</strong> – Additional live wrestling and competitive match experience at no extra cost.</li><li><strong>10% Off Camps &amp; Clinics</strong> – Save on all SWA-hosted camps and clinics.</li><li><strong>10% Sibling Discount</strong> – Receive a membership discount for each additional sibling enrolled at SWA.</li><li><strong>Exclusive Members-Only Opportunities</strong> – Access to special training sessions, guest clinicians, events and other exclusive wrestling opportunities.</li></ul></section>
 <section class="plain" aria-labelledby="joinTitle"><h2 id="joinTitle">How to join</h2>
 <ol class="steps">
 <li><b>Create your account</b><span>Sign up with your email address, then confirm it from the email we send you.</span></li>

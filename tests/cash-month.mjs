@@ -80,7 +80,8 @@ assert.equal((await record('w1', {paidOn: ny(1)})).status, 400, 'not a day still
 r = await record('w1');
 assert.equal(r.status, 200);
 const first = row(r.body.orderId);
-assert.deepEqual([first.kind, first.source, first.status, first.term_start, first.term_end, first.amount_cents], ['monthly', 'offline', 'paid', today, paidThroughAfter(today, 1), 20000]);
+// Lee and Kai (the family's other wrestlers) pay full price, so Ash's month is 10% off (sibling discount, issue #486).
+assert.deepEqual([first.kind, first.source, first.status, first.term_start, first.term_end, first.amount_cents], ['monthly', 'offline', 'paid', today, paidThroughAfter(today, 1), 18000]);
 assert.equal(JSON.parse(first.pricing).method, 'cash');
 const receipt = sqlite.prepare("SELECT * FROM notifications WHERE kind='payment_recorded' AND dedupe_key=?").get('payment:' + first.id);
 assert.match(receipt.body, /It covers .+ through .+\. It now shows in your family account\./, 'the family’s receipt says what the month covers');

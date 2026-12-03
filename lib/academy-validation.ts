@@ -31,7 +31,7 @@ export function validState(d: any): boolean {
  const realDate=(v:unknown)=>typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v)&&Number.isFinite(Date.parse(v))&&new Date(v+'T12:00:00Z').toISOString().slice(0,10)===v;
  const money=(v:unknown)=>typeof v==='number'&&Number.isFinite(v)&&v>=0&&v<=10000&&Math.abs(v*100-Math.round(v*100))<0.000001;
  for(const e of d.events){
- if(!e||typeof e!=='object'||(e.archived!==undefined&&typeof e.archived!=='boolean')||typeof e.name!=='string'||!e.name.trim()||e.name.length>120||!validOfferingDetails(e)||!['Camp','Clinic','Event'].includes(e.type)||!money(e.price)||!Number.isInteger(e.slots)||e.slots<0||e.slots>100000||(e.day!=null&&!money(e.day))||(e.id!==undefined&&(typeof e.id!=='string'||!/^[A-Za-z0-9-]{1,80}$/.test(e.id))))return false;
+ if(!e||typeof e!=='object'||(e.archived!==undefined&&typeof e.archived!=='boolean')||(e.membersOnly!==undefined&&typeof e.membersOnly!=='boolean')||typeof e.name!=='string'||!e.name.trim()||e.name.length>120||!validOfferingDetails(e)||!['Camp','Clinic','Event'].includes(e.type)||!money(e.price)||!Number.isInteger(e.slots)||e.slots<0||e.slots>100000||(e.day!=null&&!money(e.day))||(e.id!==undefined&&(typeof e.id!=='string'||!/^[A-Za-z0-9-]{1,80}$/.test(e.id))))return false;
  // Retain older owner-created events so their dates can be edited in the new form.
  if(e.dates!==undefined){if(!Array.isArray(e.dates)||e.dates.length<(e.type==='Camp'?2:1)||e.dates.length>(e.type==='Camp'?366:1)||new Set(e.dates).size!==e.dates.length||e.dates.some((v:unknown)=>!realDate(v)))return false;}
  else if(typeof e.date!=='string'||e.date.length>10000)return false;

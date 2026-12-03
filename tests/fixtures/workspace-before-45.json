@@ -363,8 +363,8 @@
   ]
  ],
  "saveEvent.camp": {
-  "sha256": "dd2f672f81ead5bd1f2c9b570ef4f0b104a5835f67c7409a5504feca41767072",
-  "length": 347
+  "sha256": "4e8ad4f34ef733a21203acaa4ae30c32e411f530bb5c7a3b2e3f0d1beac71810",
+  "length": 367
  },
  "saveEvent.campOneDay": {
   "added": null,
@@ -391,8 +391,8 @@
   "archiveView": false
  },
  "saveEvent.clinic": {
-  "sha256": "8cae77325c352394c1e7b8cded1689d621455e87cce897412f18f2a5df8906ff",
-  "length": 307
+  "sha256": "b3f8c412e943859e69d215b2d887ed242bb7b95d815799e0db21866d1284b89c",
+  "length": 327
  },
  "saveEvent.clinicNoDate": {
   "added": null,
@@ -416,7 +416,8 @@
    "date": "Jan 9, 2027",
    "price": 0,
    "day": null,
-   "slots": 1
+   "slots": 1,
+   "membersOnly": false
   },
   "saves": 1,
   "error": "",
@@ -475,7 +476,8 @@
    "date": "Dec 29, 2026 · Dec 30, 2026",
    "price": 100,
    "day": 0,
-   "slots": 20
+   "slots": 20,
+   "membersOnly": false
   },
   "saves": 1,
   "error": "",
@@ -497,7 +499,8 @@
    "date": "Jan 9, 2026",
    "price": 10,
    "day": null,
-   "slots": 1
+   "slots": 1,
+   "membersOnly": false
   },
   "saves": 1,
   "error": "",
@@ -525,7 +528,8 @@
    "date": "Dec 30, 2026",
    "price": 40,
    "day": null,
-   "slots": 10
+   "slots": 10,
+   "membersOnly": false
   },
   "count": 5
  },

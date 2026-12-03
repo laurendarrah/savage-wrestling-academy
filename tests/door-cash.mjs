@@ -113,7 +113,7 @@ assert.equal(r.status, 409); assert.equal(r.body.error, 'Pay online to book this
 
 // ---------- The roster page ----------
 const page = readFileSync('app/roster/screen.html', 'utf8');
-assert.match(page, /<button type="button" id="doorCashStart" class="scan">Cash at door<\/button>/);
+assert.match(page, /<button type="button" id="doorCashStart" class="scan" hidden>Cash at door<\/button>/, "hidden until the roster says the owner is signed in, so a coach never sees it");
 assert.match(page, /<section id="doorCash" hidden aria-labelledby="dcTitle"><div class="session-head"><h2 id="dcTitle">Paid cash at the door<\/h2>/);
 assert.match(page, /\$\('doorCashStart'\)\.hidden=\$\('doorCashDock'\)\.hidden=none\|\|data\.date!==data\.today\|\|data\.role!=='owner';/, 'today only, owner only');
 assert.match(page, /call\('\/api\/roster',\{action:'door-cash',userId:dcPick\.userId,wrestlerId:dcPick\.wrestlerId,sessionKey:b\.dataset\.dcSession\}\)/, 'the price is never sent');
