@@ -2,6 +2,7 @@
 import handler from "vinext/server/fetch-handler";
 import { recordError, noteCronRun } from "../lib/site-health";
 import { dailyReminders } from "../lib/notify";
+import { reviewSiblingDiscounts } from "../lib/siblings";
 import { reminderWatch } from "../lib/reminder-watch";
 import { cleanupRemovedCoaches } from "../lib/coach-retention";
 import { alertOwner } from "../lib/owner-alerts";
@@ -55,6 +56,8 @@ export default {
       recordStripeFees().then((run) => { if (run.error) throw new Error(`${run.failed} card fee(s) not read: ${run.error}`); }).catch(failed("stripe-fees")),
       clearStaleStaging().catch(failed("restore-staging")),
       purgeStaleLookups().catch(failed("usaw-lookups")),
+      // The sibling discount (issue #486): back to the full price once no full-price sibling is left.
+      reviewSiblingDiscounts().then((run) => { if (run.failed.length) throw new Error(`Sibling discount not changed: ${run.failed.join('; ')}`); }).catch(failed("sibling-discounts")),
     ])).then(() => alertOwner(db)));
   },
 };

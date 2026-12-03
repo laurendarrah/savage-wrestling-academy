@@ -73,6 +73,15 @@ export async function paidMembership(userId: string, wrestlerId: string, today: 
   ).bind(...[userId, wrestlerId, today, today, ...(program ? [today, program] : []), ...(practicing ? [today, today] : [])]).first<{id: string; kind: string; program: string; term_start: string; term_end: string}>();
   return row ?? null;
 }
+// Sibling discount (issue #486; Justin, Dec 3: "10% Sibling Discount – Receive a membership discount for each additional
+// sibling enrolled at SWA"). In one family account, a wrestler signing up for a monthly membership while a brother or
+// sister has an active full-price membership gets 10% off, for as long as a full-price sibling stays active (lib/siblings.ts
+// keeps that true later). Not combined with a team code: the bigger discount applies.
+export const SIBLING_PERCENT = 10;
+export async function fullPriceSibling(userId: string, wrestlerId: string, today: string) {
+  return !!(await env.DB!.prepare(`SELECT 1 FROM orders WHERE user_id=? AND wrestler_id<>? AND status='paid' AND kind IN ('annual','monthly')
+    AND term_start<=? AND term_end>=? AND COALESCE(json_extract(pricing,'$.sibling'),0)=0 LIMIT 1`).bind(userId, wrestlerId, today, today).first());
+}
 export async function isMember(userId: string, wrestlerId: string, today: string) {
   return (await hasScholarship(userId, wrestlerId)) || !!(await paidMembership(userId, wrestlerId, today));
 }
@@ -116,11 +125,16 @@ export async function quoteMembership(userId: string, input: any, opts?: QuoteOp
   const waiver = await waiverProblem(userId, w, [input.plan === 'walkin' ? date : today]);
   if (waiver) return fail(403, waiver, {waiverRequired: true});
   const baseCents = input.plan === 'walkin' ? p.walkInCents : p.monthlyCents;
-  const pricing = teamCodeDiscount(state.teamCodes ?? [], input.teamCode, p.id, input.plan, baseCents);
-  if ('error' in pricing) return fail(400, pricing.error);
+  const coded = teamCodeDiscount(state.teamCodes ?? [], input.teamCode, p.id, input.plan, baseCents);
+  if ('error' in coded) return fail(400, coded.error);
+  let pricing = coded, sibling: {percent: number; cents: number} | null = null;
+  if (membership && baseCents !== null && coded.cents !== null && await fullPriceSibling(userId, w.id, today)) {
+    const off = Math.round(baseCents * SIBLING_PERCENT / 100);
+    if (baseCents - off < coded.cents) { sibling = {percent: SIBLING_PERCENT, cents: off}; pricing = {cents: baseCents - off, discount: null}; }
+  }
   const review = {
     wrestlerName: w.name, grade: w.grade, programName: p.name, programId: p.id, plan: input.plan, baseCents,
-    cents: pricing.cents, discount: pricing.discount, practice,
+    cents: pricing.cents, discount: pricing.discount, sibling, practice,
     // The automatic-renewal terms shown beside the consent tick (NY GBL §527-a), and the first billing day: today.
     renewal: membership ? 'monthly' : null, termsStatus: membership ? 'final' : null, termsUrl: membership ? '/membership-terms' : null,
     billingStart: membership ? today : null, restart: !!paused,
@@ -135,7 +149,7 @@ export async function quoteMembership(userId: string, input: any, opts?: QuoteOp
       itemLabel: kind === 'walkin' ? `${p.name} walk-in` : `${p.name}: monthly membership`,
       dates: kind === 'walkin' ? [date] : [],
       baseCents, discountCents: baseCents - pricing.cents, amountCents: pricing.cents,
-      pricing: {plan: kind, teamCode: input.teamCode ? String(input.teamCode).trim().toUpperCase() : null, discount: pricing.discount ?? null},
+      pricing: {plan: kind, teamCode: sibling ? null : input.teamCode ? String(input.teamCode).trim().toUpperCase() : null, discount: pricing.discount ?? null, ...(sibling ? {sibling: true} : {})},
       dedupeKey: [userId, w.id, kind, p.id, kind === 'walkin' ? date : today].join('|')
     };
   }
