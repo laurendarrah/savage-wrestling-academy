@@ -37,6 +37,13 @@
      red to gold the same day, with dark text, so the two never look alike. */
   --swa-prog-women:#C4222C; --swa-prog-women-ink:#FFFFFF;
   --swa-prog-event:#E3A21A; --swa-prog-event-ink:#18191C;
+  /* Prepared semesters (issue #466): each semester's panel, its heading band and its edge. Winter blue, Spring green,
+     Summer yellow, Fall orange, anything else gray. Soft enough for dark text and the white buttons. */
+  --swa-season-winter-bg:#EEF4FB; --swa-season-winter-head:#D6E6F7; --swa-season-winter-line:#C3D8EF;
+  --swa-season-spring-bg:#EEF7EF; --swa-season-spring-head:#D5ECD8; --swa-season-spring-line:#BFDFC4;
+  --swa-season-summer-bg:#FFF8E5; --swa-season-summer-head:#FCEBB6; --swa-season-summer-line:#F2DC97;
+  --swa-season-fall-bg:#FBF0E8; --swa-season-fall-head:#F5DBC7; --swa-season-fall-line:#EBC6AA;
+  --swa-season-other-bg:#F4F5F7; --swa-season-other-head:#E4E6EA; --swa-season-other-line:#D5D8DE;
   /* Warnings and "not set up yet" notes: the soft amber box */
   --swa-warn-bg:#FFF7E6; --swa-warn-line:#F0D49C; --swa-warn-ink:#5C3B00;
   /* Content widths for a page's main column: wide for lists and dashboards, narrow for reading and forms */

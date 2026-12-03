@@ -70,6 +70,16 @@ export function seasonGroups(seasons: readonly Season[], programOrder: readonly 
   return [...SEMESTERS, 'Other semesters'].map(name => ({name, items: items.filter(x => named(x.season) === name)})).filter(g => g.items.length);
 }
 
+// Old semesters can be hidden (issue #466; Justin: "make it so i can hide old semesters"): a semester whose end date is
+// before today goes under Past semesters, which the list keeps closed until the owner opens it. Each part is grouped as
+// seasonGroups() groups the whole list. For the list only: nothing saved changes.
+export function seasonSections(seasons: readonly Season[], programOrder: readonly string[], today: string) {
+  const all = seasonGroups(seasons, programOrder);
+  const part = (past: boolean) => all.map(g => ({name: g.name, items: g.items.filter(x => (String(x.season.end) < today) === past)})).filter(g => g.items.length);
+  const current = part(false), past = part(true);
+  return {current, past, pastCount: past.reduce((n, g) => n + g.items.length, 0)};
+}
+
 // The program's practice on a date, if its semester has one that weekday and the date isn't a day off.
 export function practiceSlot(seasons: readonly Season[], program: string, date: string): {start: string; end: string; label: string} | null {
   const s = seasonOn(seasons, program, date);
