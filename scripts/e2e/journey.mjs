@@ -445,7 +445,7 @@ await step('a walk-in offers no cash option online; the coach takes $40 with Cas
   await at(family, '#payNotice', /Online payment for walk-ins isn’t open yet\. Come to the practice and pay a coach in cash/);
   await shot(family, 'register-no-cash-online');
   // At the door, Coach Dana finds Sam, chooses today's SWA Intermediate practice and takes the cash.
-  await coach.goto(BASE + '/roster'); await coach.waitForSelector('#sessions .row, #sessions .list');
+  await coach.goto(BASE + '/roster'); await coach.waitForFunction(() => document.getElementById('doorCashStart') && !document.getElementById('doorCashStart').hidden);
   await coach.locator('#doorCashStart:visible, #doorCashDock:visible').first().click();
   await coach.fill('#dcFind', 'Sam Ex'); await coach.locator('[data-dc-user]', {hasText: 'Sam Example'}).first().click();
   await coach.locator('#dcOptions li', {hasText: 'SWA Intermediate'}).locator('[data-dc-session]').click();
@@ -587,7 +587,7 @@ await step('family opens Friday Night Live on the booking page: member price, no
   await family.waitForSelector('#review:not([hidden])');
   await at(family, '#details', /Extra practice\s*Friday Night Live[\s\S]*Wrestler\s*Sam Example[\s\S]*Total\s*\$10\.00[\s\S]*Member price/);
   expect(await family.isHidden('#payChoice') && await family.isHidden('#cashBox') && await family.isHidden('#payBox'), 'no cash option online for Friday Night Live');
-  await at(family, '#notice', /Online payment for this isn’t open yet\. Come to the academy and pay a coach in cash/);
+  await at(family, '#notice', /Online payment isn’t open yet\. Come to the academy and pay a coach in cash\./);
   await shot(family, 'fnl-no-cash-online');
 });
 
@@ -707,7 +707,7 @@ await step('a clinic offers no cash option online; the owner records the cash at
   await at(family, '#details', /2 spots left/);
   // Online checkout is closed in this walkthrough and families get no cash option (#482): the page says to pay a coach.
   expect(await family.isHidden('#payChoice') && await family.isHidden('#cashBox') && await family.isHidden('#payBox'), 'no cash option online for a clinic');
-  await at(family, '#notice', /Online payment for this isn’t open yet\. Come to the academy and pay a coach in cash/);
+  await at(family, '#notice', /Online payment isn’t open yet\. Come to the academy and pay a coach in cash\./);
   const refused = await api(family, '/api/cash-bookings', {action: 'book', source: 'booking', type: 'event', id: 'spring-clinic', wrestlerId: samId});
   expect(refused.status === 409, 'the site refuses a cash booking: ' + JSON.stringify(refused.body));
   await shot(family, 'clinic-no-cash-online');
