@@ -55,6 +55,21 @@ export function seasonOn(seasons: readonly Season[], program: string, date: stri
   return [...seasons].reverse().find(s => s.program === program && date >= s.start && date <= s.end);
 }
 
+// Prepared semesters grouped the way the owner reads them (issue #461; Justin: "group them by semester, winter, spring,
+// summer, fall"): a group per semester in that order, then any without one of those names. In a group: earliest first
+// practice first, then the programs in their usual order, then the order saved. For the list only: the saved order
+// still decides which of two overlapping semesters runs (seasonOn above), so each entry keeps its saved index for Edit
+// and Remove.
+export const SEMESTERS = ['Winter', 'Spring', 'Summer', 'Fall'] as const;
+export function seasonGroups(seasons: readonly Season[], programOrder: readonly string[]): {name: string; items: {season: Season; index: number}[]}[] {
+  const rank = (id: string) => { const i = programOrder.indexOf(id); return i < 0 ? programOrder.length : i; };
+  const named = (s: Season) => (SEMESTERS as readonly string[]).includes(s.season ?? '') ? s.season! : 'Other semesters';
+  const items = seasons.map((season, index) => ({season, index}))
+    .sort((a, b) => String(a.season.start).localeCompare(String(b.season.start)) || String(a.season.end).localeCompare(String(b.season.end))
+      || rank(a.season.program) - rank(b.season.program) || a.index - b.index);
+  return [...SEMESTERS, 'Other semesters'].map(name => ({name, items: items.filter(x => named(x.season) === name)})).filter(g => g.items.length);
+}
+
 // The program's practice on a date, if its semester has one that weekday and the date isn't a day off.
 export function practiceSlot(seasons: readonly Season[], program: string, date: string): {start: string; end: string; label: string} | null {
   const s = seasonOn(seasons, program, date);

@@ -304,6 +304,7 @@ reset();
 // Issue #454 lays the four programs out in one row (class programs-row instead of cols three), so ownerPrograms was
 // frozen again.
 // Issue #456 puts the Show on the site switch on every program card, so ownerPrograms was frozen again.
+// Issue #461 groups Prepared semesters under Winter, Spring, Summer and Fall headings, so schedules was frozen again.
 // Issue #363 (the owner renames programs) put the name field back in the programs editor and shows the owner's own
 // names in the page's copy of the programs, so ownerPrograms was frozen again.
 // Issue #341 (the design pass on the owner screens) redrew every section's markup on purpose: the shared title row, the
