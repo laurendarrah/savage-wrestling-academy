@@ -141,6 +141,24 @@ const season = schedule.seasonFromForm({season: 'Spring', start: '2027-03-01', e
 assert.deepEqual(plain(season.value), {season: 'Spring', start: '2027-03-01', end: '2027-05-31', program: 'Advanced', excludedDates: ['2027-03-16'], weekly: [{day: 'Tuesday', start: '18:00', end: '19:30'}]});
 assert.equal(validation.validState({...plain(fresh), seasons: [season.value]}), true, 'the server accepts the semester');
 assert.equal(schedule.seasonFromForm({start: '2027-03-01', end: '2027-02-01'}, fields).error, 'Semester end date must follow the first practice date.');
+// Issue #461 (Justin: "group them by semester, winter, spring, summer, fall"): Prepared semesters lists a group per
+// semester in that order, each by date then program, whatever order they were saved in; each keeps its saved index so
+// Edit and Remove act on the right one.
+{
+  const sem = (season, program, start, end) => ({...(season ? {season} : {}), program, start, end, weekly: []});
+  const saved = [sem('Spring', 'Advanced', '2027-03-01', '2027-05-31'), sem('Fall', 'Intermediate', '2026-09-08', '2026-11-30'),
+    sem('Winter', 'Intermediate', '2026-12-01', '2027-02-28'), sem('Spring', 'Elementary', '2027-03-01', '2027-05-31'),
+    sem('Winter', 'Elementary', '2026-12-01', '2027-02-28'), sem('Summer', 'Womens', '2027-06-07', '2027-08-20'), sem('', 'Elementary', '2026-06-01', '2026-08-01')];
+  const groups = plain(schedule.seasonGroups(saved, ['Elementary', 'Intermediate', 'Advanced', 'Womens']));
+  assert.deepEqual(groups.map(g => g.name + ': ' + g.items.map(x => x.season.program).join(', ')),
+    ['Winter: Elementary, Intermediate', 'Spring: Elementary, Advanced', 'Summer: Womens', 'Fall: Intermediate', 'Other semesters: Elementary']);
+  assert.deepEqual(groups.flatMap(g => g.items.map(x => x.index)), [4, 2, 3, 0, 5, 1, 6]);
+  assert.equal(saved[0].program, 'Advanced', 'the saved list keeps its order');
+  assert.deepEqual(plain(schedule.seasonGroups([], [])), []);
+  const portal = readFileSync('app/portal.html', 'utf8');
+  assert.match(portal, /\$\{data\.seasons\.length\?W\.seasonGroups\(data\.seasons,programs\.map\(p=>p\.id\)\)\.map\(g=>`<h3 class="season-group">\$\{esc\(g\.name\)\}<\/h3><ul class="items">\$\{g\.items\.map\(\(\{season:s,index:i\}\)=>`<li>/);
+  assert.match(portal, /<select name="season"><option>Winter<\/option><option>Spring<\/option><option>Summer<\/option><option>Fall<\/option><\/select>/, 'the same four as the form');
+}
 console.log('Passed: months, the semester planner and the semester form.');
 
 // ---------- Events ----------
