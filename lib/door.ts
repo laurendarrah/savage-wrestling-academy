@@ -1,6 +1,7 @@
 // Door check-in (issue #473; Justin's decision of Dec 3 is recorded there). An iPad at the door lets wrestlers check
-// themselves in, by their QR entry pass or by typing and choosing their name, without anyone signed in on it. Justin
-// accepted that a wrestler could check in someone else; the iPad shows nothing beyond first names on today's roster.
+// themselves in by typing and choosing their name, without anyone signed in on it. Justin accepted that a wrestler could
+// check in someone else. Since #479 (Justin, the same day) it is name only, no camera, and the list shows full names: the
+// iPad shows the names and grades of wrestlers on today's roster and nothing else.
 //
 // - The owner, signed in on the iPad, sets it up from /door. The iPad gets a random device token in an HttpOnly cookie;
 //   only its SHA-256 is stored (door_devices). The owner sees every check-in iPad on /door and can turn any of them off.
@@ -8,13 +9,15 @@
 // - Every check-in uses the roster's own rules (lib/roster.ts checkIn): today only, the session nearest now (as a pass
 //   scan does, lib/passes.ts checkInNearest), the USA Wrestling card and signed-forms checks (#210, #402) and the
 //   owner's exceptions. It is recorded as checked in by "door:<device id>".
-// - What the iPad shows is cut down to what a wrestler needs: their first name, the session and, when they can't be
-//   checked in, "See a coach" with a short reason. Never a parent's details, a card number or anyone else's status.
+// - What the iPad shows is cut down to what a wrestler needs: names and grades on today's roster, then their first name,
+//   the session and, when they can't be checked in, "See a coach" with a short reason. Never a parent's details, a card
+//   number or anyone else's status.
 import {env} from 'cloudflare:workers';
 import {rosterFor, type Scope} from './roster';
-import {checkInNearest, resolvePass} from './passes';
+import {checkInNearest} from './passes';
 import {academyToday} from './public-schedule';
 import {academyMinutes} from './lessons';
+import {clockTime} from './datetime';
 
 // The same random 32-byte token and SHA-256 as coach invites (lib/coach-invites.ts), kept here so the door needs no email code.
 const newToken = () => Array.from(crypto.getRandomValues(new Uint8Array(32)), b => b.toString(16).padStart(2, '0')).join('');
@@ -81,12 +84,8 @@ export async function listDevices() {
 
 const touch = (id: string) => db().prepare('UPDATE door_devices SET last_used_at=? WHERE id=?').bind(new Date().toISOString(), id).run();
 
-// "Sam Rivera" → "Sam" to greet, "Sam R." to choose from.
+// "Sam Rivera" → "Sam" to greet; the list shows the full name (#479).
 export const firstName = (name: string) => name.trim().split(/\s+/)[0] || name;
-export function shortName(name: string) {
-  const w = name.trim().split(/\s+/).filter(Boolean);
-  return w.length > 1 ? `${w[0]} ${w[w.length - 1][0].toUpperCase()}.` : (w[0] ?? name);
-}
 const fold = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 // Every typed word must start one of the name's words: "sa", "sam r" and "riv" all find Sam Rivera.
 export function nameMatches(name: string, query: string) {
@@ -95,22 +94,25 @@ export function nameMatches(name: string, query: string) {
 }
 const gradeLabel = (g: string | null) => g === null || g === '' ? '' : g === 'K' ? 'Kindergarten' : g === 'Adult' ? 'Adult' : 'Grade ' + g;
 
-// Wrestlers on today's roster whose name matches, at most SEARCH_MAX, each once however many sessions they have today.
+// Wrestlers on today's roster whose name matches, at most SEARCH_MAX, each once however many sessions they have today,
+// with those sessions ("SWA Intermediate 6:00 PM", issue #479: Justin asked that it say the program) so a wrestler can
+// tell it's them and where they're going before tapping.
+const sessionLine = (s: {title: string; start: string | null}) => s.title + (s.start ? ' ' + clockTime(s.start) : '');
 export async function doorSearch(query: unknown) {
   const q = typeof query === 'string' ? query.replace(/\s+/g, ' ').trim().slice(0, 60) : '';
   if (q.length < SEARCH_MIN) return {matches: [], more: false};
-  const seen = new Map<string, {userId: string; wrestlerId: string; label: string; grade: string; checkedIn: boolean; name: string}>();
+  const seen = new Map<string, {userId: string; wrestlerId: string; label: string; grade: string; sessions: string[]; checkedIn: boolean; name: string}>();
   for (const s of await rosterFor(academyToday(), DOOR_SCOPE)) for (const e of s.entries) {
     if (!nameMatches(e.name, q)) continue;
     const k = `${e.userId}|${e.wrestlerId}`, was = seen.get(k);
-    if (was) { was.checkedIn = was.checkedIn || !!e.checkedInAt; continue; }
-    seen.set(k, {userId: e.userId, wrestlerId: e.wrestlerId, label: shortName(e.name), grade: gradeLabel(e.grade), checkedIn: !!e.checkedInAt, name: e.name});
+    if (was) { was.checkedIn = was.checkedIn || !!e.checkedInAt; was.sessions.push(sessionLine(s)); continue; }
+    seen.set(k, {userId: e.userId, wrestlerId: e.wrestlerId, label: e.name.replace(/\s+/g, ' ').trim(), grade: gradeLabel(e.grade), sessions: [sessionLine(s)], checkedIn: !!e.checkedInAt, name: e.name});
   }
   const all = [...seen.values()].sort((a, b) => a.name.localeCompare(b.name));
   return {matches: all.slice(0, SEARCH_MAX).map(({name, ...m}) => m), more: all.length > SEARCH_MAX};
 }
 
-export type DoorResult = {result: 'in' | 'already' | 'blocked' | 'not-today' | 'unknown-pass'; name?: string; session?: string; at?: string | null; message: string};
+export type DoorResult = {result: 'in' | 'already' | 'blocked' | 'not-today'; name?: string; session?: string; at?: string | null; message: string};
 
 // The door's own words for why a wrestler can't go in: short, about them, and always "see a coach".
 function blockedMessage(r: {cardBlocked?: boolean; documentsMissing?: string[]}) {
@@ -124,8 +126,8 @@ export async function doorCheckIn(who: {userId: unknown; wrestlerId: unknown}, d
   const r: any = await checkInNearest(academyToday(), {userId: who.userId, wrestlerId: who.wrestlerId}, DOOR_SCOPE, 'door:' + device.id, academyMinutes());
   await touch(device.id);
   if (r.status === 200) return r.already
-    ? {result: 'already', name: firstName(r.name), session: r.session, at: r.checkedInAt, message: 'You’re already checked in.'}
-    : {result: 'in', name: firstName(r.name), session: r.session, message: 'Have a great practice!'};
+    ? {result: 'already', name: firstName(r.name), session: sessionLine({title: r.session, start: r.start}), at: r.checkedInAt, message: 'You’re already checked in.'}
+    : {result: 'in', name: firstName(r.name), session: sessionLine({title: r.session, start: r.start}), message: 'Have a great practice!'};
   if (r.notOnRoster) return {result: 'not-today', message: 'You’re not on today’s list. Please see a coach.'};
   if (r.cardBlocked || r.documentsMissing) {
     const name = (await doorName(who.userId, who.wrestlerId)) ?? undefined;
@@ -137,10 +139,4 @@ export async function doorCheckIn(who: {userId: unknown; wrestlerId: unknown}, d
 async function doorName(userId: string, wrestlerId: string) {
   for (const s of await rosterFor(academyToday(), DOOR_SCOPE)) { const e = s.entries.find(x => x.userId === userId && x.wrestlerId === wrestlerId); if (e) return firstName(e.name); }
   return null;
-}
-
-export async function doorScan(code: unknown, device: DoorDevice): Promise<DoorResult> {
-  const pass = await resolvePass(code);
-  if (!pass) { await touch(device.id); return {result: 'unknown-pass', message: 'This pass isn’t working. Type your name instead, or see a coach.'}; }
-  return doorCheckIn(pass, device);
 }
