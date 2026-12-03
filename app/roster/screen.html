@@ -38,7 +38,8 @@ body[data-swa-page="/roster"] .now{display:inline-block;vertical-align:1px;paddi
 body[data-swa-page="/roster"] .sessions__in .skeleton{flex:1 0 auto;min-width:150px;height:56px;border-radius:var(--swa-r-control);margin:0}
 
 /* Tools: the owner's date, the search field, and Refresh and Print behind one quiet menu. */
-body[data-swa-page="/roster"] .tools{display:flex;align-items:center;gap:8px;margin:16px 0 12px}
+/* The date, Find a wrestler and ⋯ line up on their bottom edge: the date's label sits above it (issue #489). */
+body[data-swa-page="/roster"] .tools{display:flex;align-items:flex-end;gap:8px;margin:16px 0 12px}
 body[data-swa-page="/roster"] .tools label.date{display:flex;flex-direction:column;gap:4px;font-size:var(--swa-t-13);color:var(--m-muted);flex:0 1 180px}
 body[data-swa-page="/roster"] .tools label.date input{min-height:var(--swa-h-control);background:var(--m-field);color:var(--m-text);border-color:var(--m-line-2)}
 body[data-swa-page="/roster"] .tools label.search{flex:1 1 auto;display:flex;align-items:center;gap:8px;min-height:var(--swa-h-control);padding:0 12px;border-radius:var(--swa-r-control);background:var(--m-field);border:1px solid var(--m-line-2);color:var(--m-muted);font-weight:400}
