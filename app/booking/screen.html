@@ -97,7 +97,7 @@ function bookingStatus(w){
  const paid=mine.find(o=>o.status==='paid');
  // Booked to pay cash at the academy (issue #248): an extra practice on its date, or a camp, clinic or event (issue #273).
  const owed=myCash.find(b=>b.wrestlerId===w.id&&b.kind===kind&&b.itemId===selected.id&&(!live||b.date===selected.date));
- if(owed&&!paid)return {cls:'ok',text:w.name+' is booked. '+owed.label+'. You don’t need to book again.'};
+ if(owed&&!paid)return {cls:'ok',text:w.name+' is booked'+(owed.free?' (free)':'. '+owed.label)+'. You don’t need to book again.'};
  if(paid)return {cls:'ok',text:w.name+' is already registered'+((paid.dates||[]).length&&!live&&paid.dates.length<(selected.dates||[]).length?' for '+paid.dates.map(dayDate).join(' · '):'')+'. You don’t need to book again.'};
  if(mine.some(o=>o.status==='pending'))return {cls:'wait',text:'A checkout for '+w.name+' was started but not finished. Nothing has been charged.'};
  return {cls:'',text:w.name+' is not registered yet.'};
@@ -108,15 +108,17 @@ $('option').onchange=()=>review();
 let lastPurchase=null;
 // An extra practice (issue #248) can be paid online, when that is open, or booked now and paid in cash at the academy.
 let payOnline=false,payCash=false,cashBusy=false;
-function showPay(on,cash,cents){payOnline=on;payCash=!!cash;$('acceptTerms').checked=false;$('payButton').disabled=true;$('cashButton').disabled=false;$('cashDone').hidden=true;$('interestDone').hidden=true;$('interestButton').disabled=false;$('notice').hidden=false;$('reviewHeading').textContent=on?'Review and pay':payCash?'Review and book':'Not booked yet';
- $('payChoice').hidden=!payCash;$('payOnlineOption').hidden=!on;$('cashHint').textContent=(cents==null?'Book now and pay in cash at ':'Book now and pay '+money(cents)+' in cash at ')+payPlace()+'.';
- $('cashNote').textContent='Your spot is booked as soon as you confirm. Pay in cash at '+payPlace()+'. You can cancel in your family account before it starts.';choosePayWay(on?'online':payCash?'cash':'')}
+// free (issue #476): $0 for this wrestler, as Friday Night Live is for members. One button, Book, and nothing to pay.
+let payFree=false;
+function showPay(on,cash,cents,free=false){payOnline=on&&!free;payCash=!!cash;payFree=free&&payCash;on=payOnline;$('acceptTerms').checked=false;$('payButton').disabled=true;$('cashButton').disabled=false;$('cashDone').hidden=true;$('interestDone').hidden=true;$('interestButton').disabled=false;$('notice').hidden=false;$('reviewHeading').textContent=on?'Review and pay':payCash?'Review and book':'Not booked yet';
+ $('payChoice').hidden=!payCash||payFree;$('cashButton').textContent=payFree?'Book':'Confirm booking';$('payOnlineOption').hidden=!on;$('cashHint').textContent=(cents==null?'Book now and pay in cash at ':'Book now and pay '+money(cents)+' in cash at ')+payPlace()+'.';
+ $('cashNote').textContent=payFree?'It’s free: your spot is booked as soon as you tap Book, with nothing to pay. You can cancel in your family account before it starts.':'Your spot is booked as soon as you confirm. Pay in cash at '+payPlace()+'. You can cancel in your family account before it starts.';choosePayWay(on?'online':payCash?'cash':'')}
 // With neither online payment nor cash on offer (a lesson inquiry while lesson payment is closed, #273), the one action
 // is "Tell the academy I want this", with the academy's address and email under it.
 function choosePayWay(way){$('payWayOnline').checked=way==='online';$('payWayCash').checked=way==='cash';$('payBox').hidden=!(payOnline&&way==='online');$('cashBox').hidden=!(payCash&&way==='cash');$('interestBox').hidden=payOnline||payCash;if(!payOnline&&!payCash)loadContact()}
 function showCashDone(b){$('reviewHeading').textContent='You’re booked';$('notice').hidden=true;$('payChoice').hidden=true;$('cashBox').hidden=true;$('payBox').hidden=true;$('interestBox').hidden=true;
  const days=Array.isArray(b.dates)&&b.dates.length>1?b.dates.map(dayDate).join(', '):dayDate(b.date)+(b.start?' at '+clock(b.start):'');
- $('cashDone').innerHTML='<div class="done-box"><p class="cash-due">'+esc(b.label)+'</p><p><strong>'+esc(b.wrestler)+'</strong> is booked for '+esc(b.item)+', '+esc(days)+' (New York time).</p><p>Bring the cash to '+esc(b.kind==='live'?'the practice':'the academy on the first day')+'. It shows in your family account until it’s paid, and you can cancel there before it starts.</p></div>';
+ $('cashDone').innerHTML='<div class="done-box"><p class="cash-due">'+esc(b.label)+'</p><p><strong>'+esc(b.wrestler)+'</strong> is booked for '+esc(b.item)+', '+esc(days)+' (New York time).</p><p>'+(b.free?'It’s free: there’s nothing to pay. It shows in your family account, and you can cancel there before it starts.':'Bring the cash to '+esc(b.kind==='live'?'the practice':'the academy on the first day')+'. It shows in your family account until it’s paid, and you can cancel there before it starts.')+'</p></div>';
  $('cashDone').hidden=false;$('status').textContent='Booked. '+b.label+'.';myCash=myCash.concat([b])}
 // The academy's address and email (website settings when saved, else the academy's fixed address), loaded once.
 let contact=null,contactLoading=null;
@@ -138,13 +140,13 @@ function receipt(r){
  else if(r.dates&&r.dates.length)lines.push(row('When',r.dates.map(dayDate).map(esc).join(' · '),r.type==='live'?esc(clock(r.start))+'–'+esc(clock(r.end))+' · New York time':''));
  if(typeof r.seatsLeft==='number')lines.push(row('Seats',r.seatsLeft+(r.seatsLeft===1?' spot':' spots')+' left'));
  if(r.type==='live')lines.push(row('Price',money(r.memberCents)+' members · '+money(r.nonMemberCents)+' non-members','A separate purchase · Not included in memberships'));
- const total=r.cents===null||r.cents===undefined?'':'<div class="swa-receipt__total"><span class="k">Total</span><span class="v">'+money(r.cents)+'<small>'+(r.type==='live'?(r.memberEligible?'Member price':'Non-member price'):'One payment')+'</small></span></div>';
+ const total=r.cents===null||r.cents===undefined?'':'<div class="swa-receipt__total"><span class="k">Total</span><span class="v">'+(r.cents===0?'Free':money(r.cents))+'<small>'+(r.cents===0?(r.memberEligible?'Free for members':'Nothing to pay'):r.type==='live'?(r.memberEligible?'Member price':'Non-member price'):'One payment')+'</small></span></div>';
  return '<div class="swa-receipt">'+lines.join('')+total+'</div>';
 }
 // Payment is explained once, here at the review step, in the server's own words (issue #132). The review runs as soon
 // as a wrestler is chosen; a later choice supersedes an earlier answer still on its way.
 // A wrestler who is already registered or booked has nothing to review: the status line says so and the receipt stays away.
-async function review(){const ticket=++checking;const who=(family&&family.data.wrestlers||[]).find(x=>x.id===$('wrestler').value),standing=who?bookingStatus(who):null;if(standing&&standing.cls==='ok'){$('review').hidden=true;return}try{const request={type:params.get('type'),id:params.get('id'),format:params.get('format'),date:params.get('date'),wrestlerId:$('wrestler').value,option:$('option').value},d=await call('/api/booking-review',request),r=d.review;if(ticket!==checking)return;lastPurchase={source:'booking',...request};showPay(!!d.paymentsEnabled,!!d.cashEnabled,r.cents);$('details').innerHTML=receipt(r);$('notice').textContent=r.message;$('review').hidden=false;$('status').textContent=d.cashEnabled?(d.paymentsEnabled?'Check the details, then pay online or book and pay cash at the academy.':'Check the details, then book and pay cash at the academy.'):d.paymentsEnabled?'Check the details, accept the refund policy, then pay securely to register.':''}catch(e){if(ticket!==checking)return;$('review').hidden=true;$('status').textContent=e.message}}
+async function review(){const ticket=++checking;const who=(family&&family.data.wrestlers||[]).find(x=>x.id===$('wrestler').value),standing=who?bookingStatus(who):null;if(standing&&standing.cls==='ok'){$('review').hidden=true;return}try{const request={type:params.get('type'),id:params.get('id'),format:params.get('format'),date:params.get('date'),wrestlerId:$('wrestler').value,option:$('option').value},d=await call('/api/booking-review',request),r=d.review;if(ticket!==checking)return;lastPurchase={source:'booking',...request};showPay(!!d.paymentsEnabled,!!d.cashEnabled,r.cents,!!d.free);$('details').innerHTML=receipt(r);$('notice').textContent=r.message;$('review').hidden=false;$('status').textContent=d.free&&d.cashEnabled?'Free: tap Book to save your spot.':d.cashEnabled?(d.paymentsEnabled?'Check the details, then pay online or book and pay cash at the academy.':'Check the details, then book and pay cash at the academy.'):d.paymentsEnabled?'Check the details, accept the refund policy, then pay securely to register.':''}catch(e){if(ticket!==checking)return;$('review').hidden=true;$('status').textContent=e.message}}
 $('form').onsubmit=async e=>{e.preventDefault();await review()};load();
 
 // The help link goes to the document named in the message: the Parent Consent Form or the waiver (issue #195).

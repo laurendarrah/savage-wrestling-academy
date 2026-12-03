@@ -28,6 +28,8 @@ type Wrestler = {id: string; name: string};
 const now = () => new Date().toISOString();
 
 export async function startCheckout(buyer: Buyer, wrestler: Wrestler, charge: Charge, origin: string, termsUrl: string): Promise<{orderId: string; url: string}> {
+  // A free booking (issue #476) is booked, not paid: the review offers Book instead of Pay online.
+  if (charge.amountCents === 0) throw new CheckoutError(400, 'This is free, so there is nothing to pay online. Go back and choose Book.');
   if (charge.amountCents < MIN_CHARGE_CENTS) throw new CheckoutError(400, 'This item has no amount to pay online. Contact the academy.');
   const mode = stripeMode();
   const key = await storedStripeKeyFor(mode);

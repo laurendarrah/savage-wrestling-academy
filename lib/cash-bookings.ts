@@ -53,12 +53,20 @@ export function beforeStart(b: Pick<CashRow, 'session_date' | 'start_time'>, tod
   return b.session_date > today || (b.session_date === today && toMinutes(b.start_time) > minutes);
 }
 
+// A free booking (issue #476; Justin's decision of Dec 3): its price for that wrestler is $0, as Friday Night Live is for
+// members. It is an ordinary booking with nothing to collect: status 'due', amount 0, never marked paid and never an
+// order. It holds its seat and puts the wrestler on the roster like any booking; it is never "$0.00 due", has no Cash
+// received and is left out of Payments → Cash due.
+export const isFree = (b: {amount_cents: number}) => b.amount_cents === 0;
+export const FREE_LABEL = 'Booked · free';
+
 // What a family, a coach or the owner is shown for a booking. "Pay at the academy: $40.00 due" is the family's wording.
 export function cashView(b: CashRow, today = academyToday(), minutes = academyMinutes()) {
   const cancellable = b.status === 'due' && beforeStart(b, today, minutes), past = b.session_date < today;
   return {id: b.id, kind: b.kind, program: b.program, itemId: b.item_id, item: b.item_label, date: b.session_date, start: b.start_time, end: b.end_time, dates: bookingDates(b),
     wrestlerId: b.wrestler_id, wrestler: b.wrestler_name, amountCents: b.amount_cents, status: b.status, orderId: b.order_id,
-    label: b.status === 'due' ? `Pay at the academy: ${dollars(b.amount_cents)} due` : b.status === 'paid' ? 'Paid at the academy' : 'Canceled',
+    free: isFree(b),
+    label: b.status === 'due' ? (isFree(b) ? FREE_LABEL : `Pay at the academy: ${dollars(b.amount_cents)} due`) : b.status === 'paid' ? 'Paid at the academy' : 'Canceled',
     cancellable, past,
     // Why an unpaid booking can no longer be canceled here (#273), in the family's words; null while it still can be.
     cancelBlocked: b.status === 'due' && !cancellable ? `${sessionNoun(b.kind)} has started, so this can no longer be canceled. Ask the academy if you need to change it.` : null};
@@ -109,7 +117,7 @@ export async function bookCash(user: {id: string; email: string}, input: any): P
   const b = (await env.DB!.prepare('SELECT * FROM cash_bookings WHERE id=?').bind(id).first<CashRow>())!;
   await quietly(() => notify([{userId: user.id, email, kind: 'cash_booking', dedupeKey: `cash-booked:${id}`, link: '/family#purchaseHistory',
     subject: `Booked: ${b.item_label}`,
-    body: `${b.wrestler_name} is booked for ${b.item_label}, ${dayTime(b.session_date, b.start_time)}. Pay at the academy: ${dollars(b.amount_cents)} due, in cash at ${whereToPay(b.kind)}. To cancel, use your family account before it starts.`}]));
+    body: `${b.wrestler_name} is booked for ${b.item_label}, ${dayTime(b.session_date, b.start_time)}. ${isFree(b) ? 'It’s free: there is nothing to pay.' : `Pay at the academy: ${dollars(b.amount_cents)} due, in cash at ${whereToPay(b.kind)}.`} To cancel, use your family account before it starts.`}]));
   return {status: 200, booking: cashView(b)};
 }
 
@@ -174,6 +182,7 @@ export async function receiveCash(bookingId: unknown, by: Collector, scope: Scop
     return {status: 403, error: 'Coaches record cash for today’s practices in their own programs and today’s extra practices. Ask the owner to record this one.'};
   if (b.status === 'paid') return {status: 409, error: 'Cash for this booking is already recorded.'};
   if (b.status === 'canceled') return {status: 409, error: 'This booking was canceled, so there is nothing to collect.'};
+  if (isFree(b)) return {status: 409, error: 'This booking is free, so there is nothing to collect.'};
   const id = crypto.randomUUID(), at = now();
   const pricing = {...JSON.parse(b.pricing || '{}'), method: 'cash', note: 'Paid at the academy', recordedBy: by.id, collectedBy: by.name, collectedByEmail: by.email, collectedAt: at,
     listedCents: b.amount_cents, cashBookingId: b.id};
@@ -208,14 +217,15 @@ async function cashWithinCapacity(bookingId: string, eventId: string, dates: str
   return dates.every(d => { const i = (holders.get(d) ?? []).indexOf(bookingId); return i >= 0 && i < slots; });
 }
 
-// Unpaid bookings for the owner to follow up or cancel: earlier sessions first, then today and later. With them, the
-// bookings collected in the last RECENT_DAYS days, newest first, each with who collected it and when (issue #250).
+// Unpaid bookings for the owner to follow up or cancel (free ones have nothing to follow up, #476): earlier sessions first,
+// then today and later. With them, the bookings collected in the last RECENT_DAYS days, newest first, each with who
+// collected it and when (issue #250).
 export const RECENT_DAYS = 14;
 export async function unpaidCashBookings(limit = 500, today = academyToday()) {
   const rows = (await env.DB!.prepare(`SELECT b.*,f.payload AS family FROM cash_bookings b LEFT JOIN family_accounts f ON f.user_id=b.user_id
-    WHERE b.status='due' ORDER BY b.session_date,b.start_time,b.id LIMIT ?`).bind(limit + 1).all<CashRow & {family: string | null}>()).results;
+    WHERE b.status='due' AND b.amount_cents>0 ORDER BY b.session_date,b.start_time,b.id LIMIT ?`).bind(limit + 1).all<CashRow & {family: string | null}>()).results;
   const minutes = academyMinutes();
-  const total = await env.DB!.prepare("SELECT count(*) AS n,COALESCE(sum(amount_cents),0) AS cents FROM cash_bookings WHERE status='due'").first<{n: number; cents: number}>();
+  const total = await env.DB!.prepare("SELECT count(*) AS n,COALESCE(sum(amount_cents),0) AS cents FROM cash_bookings WHERE status='due' AND amount_cents>0").first<{n: number; cents: number}>();
   return {more: rows.length > limit, count: Number(total?.n ?? 0), dueCents: Number(total?.cents ?? 0), bookings: rows.slice(0, limit).map(b => {
     let f: any = {}; try { f = b.family ? JSON.parse(b.family) : {}; } catch { /* shown without the parent's details */ }
     return {...cashView(b, today, minutes), parent: f.parentName || '', phone: f.phone || '', email: b.email};
