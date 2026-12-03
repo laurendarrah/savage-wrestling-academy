@@ -563,7 +563,9 @@ await step('the owner records Friday Night Live cash at the door; Collected by O
     await at(owner, '#rows', /Sam Example[\s\S]*Friday Night Live[\s\S]*Cash[\s\S]*Owner/);
     // The Today chip sets the dates; the detailed filters sit behind "More filters" (issue #283).
     await owner.click('#today'); await owner.waitForSelector('#today[aria-pressed="true"]'); await at(owner, '#byCollector', /Owner[\s\S]*\$50\.00 cash · 2 payments/);
-    await owner.click('details.filters summary'); await owner.selectOption('#fCollector', {label: 'Owner'});
+    // The walkthrough's seeded payments carry an older owner key too, so "Owner" can be listed twice: choose this payment's.
+    const fnlKey = (await api(owner, `/api/payments?from=${today}&to=${today}`)).body.payments.find(x => /Friday Night Live/.test(x.item) && x.wrestler === 'Sam Example').collectorKey;
+    await owner.click('details.filters summary'); await owner.selectOption('#fCollector', fnlKey);
     await owner.waitForFunction(() => [...document.querySelectorAll('#rows tr')].every(tr => /Owner/.test(tr.textContent)) && document.querySelectorAll('#rows tr').length === 2);
     await at(owner, '#tOffline', /\$50\.00/);
     await at(owner, '#collectedRows', /Sam Example[\s\S]*Friday Night Live[\s\S]*Owner/);
