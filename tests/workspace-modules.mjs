@@ -156,9 +156,9 @@ assert.equal(schedule.seasonFromForm({start: '2027-03-01', end: '2027-02-01'}, f
   assert.equal(saved[0].program, 'Advanced', 'the saved list keeps its order');
   assert.deepEqual(plain(schedule.seasonGroups([], [])), []);
   const portal = readFileSync('app/portal.html', 'utf8');
-  assert.match(portal, /function seasonGroupsHtml\(groups\)\{return groups\.map\(g=>`<section class="season-block season-\$\{\(\{Winter:'winter',Spring:'spring',Summer:'summer',Fall:'fall'\}\)\[g\.name\]\|\|'other'\}"><h3 class="season-group">\$\{esc\(g\.name\)\}<\/h3><ul class="items">\$\{g\.items\.map\(\(\{season:s,index:i\}\)=>`<li>/);
+  assert.match(portal, /function seasonGroupsHtml\(groups,part\)\{return groups\.map\(g=>\{const key=part\+':'\+g\.name;return `<details class="season-block season-\$\{\(\{Winter:'winter',Spring:'spring',Summer:'summer',Fall:'fall'\}\)\[g\.name\]\|\|'other'\}"\$\{closedSeasonGroups\.has\(key\)\?'':' open'\} ontoggle="toggleSeasonGroup\('\$\{esc\(key\)\}',this\.open\)"><summary class="season-head"><h3 class="season-group">\$\{esc\(g\.name\)\} \(\$\{g\.items\.length\}\)<\/h3><\/summary><ul class="items">\$\{g\.items\.map\(\(\{season:s,index:i\}\)=>`<li>/);
   // Each semester is its own tinted panel (issue #466), one tint per season.
-  assert.match(portal, /<\/ul><\/section>`\)\.join\(''\)\}\n/);
+  assert.match(portal, /<\/ul><\/details>`\}\)\.join\(''\)\}\n/);
   for (const k of ['winter', 'spring', 'summer', 'fall']) {
     assert.ok(portal.includes(`.season-${k}{--sb-bg:var(--swa-season-${k}-bg);--sb-head:var(--swa-season-${k}-head);--sb-line:var(--swa-season-${k}-line)}`), k);
     assert.match(readFileSync('public/savage.css', 'utf8'), new RegExp(`--swa-season-${k}-bg:#[0-9A-F]{6}; --swa-season-${k}-head:#[0-9A-F]{6}; --swa-season-${k}-line:#[0-9A-F]{6};`));
@@ -182,8 +182,17 @@ assert.equal(schedule.seasonFromForm({start: '2027-03-01', end: '2027-02-01'}, f
   assert.deepEqual(plain(schedule.seasonSections([], [], '2026-12-03')), {current: [], past: [], pastCount: 0});
   const portal = readFileSync('app/portal.html', 'utf8');
   assert.match(portal, /function seasonsList\(\)\{const sec=W\.seasonSections\(data\.seasons,programs\.map\(p=>p\.id\),academyToday\(\)\);/);
-  assert.match(portal, /`<details class="past-seasons"\$\{showPastSeasons\?' open':''\} ontoggle="showPastSeasons=this\.open"><summary>Past semesters \(\$\{sec\.pastCount\}\)<\/summary>\$\{seasonGroupsHtml\(sec\.past\)\}<\/details>`/);
+  assert.match(portal, /`<details class="past-seasons"\$\{showPastSeasons\?' open':''\} ontoggle="showPastSeasons=this\.open"><summary>Past semesters \(\$\{sec\.pastCount\}\)<\/summary>\$\{seasonGroupsHtml\(sec\.past,'past'\)\}<\/details>`/);
   assert.match(portal, /'<p class="quiet-line">No current or upcoming semesters\. Plan one with the form\.<\/p>'/);
+}
+// Issue #468 (Justin: "add this drop down for each semester tab"): each semester group opens and closes like Past
+// semesters, with its count on the band. Open to start; one the owner closes stays closed across a save, apart for the
+// current list and Past semesters.
+{
+  const portal = readFileSync('app/portal.html', 'utf8');
+  assert.match(portal, /let showPastSeasons=false;const closedSeasonGroups=new Set\(\);\nfunction toggleSeasonGroup\(key,open\)\{if\(open\)closedSeasonGroups\.delete\(key\);else closedSeasonGroups\.add\(key\)\}/);
+  assert.match(portal, /sec\.current\.length\?seasonGroupsHtml\(sec\.current,'current'\):/);
+  assert.match(portal, /html body \.season-block>summary\.season-head\{[^}]*background:var\(--sb-head\)/, 'the colored band is the drop-down');
 }
 console.log('Passed: months, the semester planner and the semester form.');
 
