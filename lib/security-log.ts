@@ -63,6 +63,8 @@ const TITLES: Record<string, string> = {
   coach_records_deleted: 'Removed coaches’ records deleted after 3 years',
   waitlist_offer: 'Waitlist seat offered',
   pass_revoked: 'Entry pass replaced',
+  door_checkin_enabled: 'iPad set up for door check-in',
+  door_checkin_disabled: 'Door check-in iPad turned off',
   usaw_card_valid: 'USA Wrestling card verified',
   usaw_card_invalid: 'USA Wrestling card marked not valid',
   usaw_card_review_cleared: 'USA Wrestling card review cleared',

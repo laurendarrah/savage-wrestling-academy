@@ -45,6 +45,7 @@ To change the schema, edit `db/schema.ts`, then run `pnpm db:generate` to add a 
 | `attendance` | Check-ins, one row per wrestler per session |
 | `staff_access` | Coaches: email, name, programs, active |
 | `coach_invites` | Single-use coach invitations (only a hash of the token) |
+| `door_devices` | iPads set up for door check-in (issue #473): a name, who set it up, last use and when it was turned off; only a hash of the device token. Not backed up |
 | `coach_profiles` | Coaches' public name, bio and specialties, and their phone for the academy |
 | `coach_openings` | Lesson times coaches post, including partner and small-group lessons |
 | `coach_time_entries`, `coach_time_off` | Coach hours (clock in and out, corrections, approval) and time off |
