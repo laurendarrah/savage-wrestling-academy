@@ -9,6 +9,9 @@ import {academyMinutes} from '../../../lib/lessons';
 import {receiveCash} from '../../../lib/cash-bookings';
 import {coachCollector, ownerCollector, type Collector} from '../../../lib/collectors';
 import {voidOffline} from '../../../lib/offline-payments';
+import {staffFind, doorCashOptions, recordDoorCash} from '../../../lib/door-cash';
+import {rateLimited} from '../../../lib/rate-limit';
+import {confirmsVoid, TYPE_VOID} from '../../../lib/delete-confirm';
 import {withApi} from '../../../lib/api';
 export const dynamic = 'force-dynamic';
 
@@ -61,11 +64,29 @@ export const POST = withApi(POST_); async function POST_(request: Request) {
     if (r.status !== 200) return reply({error: r.error}, r.status);
     return reply({ok: true, orderId: r.orderId, sessions: await rosterFor(input.date, s.scope)});
   }
+  // Paid cash at the door (issue #482): find a wrestler in any family account, see today's sessions they could pay for
+  // with their price, then record the cash and check them in. Today only, for coaches and the owner alike.
+  if (input?.action === 'door-find') {
+    if (await rateLimited(request, 'door-find:' + s.actor, 120)) return reply({error: 'Slow down a little, then search again.'}, 429);
+    return reply({ok: true, ...(await staffFind(input.q))});
+  }
+  if (input?.action === 'door-options') {
+    const r: any = await doorCashOptions(input.userId, input.wrestlerId, s.scope);
+    return r.status === 200 ? reply({ok: true, options: r.options}) : reply({error: r.error}, r.status);
+  }
+  if (input?.action === 'door-cash') {
+    const r: any = await recordDoorCash({userId: input.userId, wrestlerId: input.wrestlerId, sessionKey: input.sessionKey}, await s.collector!(), s.scope, s.actor);
+    if (r.status !== 200) return reply({error: r.error}, r.status);
+    const {status, ...result} = r;
+    return reply({ok: true, doorCash: result, sessions: await rosterFor(academyToday(), s.scope)});
+  }
   // Undoing a mistaken Cash received voids that offline payment, exactly as on Payments: owner only, also for cash a coach
   // received (kept simple in issue #250; the coach asks the owner).
   if (input?.action === 'cash-undo') {
     if (s.scope.role !== 'owner') return reply({error: 'Only the owner can undo a recorded payment.'}, 403);
     if (!validDate(input.date) || typeof input.orderId !== 'string' || input.orderId.length > 100) return reply({error: 'Choose a payment.'}, 400);
+    // Undo cash voids the payment: type VOID first (issue #483).
+    if (!confirmsVoid(input.confirm)) return reply({error: TYPE_VOID}, 400);
     const r = await voidOffline(input.orderId, s.actor, typeof input.reason === 'string' ? input.reason : 'Cash received tapped by mistake');
     if (r.status !== 200) return reply({error: r.error}, r.status);
     return reply({ok: true, sessions: await rosterFor(input.date, s.scope)});

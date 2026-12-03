@@ -52,8 +52,9 @@ export async function scanCheckIn(date: string, code: unknown, scope: Scope, act
 }
 
 // Check a wrestler in at the session nearest now (or the one chosen) among that day's sessions they are on. Shared by the
-// pass scanner and door check-in (issue #473). notOnRoster tells the door screen to send them to a coach.
-export async function checkInNearest(date: string, pass: {userId: string; wrestlerId: string}, scope: Scope, actor: string, nowMinutes: number, sessionKey?: unknown) {
+// pass scanner and door check-in (issue #473). notOnRoster tells the door screen to send them to a coach. cashFirst (the
+// door, issue #481): a wrestler whose booking for that session still has cash due is not checked in until it is received.
+export async function checkInNearest(date: string, pass: {userId: string; wrestlerId: string}, scope: Scope, actor: string, nowMinutes: number, sessionKey?: unknown, opts: {cashFirst?: boolean} = {}) {
   const sessions = (await rosterFor(date, scope)).filter(s => s.entries.some(e => e.userId === pass.userId && e.wrestlerId === pass.wrestlerId));
   if (!sessions.length) return {status: 409, notOnRoster: true, error: 'This wrestler is not registered or paid for any session on your roster today.'};
   const entryIn = (s: typeof sessions[number]) => s.entries.find(e => e.userId === pass.userId && e.wrestlerId === pass.wrestlerId)!;
@@ -71,6 +72,7 @@ export async function checkInNearest(date: string, pass: {userId: string; wrestl
   }
   const entry = entryIn(session);
   if (entry.checkedInAt) return {status: 200, already: true, name: entry.name, session: session.title, start: session.start, checkedInAt: entry.checkedInAt, entry};
+  if (opts.cashFirst && entry.cash?.status === 'due') return {status: 409, cashDue: entry.cash.cents, name: entry.name, session: session.title, start: session.start, error: 'Cash is due for this session.'};
   const r = await checkIn(date, session.key, pass.userId, pass.wrestlerId, scope, actor);
   if (r.status !== 200) return r;
   return {status: 200, already: false, name: entry.name, session: session.title, start: session.start, sessionKey: session.key, entry,

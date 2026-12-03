@@ -31,6 +31,7 @@ export const POST = withApi(POST_); async function POST_(request:Request){
  const raw=await request.text();if(raw.length>2048)return reply({error:'Request too large.'},413);let input;try{input=JSON.parse(raw)}catch{return reply({error:'Invalid request.'},400)}
  const kinds=checkoutKinds(),quote=await quoteMembership(auth.user.id,input,{checkoutKinds:kinds});
  if(!quote.ok)return reply({error:quote.error,...(quote.extra??{})},quote.status);
- // A walk-in with a price can always be booked to pay cash at the academy (issue #248), even while online checkout is closed.
- return reply({review:quote.review,paymentsEnabled:!!quote.charge&&kinds.has(quote.charge.kind),cashEnabled:quote.charge?.kind==='walkin'});
+ // Walk-ins are paid online; cash is paid to a coach at the door (#482, replacing the online cash booking of #248).
+ return reply({review:quote.review,paymentsEnabled:!!quote.charge&&kinds.has(quote.charge.kind),// No cash option online (#482): a walk-in is paid online, or in cash at the door where a coach records it.
+ cashEnabled:false});
 }

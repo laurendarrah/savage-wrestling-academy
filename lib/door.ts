@@ -9,6 +9,9 @@
 // - Every check-in uses the roster's own rules (lib/roster.ts checkIn): today only, the session nearest now (as a pass
 //   scan does, lib/passes.ts checkInNearest), the USA Wrestling card and signed-forms checks (#210, #402) and the
 //   owner's exceptions. It is recorded as checked in by "door:<device id>".
+// - Cash first (issue #481, Justin's decision of Dec 3): a wrestler whose booking still has cash due (pay at the academy,
+//   not yet received) is told to see a coach and pay before checking in. Once Cash received is tapped, they can check
+//   in here. Free bookings (#476) have nothing due. The roster itself still lets staff check them in (#248).
 // - What the iPad shows is cut down to what a wrestler needs: names and grades on today's roster, then their first name,
 //   the session and, when they can't be checked in, "See a coach" with a short reason. Never a parent's details, a card
 //   number or anyone else's status.
@@ -18,6 +21,8 @@ import {checkInNearest} from './passes';
 import {academyToday} from './public-schedule';
 import {academyMinutes} from './lessons';
 import {clockTime} from './datetime';
+
+const dollars = (c: number) => '$' + (c / 100).toFixed(2);
 
 // The same random 32-byte token and SHA-256 as coach invites (lib/coach-invites.ts), kept here so the door needs no email code.
 const newToken = () => Array.from(crypto.getRandomValues(new Uint8Array(32)), b => b.toString(16).padStart(2, '0')).join('');
@@ -112,7 +117,7 @@ export async function doorSearch(query: unknown) {
   return {matches: all.slice(0, SEARCH_MAX).map(({name, ...m}) => m), more: all.length > SEARCH_MAX};
 }
 
-export type DoorResult = {result: 'in' | 'already' | 'blocked' | 'not-today'; name?: string; session?: string; at?: string | null; message: string};
+export type DoorResult = {result: 'in' | 'already' | 'blocked' | 'pay-first' | 'not-today'; name?: string; session?: string; at?: string | null; message: string};
 
 // The door's own words for why a wrestler can't go in: short, about them, and always "see a coach".
 function blockedMessage(r: {cardBlocked?: boolean; documentsMissing?: string[]}) {
@@ -123,11 +128,13 @@ function blockedMessage(r: {cardBlocked?: boolean; documentsMissing?: string[]})
 export async function doorCheckIn(who: {userId: unknown; wrestlerId: unknown}, device: DoorDevice): Promise<DoorResult> {
   const ok = (v: unknown): v is string => typeof v === 'string' && v.length > 0 && v.length <= 200;
   if (!ok(who.userId) || !ok(who.wrestlerId)) return {result: 'not-today', message: 'Choose your name from the list.'};
-  const r: any = await checkInNearest(academyToday(), {userId: who.userId, wrestlerId: who.wrestlerId}, DOOR_SCOPE, 'door:' + device.id, academyMinutes());
+  const r: any = await checkInNearest(academyToday(), {userId: who.userId, wrestlerId: who.wrestlerId}, DOOR_SCOPE, 'door:' + device.id, academyMinutes(), undefined, {cashFirst: true});
   await touch(device.id);
   if (r.status === 200) return r.already
     ? {result: 'already', name: firstName(r.name), session: sessionLine({title: r.session, start: r.start}), at: r.checkedInAt, message: 'You’re already checked in.'}
     : {result: 'in', name: firstName(r.name), session: sessionLine({title: r.session, start: r.start}), message: 'Have a great practice!'};
+  if (r.cashDue) return {result: 'pay-first', name: firstName(r.name), session: sessionLine({title: r.session, start: r.start}),
+    message: 'Please see a coach and pay ' + dollars(r.cashDue) + ' cash, then check in.'};
   if (r.notOnRoster) return {result: 'not-today', message: 'You’re not on today’s list. Please see a coach.'};
   if (r.cardBlocked || r.documentsMissing) {
     const name = (await doorName(who.userId, who.wrestlerId)) ?? undefined;

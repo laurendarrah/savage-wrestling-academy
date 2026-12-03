@@ -30,7 +30,8 @@ export const POST = withApi(POST_); async function POST_(request: Request) {
   try { input = JSON.parse(raw); } catch { return reply({error: 'Invalid request.'}, 400); }
   if (await rateLimited(request, 'cash-booking:' + auth.user!.id, 20)) return reply({error: 'Too many attempts. Please wait a minute.'}, 429);
   if (input?.action === 'book') {
-    const r = await bookCash({id: auth.user!.id, email: auth.user!.email!}, input);
+    // Families book only what's free here (#476); anything with a price is paid online, or in cash at the door (#482).
+    const r = await bookCash({id: auth.user!.id, email: auth.user!.email!}, input, {freeOnly: true});
     return r.status === 200 ? reply({ok: true, booking: r.booking}) : reply({error: r.error, ...(r.extra ?? {})}, r.status);
   }
   if (input?.action === 'cancel') {

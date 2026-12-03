@@ -62,7 +62,14 @@ sqlite.prepare(`INSERT INTO orders(id,user_id,email,wrestler_id,wrestler_name,ki
 const cashApi = load('app/api/cash-bookings/route.ts'), payApi = load('app/api/payments/route.ts'), reviewApi = load('app/api/booking-review/route.ts'), checkoutApi = load('app/api/checkout/route.ts');
 const cash = load('lib/cash-bookings.ts'), roster = load('lib/roster.ts'), messages = load('lib/messages.ts'), view = load('lib/wrestler-view.ts'), capacity = load('lib/capacity.ts');
 const O = 'https://swa.test';
-const send = async (route, url, body) => { const r = await route.POST(new Request(O + url, {method: 'POST', headers: {'content-type': 'application/json', origin: O}, body: JSON.stringify(body)})); return {status: r.status, body: await r.json()}; };
+const sendRaw = async (route, url, body) => { const r = await route.POST(new Request(O + url, {method: 'POST', headers: {'content-type': 'application/json', origin: O}, body: JSON.stringify(body)})); return {status: r.status, body: await r.json()}; };
+const send = async (route, url, body) => route === cashApi && body?.action === 'book' ? bookDirect(body) : sendRaw(route, url, body);
+// Families can't book cash on the site any more (issue #482): their bookings are refused unless free. Cash bookings made
+// before that still exist and still follow every rule here, so this test makes them through lib/cash-bookings.ts
+// bookCash, the same server code the site used, and checks the site's refusal once below.
+const viaSite = sendRaw;
+const bookDirect = async body => { const r = await cash.bookCash({id: actor.id, email: actor.id + '@example.test'}, body); return {status: r.status, body: r.status === 200 ? {ok: true, booking: r.booking} : {error: r.error, ...(r.extra ?? {})}}; };
+
 const as = a => { actor = a; };
 const fam = id => as({kind: 'family', id});
 const book = (wrestlerId, id, option, extra = {}) => ({action: 'book', source: 'booking', type: 'event', id, wrestlerId, ...(option ? {option} : {}), ...extra});
@@ -76,9 +83,10 @@ assert.ok(cash.CASH_KINDS.includes('event'), 'events are a cash kind');
 
 // ---------- The full camp: every day, the first day's time, the full price for a non-member ----------
 fam('p1');
+assert.equal((await viaSite(cashApi, '/api/cash-bookings', book('w1', 'camp'))).status, 409, 'the site offers no cash booking for a camp (issue #482)');
 let r = await send(reviewApi, '/api/booking-review', {type: 'event', id: 'camp', wrestlerId: 'w1'});
-assert.equal(r.status, 200); assert.equal(r.body.cashEnabled, true, 'the review offers cash for an event'); assert.equal(r.body.paymentsEnabled, false);
-assert.match(r.body.review.message, /You can book now and pay cash at the academy/); assert.doesNotMatch(r.body.review.message, /pay the academy; your spot is confirmed once/);
+assert.equal(r.status, 200); assert.equal(r.body.cashEnabled, false, 'no cash option online (issue #482): an event is paid online, or in cash at the academy'); assert.equal(r.body.paymentsEnabled, false);
+assert.match(r.body.review.message, /Online payment isn’t open yet. Come to the academy and pay a coach in cash./); assert.doesNotMatch(r.body.review.message, /pay the academy; your spot is confirmed once/);
 assert.equal(r.body.review.seatsLeft, 2);
 r = await send(cashApi, '/api/cash-bookings', book('w1', 'camp', undefined, {amountCents: 1}));
 assert.equal(r.status, 200, JSON.stringify(r.body));

@@ -71,7 +71,9 @@ const getJson = async (route, url) => { const r = await route.GET(new Request(O 
 const as = a => { actor = a; };
 const same = (a, b, m) => assert.equal(JSON.stringify(a), JSON.stringify(b), m);
 const pricing = orderId => JSON.parse(sqlite.prepare('SELECT pricing FROM orders WHERE id=?').get(orderId).pricing);
-const book = async (user, body) => { as({kind: 'user', id: user, email: user + '@example.test'}); const r = await send(cashApi, '/api/cash-bookings', {action: 'book', ...body}); assert.equal(r.status, 200, JSON.stringify(r.body)); return r.body.booking.id; };
+// Cash bookings made before families lost the cash option online (issue #482) still exist; they are made here through the
+// same server code the site used (lib/cash-bookings.ts bookCash).
+const book = async (user, body) => { as({kind: 'user', id: user, email: user + '@example.test'}); const r = await load('lib/cash-bookings.ts').bookCash({id: user, email: user + '@example.test'}, {action: 'book', ...body}); assert.equal(r.status, 200, JSON.stringify(r)); return r.booking.id; };
 const fnl = (w, date = today) => ({source: 'booking', type: 'live', id: 'fnl', date, wrestlerId: w});
 const walk = (w, program, date = today) => ({source: 'membership', plan: 'walkin', wrestlerId: w, program, date, practiceId: `${program}:${date}:18:00`});
 

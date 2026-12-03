@@ -119,18 +119,23 @@ assert.match(csv.text, /"'=HYPERLINK\(""x""\)"/, 'spreadsheet formulas in notes 
 
 // --- Voiding ---
 const membershipId = order.id;
-assert.equal((await post({action: 'void', orderId: membershipId, reason: 'Check bounced'})).status, 200);
+// Issue #483: type VOID first; the server refuses without it, in any capitals with it.
+for (const confirm of [undefined, '', 'yes', 'VOIDED']) { const r = await post({action: 'void', orderId: membershipId, reason: 'Check bounced', confirm}); assert.equal(r.status, 400); assert.equal(r.body.error, 'Type VOID to confirm, then try again.'); }
+assert.equal((await post({action: 'void', orderId: membershipId, reason: 'Check bounced', confirm: ' void '})).status, 200);
 assert.equal(sqlite.prepare('SELECT status FROM orders WHERE id=?').get(membershipId).status, 'canceled');
 assert.equal(await onRoster('practice:Intermediate:', 'Wrestler p1'), false, 'voided payment no longer counts');
 assert.equal(await quotes.isMember('p1', 'w-p1', today), false);
-assert.equal((await post({action: 'void', orderId: membershipId, reason: 'again'})).status, 409);
+assert.equal((await post({action: 'void', orderId: membershipId, reason: 'again', confirm: 'VOID'})).status, 409);
 list = JSON.parse((await get('?status=canceled')).text);
 assert.equal(list.payments[0].status, 'voided'); assert.equal(list.payments[0].voidReason, 'Check bounced');
 assert.equal((await rec({kind: 'annual', program: 'Intermediate', method: 'cash'})).status, 400, 'a voided upfront year is not sold again');
-assert.equal((await post({action: 'void', orderId: walkinId, reason: 'Wrong day'})).status, 200);
+assert.equal((await post({action: 'void', orderId: walkinId, reason: 'Wrong day', confirm: 'VOID'})).status, 200);
 assert.equal((await post({action: 'record', userId: 'p2', wrestlerId: 'w-p2', kind: 'walkin', program: 'Intermediate', date: today, practiceId: `Intermediate:${today}:18:00`, method: 'cash'})).status, 200, 'can be re-recorded after a void');
 sqlite.prepare(`INSERT INTO orders(id,user_id,email,wrestler_id,wrestler_name,kind,program,item_id,item_label,dates,base_cents,discount_cents,amount_cents,currency,pricing,terms_accepted,status,dedupe_key,livemode,created_at,updated_at,paid_at,source)
   VALUES ('online1','p2','x','w-p2','W','event',NULL,'camp','Camp','[]',100,0,100,'usd','{}','{}','paid','k-online',0,'x','x',?,'stripe')`).run(today + 'T12:00:00Z');
-assert.match((await post({action: 'void', orderId: 'online1', reason: 'x'})).body.error, /refunded in Stripe/, 'online payments are refunded in Stripe');
+assert.match((await post({action: 'void', orderId: 'online1', reason: 'x', confirm: 'VOID'})).body.error, /refunded in Stripe/, 'online payments are refunded in Stripe');
 
+// Issue #483: both pages ask for VOID after the reason, and send it for the server to check.
+assert.match(readFileSync('app/payments/screen.html', 'utf8'), /const confirm=prompt\('Type VOID to void this payment\.',''\);if\(confirm===null\)return;if\(confirm\.trim\(\)\.toLowerCase\(\)!=='void'\)\{say\('Type VOID to confirm, then try again\.','bad'\);return\}[\s\S]{0,20}try\{await call\('\/api\/payments',\{action:'void',orderId:b\.dataset\.void,reason,confirm\}\)/);
+assert.match(readFileSync('app/roster/screen.html', 'utf8'), /const confirm=prompt\('Type VOID to void this cash payment\.',''\);[\s\S]{0,200}\{action:'cash-undo',date:data\.date,orderId:e\.cash\.orderId,reason,confirm\}/);
 console.log('Passed: owner-only; preview uses checkout pricing and eligibility; validation; offline memberships, walk-ins, Friday Night Live and camps reach the roster, member pricing and duplicate checks; seat limits; comped spots; totals, filters and safe CSV; voiding removes access and allows re-recording; online payments are not voidable here.');

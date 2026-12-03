@@ -105,7 +105,9 @@ assert.equal(r.status, 200, JSON.stringify(r.body));
 
 // ---------- Payments → Cash due leaves free bookings out ----------
 fam('p2');
-assert.equal((await send(cashApi, '/api/cash-bookings', {action: 'book', source: 'booking', ...fnl('w2')})).body.booking.amountCents, 1500, 'a non-member booking to pay cash is unchanged');
+// A non-member can't book it to pay cash on the site (issue #482); one made before that is still on Cash due.
+assert.equal((await send(cashApi, '/api/cash-bookings', {action: 'book', source: 'booking', ...fnl('w2')})).status, 409, 'no cash option online');
+assert.equal((await cash.bookCash({id: 'p2', email: 'p2@example.test'}, {action: 'book', source: 'booking', ...fnl('w2')})).booking.amountCents, 1500);
 const due = await cash.unpaidCashBookings();
 assert.equal(due.count, 1); assert.equal(due.dueCents, 1500);
 assert.deepEqual(due.bookings.map(b => b.wrestler), ['Kim Example']);

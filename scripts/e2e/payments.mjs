@@ -348,24 +348,26 @@ await step('a member reviewing a walk-in their membership covers is told there i
   // The rest of the rehearsal buys walk-ins, so the membership is ended here.
   sql(`UPDATE orders SET term_end='${ny(-1)}' WHERE kind='monthly'`);
 });
-// Pay cash at the academy (issue #248): offered beside online payment, and the two never overlap.
-await step('with online payment open, a family can still book a walk-in to pay cash; checkout then refuses it; the owner records the cash', async () => {
+// No cash option online (issue #482, replacing #248's online cash booking): with online payment open, a walk-in offers
+// Pay online only; cash is paid at the academy, where it is recorded, and checkout then won't charge for it again.
+await step('with online payment open, a walk-in offers Pay online only; the academy records the cash; checkout then refuses it', async () => {
   await family.goto(BASE + `/register?plan=walkin&program=Intermediate&date=${ny(3)}`);
   await family.waitForFunction(() => document.querySelector('#wrestlerChips [data-wrestler]') && !document.querySelector('#reviewButton')?.disabled);
-  await family.click('#reviewButton'); await family.waitForSelector('#payChoice:not([hidden])');
-  expect(await family.isVisible('#payOnlineOption') && await family.isChecked('#payWayOnline') && await family.isVisible('#acceptTerms'), 'Pay online is offered and chosen first');
-  await family.check('#payWayCash'); await family.waitForSelector('#cashBox:not([hidden])');
-  expect(!(await family.isVisible('#payButton')), 'the checkout button is hidden while cash is chosen');
-  await family.click('#cashButton'); await waitText(family, '#cashDone', /Pay at the academy: \$40\.00 due/);
-  const practiceId = sql(`SELECT item_id FROM cash_bookings WHERE session_date='${ny(3)}'`)[0].item_id;
-  const r = await api(family, '/api/checkout', {source: 'membership', wrestlerId: 'w-sam', program: 'Intermediate', plan: 'walkin', date: ny(3), practiceId, acceptTerms: true});
-  expect(r.status === 409 && /already booked to pay cash/.test(r.body.error), 'checkout refused for a cash booking: ' + JSON.stringify(r.body));
-  expect(!sql(`SELECT id FROM orders WHERE kind='walkin' AND dates LIKE '%${ny(3)}%'`).length, 'no order was created');
-  await owner.goto(BASE + '/payments'); await waitText(owner, '#cashRows', /Sam Example[\s\S]*\$40\.00 due/);
-  await owner.locator('[data-cash-paid]').first().click(); await waitText(owner, '#status', /Cash received for Sam Example/);
-  await waitText(owner, '#cashSummary', /Nothing is waiting to be paid at the academy/);
+  await family.click('#reviewButton'); await family.waitForSelector('#payBox:not([hidden])');
+  expect(await family.isVisible('#acceptTerms') && await family.isVisible('#payButton'), 'Pay online is offered');
+  expect(await family.isHidden('#payChoice') && await family.isHidden('#cashBox'), 'no cash option online');
+  const month = ny(3).slice(0, 7), cat = await api(family, `/api/registration?month=${month}`);
+  const practiceId = cat.body.practices.find(p => p.date === ny(3) && p.program === 'Intermediate').id;
+  const refused = await api(family, '/api/cash-bookings', {action: 'book', source: 'membership', plan: 'walkin', wrestlerId: 'w-sam', program: 'Intermediate', date: ny(3), practiceId});
+  expect(refused.status === 409, 'the site refuses a cash booking: ' + JSON.stringify(refused.body));
+  // At the academy, the owner records the cash (Payments → Record a payment).
+  const rec = await api(owner, '/api/payments', {action: 'record', userId: 'e2e-family-a', wrestlerId: 'w-sam', kind: 'walkin', program: 'Intermediate', date: ny(3), practiceId, method: 'cash'});
+  expect(rec.status === 200, 'the owner records the cash: ' + JSON.stringify(rec.body));
   const o = sql(`SELECT status,source,amount_cents,pricing FROM orders WHERE kind='walkin' AND dates LIKE '%${ny(3)}%'`)[0];
   expect(o && o.status === 'paid' && o.source === 'offline' && o.amount_cents === 4000 && JSON.parse(o.pricing).method === 'cash', 'cash recorded as an offline payment ' + JSON.stringify(o));
+  const r = await api(family, '/api/checkout', {source: 'membership', wrestlerId: 'w-sam', program: 'Intermediate', plan: 'walkin', date: ny(3), practiceId, acceptTerms: true});
+  expect(r.status === 409, 'checkout won’t charge for a practice already paid: ' + JSON.stringify(r.body));
+  expect(!sql(`SELECT id FROM orders WHERE kind='walkin' AND status='pending' AND dates LIKE '%${ny(3)}%'`).length, 'no checkout was started');
 });
 
 // Last, because it disconnects Stripe (issue #255).
