@@ -17,6 +17,7 @@ import {rosterFor, type Scope} from './roster';
 import {checkInNearest} from './passes';
 import {academyToday} from './public-schedule';
 import {academyMinutes} from './lessons';
+import {clockTime} from './datetime';
 
 // The same random 32-byte token and SHA-256 as coach invites (lib/coach-invites.ts), kept here so the door needs no email code.
 const newToken = () => Array.from(crypto.getRandomValues(new Uint8Array(32)), b => b.toString(16).padStart(2, '0')).join('');
@@ -93,16 +94,19 @@ export function nameMatches(name: string, query: string) {
 }
 const gradeLabel = (g: string | null) => g === null || g === '' ? '' : g === 'K' ? 'Kindergarten' : g === 'Adult' ? 'Adult' : 'Grade ' + g;
 
-// Wrestlers on today's roster whose name matches, at most SEARCH_MAX, each once however many sessions they have today.
+// Wrestlers on today's roster whose name matches, at most SEARCH_MAX, each once however many sessions they have today,
+// with those sessions ("SWA Intermediate 6:00 PM", issue #479: Justin asked that it say the program) so a wrestler can
+// tell it's them and where they're going before tapping.
+const sessionLine = (s: {title: string; start: string | null}) => s.title + (s.start ? ' ' + clockTime(s.start) : '');
 export async function doorSearch(query: unknown) {
   const q = typeof query === 'string' ? query.replace(/\s+/g, ' ').trim().slice(0, 60) : '';
   if (q.length < SEARCH_MIN) return {matches: [], more: false};
-  const seen = new Map<string, {userId: string; wrestlerId: string; label: string; grade: string; checkedIn: boolean; name: string}>();
+  const seen = new Map<string, {userId: string; wrestlerId: string; label: string; grade: string; sessions: string[]; checkedIn: boolean; name: string}>();
   for (const s of await rosterFor(academyToday(), DOOR_SCOPE)) for (const e of s.entries) {
     if (!nameMatches(e.name, q)) continue;
     const k = `${e.userId}|${e.wrestlerId}`, was = seen.get(k);
-    if (was) { was.checkedIn = was.checkedIn || !!e.checkedInAt; continue; }
-    seen.set(k, {userId: e.userId, wrestlerId: e.wrestlerId, label: e.name.replace(/\s+/g, ' ').trim(), grade: gradeLabel(e.grade), checkedIn: !!e.checkedInAt, name: e.name});
+    if (was) { was.checkedIn = was.checkedIn || !!e.checkedInAt; was.sessions.push(sessionLine(s)); continue; }
+    seen.set(k, {userId: e.userId, wrestlerId: e.wrestlerId, label: e.name.replace(/\s+/g, ' ').trim(), grade: gradeLabel(e.grade), sessions: [sessionLine(s)], checkedIn: !!e.checkedInAt, name: e.name});
   }
   const all = [...seen.values()].sort((a, b) => a.name.localeCompare(b.name));
   return {matches: all.slice(0, SEARCH_MAX).map(({name, ...m}) => m), more: all.length > SEARCH_MAX};
@@ -122,8 +126,8 @@ export async function doorCheckIn(who: {userId: unknown; wrestlerId: unknown}, d
   const r: any = await checkInNearest(academyToday(), {userId: who.userId, wrestlerId: who.wrestlerId}, DOOR_SCOPE, 'door:' + device.id, academyMinutes());
   await touch(device.id);
   if (r.status === 200) return r.already
-    ? {result: 'already', name: firstName(r.name), session: r.session, at: r.checkedInAt, message: 'You’re already checked in.'}
-    : {result: 'in', name: firstName(r.name), session: r.session, message: 'Have a great practice!'};
+    ? {result: 'already', name: firstName(r.name), session: sessionLine({title: r.session, start: r.start}), at: r.checkedInAt, message: 'You’re already checked in.'}
+    : {result: 'in', name: firstName(r.name), session: sessionLine({title: r.session, start: r.start}), message: 'Have a great practice!'};
   if (r.notOnRoster) return {result: 'not-today', message: 'You’re not on today’s list. Please see a coach.'};
   if (r.cardBlocked || r.documentsMissing) {
     const name = (await doorName(who.userId, who.wrestlerId)) ?? undefined;

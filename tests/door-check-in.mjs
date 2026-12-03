@@ -105,7 +105,8 @@ assert.equal((await call('GET', null, {jar: '__Host-swa-door=' + 'f'.repeat(64)}
 assert.deepEqual((await call('POST', {action: 'search', q: 's'})).body.matches, []);
 r = await call('POST', {action: 'search', q: 'sa'});
 assert.deepEqual(r.body.matches.map(x => x.label), ['Sam Rivera', 'Samira Óneal'], 'full names (#479); Riley is not on today’s roster');
-assert.deepEqual(Object.keys(r.body.matches[0]).sort(), ['checkedIn', 'grade', 'label', 'userId', 'wrestlerId']);
+assert.deepEqual(Object.keys(r.body.matches[0]).sort(), ['checkedIn', 'grade', 'label', 'sessions', 'userId', 'wrestlerId']);
+assert.deepEqual(r.body.matches[0].sessions, ['SWA Intermediate 6:00 PM'], 'the program and time they are checking in to (#479)');
 assert.equal(r.body.matches[0].grade, 'Grade 8');
 const text = JSON.stringify(r.body);
 for (const secret of ['@', '555', 'Parent', 'AB1234', 'Riley']) assert.ok(!text.includes(secret), 'the iPad never sees ' + secret);
@@ -117,7 +118,7 @@ assert.deepEqual((await call('POST', {action: 'search', q: 'zz'})).body.matches,
 // Check in by name.
 const sam = {userId: 'p1', wrestlerId: 'w1'};
 r = await call('POST', {action: 'checkin', ...sam});
-assert.deepEqual([r.body.result, r.body.name, r.body.session], ['in', 'Sam', 'SWA Intermediate']);
+assert.deepEqual([r.body.result, r.body.name, r.body.session], ['in', 'Sam', 'SWA Intermediate 6:00 PM']);
 const row = sqlite.prepare('SELECT * FROM attendance WHERE user_id=? AND wrestler_id=?').get('p1', 'w1');
 assert.equal(row.checked_in_by, 'door:' + deviceId, 'recorded as checked in by this iPad'); assert.equal(row.session_date, today);
 r = await call('POST', {action: 'checkin', ...sam});
@@ -172,6 +173,7 @@ assert.equal(lib.cleanDeviceName('x'.repeat(80)).length, 60);
 // ---------- The pages ----------
 const page = readFileSync('app/door/screen.html', 'utf8');
 assert.doesNotMatch(page, /getUserMedia|jsqr|<video/i, 'no camera on the check-in screen (#479)');
+assert.match(page, /esc\(\[m\.grade,\.\.\.\(m\.sessions\|\|\[\]\),m\.checkedIn\?'Checked in ✓':''\]\.filter\(Boolean\)\.join\(' · '\)\)/, 'each name shows its program and time');
 assert.match(page, /<h2>Type your name<\/h2><p class="sub">Then tap your name in the list\.<\/p>/);
 assert.match(page, /<input id="name" type="text" inputmode="text" autocomplete="off" autocorrect="off" autocapitalize="words" spellcheck="false"/);
 assert.doesNotMatch(page, /parentName|phone|email|allergies/i, 'the check-in screen never draws family details');

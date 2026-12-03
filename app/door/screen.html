@@ -125,7 +125,7 @@ async function checkIn(body){if(busy)return;busy=true;try{showResult(await call(
 // Name search: after 2 letters, a short pause, the newest answer only.
 function clearSearch(){$('name').value='';$('matches').innerHTML='';$('hint').hidden=false;$('hint').textContent='Type at least 2 letters of your first or last name.'}
 function renderMatches(d,q){
- $('matches').innerHTML=d.matches.map(m=>'<li><button type="button" data-user="'+esc(m.userId)+'" data-wrestler="'+esc(m.wrestlerId)+'"><span>'+esc(m.label)+'</span><small>'+esc([m.grade,m.checkedIn?'Checked in ✓':''].filter(Boolean).join(' · '))+'</small></button></li>').join('');
+ $('matches').innerHTML=d.matches.map(m=>'<li><button type="button" data-user="'+esc(m.userId)+'" data-wrestler="'+esc(m.wrestlerId)+'"><span>'+esc(m.label)+'</span><small>'+esc([m.grade,...(m.sessions||[]),m.checkedIn?'Checked in ✓':''].filter(Boolean).join(' · '))+'</small></button></li>').join('');
  $('hint').hidden=d.matches.length>0&&!d.more;$('hint').textContent=d.matches.length?'Keep typing to narrow the list.':'No one on today’s list matches “'+q+'”. Check the spelling, or see a coach.'}
 $('name').oninput=()=>{clearTimeout(searchTimer);clearTimeout(idleTimer);idleTimer=setTimeout(clearSearch,45000);const q=$('name').value.trim();
  if(q.length<2){$('matches').innerHTML='';$('hint').hidden=false;$('hint').textContent='Type at least 2 letters of your first or last name.';return}

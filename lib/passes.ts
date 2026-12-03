@@ -60,7 +60,7 @@ export async function checkInNearest(date: string, pass: {userId: string; wrestl
   let session = typeof sessionKey === 'string' ? sessions.find(s => s.key === sessionKey) : undefined;
   if (!session) {
     const open = sessions.filter(s => !entryIn(s).checkedInAt);
-    if (!open.length) { const e = entryIn(sessions[0]); return {status: 200, already: true, name: e.name, session: sessions[0].title, checkedInAt: e.checkedInAt, entry: e}; }
+    if (!open.length) { const e = entryIn(sessions[0]); return {status: 200, already: true, name: e.name, session: sessions[0].title, start: sessions[0].start, checkedInAt: e.checkedInAt, entry: e}; }
     // Minutes from now to the session: 0 while it is running; all-day events rank after timed sessions.
     const distance = (s: typeof sessions[number]) => {
       if (!s.start) return 720;
@@ -70,9 +70,9 @@ export async function checkInNearest(date: string, pass: {userId: string; wrestl
     session = open.sort((a, b) => distance(a) - distance(b))[0];
   }
   const entry = entryIn(session);
-  if (entry.checkedInAt) return {status: 200, already: true, name: entry.name, session: session.title, checkedInAt: entry.checkedInAt, entry};
+  if (entry.checkedInAt) return {status: 200, already: true, name: entry.name, session: session.title, start: session.start, checkedInAt: entry.checkedInAt, entry};
   const r = await checkIn(date, session.key, pass.userId, pass.wrestlerId, scope, actor);
   if (r.status !== 200) return r;
-  return {status: 200, already: false, name: entry.name, session: session.title, sessionKey: session.key, entry,
+  return {status: 200, already: false, name: entry.name, session: session.title, start: session.start, sessionKey: session.key, entry,
     others: sessions.filter(s => s.key !== session!.key).map(s => ({key: s.key, title: s.title, start: s.start}))};
 }
