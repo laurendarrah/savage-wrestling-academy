@@ -569,7 +569,7 @@ await step('the owner records Friday Night Live cash at the door; Collected by O
     await at(owner, '#collectedRows', /Sam Example[\s\S]*Friday Night Live[\s\S]*Owner/);
     await shot(owner, 'payments-collected-by');
     const csv = await owner.evaluate(async () => (await fetch(document.querySelector('#csv').href)).text());
-    expect(/^Paid on,Status,Paid via,Method,Collected by,/.test(csv) && /,cash,Owner,live,/.test(csv), 'the spreadsheet has Collected by: ' + csv.slice(0, 200));
+    expect(/^Paid on,Status,Paid via,Method,Collected by,/.test(csv) && /,cash,Owner,live,/.test(csv), 'the spreadsheet has Collected by: ' + csv.slice(0, 1500) + ' (link: ' + await owner.evaluate(() => document.querySelector('#csv').href) + ')');
     const books = await api(owner, '/api/financials');
     expect(books.body.lines.some(l => /Friday Night Live/.test(l.description) && l.collectedBy === 'Owner'), 'Income and expenses shows who collected it');
     // The family sees it was paid in cash at the academy, not who took it.
