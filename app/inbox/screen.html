@@ -7,9 +7,14 @@ main{max-width:var(--swa-width-narrow);margin:auto;padding:var(--swa-s-16) 16px 
 h1{margin:8px 0 4px}h2{margin:0 0 8px}
 .top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 html body .swa-title__actions button.quiet{justify-content:flex-start;padding:0;text-align:left}
-html body main>.card{margin:var(--swa-s-16) 0}
+html body main>.card,html body .inbox-cols>.card{margin:var(--swa-s-16) 0}
+/* Notices and the conversation side by side on a wide screen (issue #478; Justin: "put Notices and Your conversation
+   with the academy side by side"), each scrolling on its own page length; a phone keeps them stacked. */
+@media (min-width:900px){html body main{max-width:var(--swa-width-wide)}.inbox-cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--swa-s-16);align-items:start}html body .inbox-cols>.card{margin:var(--swa-s-16) 0 0}}
 /* Announcements and notices read as one list: the same line between every two items */
 .inbox section+section{border-top:1px solid var(--swa-line)}
+/* The lists sit flush under the card's Notices title (issue #478), not with a phone's padding for a section. */
+html body .card.inbox>section{padding:0}
 html body .inbox .empty{padding:var(--swa-s-8) 0}
 html body #thread>.empty{padding:0 0 var(--swa-s-8)}
 details{border-top:1px solid var(--swa-line)}
@@ -34,8 +39,8 @@ summary.unread .subj{font-weight:700}
 #reply button{margin-top:10px;padding:0 20px}
 #status{font-weight:600;min-height:1.5em}
 [hidden]{display:none!important}</style></head><body><main><div class="top"><h1>Messages</h1><button type="button" class="quiet" id="markAll" hidden>Mark all as read</button></div><p id="status" role="status" aria-live="polite">Loading…</p>
-<div class="card inbox"><section id="announcementsBox" aria-labelledby="announcementsHeading"><h2 id="announcementsHeading" class="swa-sr">Announcements</h2><div id="announcements"></div><div class="pager" id="announcementsMore" hidden><button type="button" data-more="announcements">Show older announcements</button></div></section><section id="noticesBox" hidden aria-labelledby="noticesHeading"><h2 id="noticesHeading" class="swa-sr">Notices</h2><div id="notices"></div><div class="pager" id="noticesMore" hidden><button type="button" data-more="notices">Show older notices</button></div></section></div>
-<section class="card" aria-labelledby="threadHeading"><h2 id="threadHeading" class="swa-label">Your conversation with the academy</h2><p id="threadMore" hidden><button type="button" class="link" data-more="thread">Show earlier messages</button></p><div id="thread"></div><form id="reply"><label>Message the academy<textarea id="body" maxlength="5000" required></textarea></label><button class="primary">Send</button></form></section></main><script>
+<div class="inbox-cols"><div class="card inbox"><h2 id="inboxHeading" class="swa-label">Notices</h2><section id="announcementsBox" aria-labelledby="announcementsHeading"><h3 id="announcementsHeading" class="swa-sr">Announcements</h3><div id="announcements"></div><div class="pager" id="announcementsMore" hidden><button type="button" data-more="announcements">Show older announcements</button></div></section><section id="noticesBox" hidden aria-labelledby="noticesHeading"><h3 id="noticesHeading" class="swa-sr">Notices</h3><div id="notices"></div><div class="pager" id="noticesMore" hidden><button type="button" data-more="notices">Show older notices</button></div></section></div>
+<section class="card" aria-labelledby="threadHeading"><h2 id="threadHeading" class="swa-label">Your conversation with the academy</h2><p id="threadMore" hidden><button type="button" class="link" data-more="thread">Show earlier messages</button></p><div id="thread"></div><form id="reply"><label>Message the academy<textarea id="body" maxlength="5000" required></textarea></label><button class="primary">Send</button></form></section></div></main><script>
 const $=id=>document.getElementById(id),esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 // Short messages go to the shared toast (public/toast.js); without it (the tests' fake pages) they stay in #status.
 const toast=(text,kind)=>{if(typeof swaToast==='function'){swaToast(text,kind?{kind}:undefined);$('status').textContent=''}else $('status').textContent=text};
