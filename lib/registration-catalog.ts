@@ -24,5 +24,8 @@ export function registrationCatalog(state:any,month:string,today:string){
  practices.push({id:p.id+':'+date+':'+slot.start,program:p.id,date,start:slot.start,end:slot.end});
  }
  }
+ // Each day's earliest practice first (issue #463; Justin: "always show the earlier practice first"); programs at the
+ // same time keep their usual order (the sort is stable).
+ practices.sort((a,b)=>a.date.localeCompare(b.date)||a.start.localeCompare(b.start));
  return {programs,practices,month,today,renewal:'monthly',termsStatus:'final',termsUrl:'/membership-terms',paymentsEnabled:false};
 }

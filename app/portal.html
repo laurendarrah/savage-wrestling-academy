@@ -368,7 +368,8 @@ function currentWeekStart(){const key=calendarMonthKey();if(weekStart&&addDays(w
 function moveWeek(n){weekStart=addDays(currentWeekStart(),7*n);const mid=addDays(weekStart,3);year=Number(mid.slice(0,4));month=Number(mid.slice(5,7))-1;location.hash='#practice-calendar?month='+calendarMonthKey();render()}
 function setCalView(v){calView=v;openDay=null;render()}
 // What a day holds: each shown program's practice with its plan state, then extra practices and events.
-function dayPractices(date){return programs.filter(p=>calShown(p.id)&&practiceSlot(p,date)).map(p=>({program:p.id,name:p.name,color:calendarProgramColor(p.id),slot:practiceSlot(p,date),plan:calendarPlan(p.id,date)}))}
+// Earliest practice first (issue #463), programs at the same time in their usual order.
+function dayPractices(date){return programs.filter(p=>calShown(p.id)&&practiceSlot(p,date)).map(p=>({program:p.id,name:p.name,color:calendarProgramColor(p.id),slot:practiceSlot(p,date),plan:calendarPlan(p.id,date)})).sort((a,b)=>a.slot.start.localeCompare(b.slot.start))}
 function dayEvents(date){if(!calShown('events'))return [];const extra=(data.extraPractices||[]).filter(p=>p.enabled&&p.dates.includes(date)).map(p=>({kind:'live',id:p.id,name:p.name,time:clockTime(p.start)+'–'+clockTime(p.end),sub:formatPrice(p.memberCents)+' members / '+formatPrice(p.nonMemberCents)+' non-members'}));return extra.concat(savedEvents().map((e,index)=>({e,index})).filter(({e})=>!isEventArchived(e)&&eventDates(e).includes(date)).map(({e,index})=>({kind:'event',index,name:e.name,time:eventTimeLabel(e,date),sub:e.type==='Event'?'Event / fundraiser':e.type})))}
 // Focus moves to the panel's heading as it is drawn, not in a timer: whoever reads document.activeElement once the panel
 // is in the page (a screen reader, the walkthrough) must find it there already (issue #292).
