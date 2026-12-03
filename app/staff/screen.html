@@ -26,7 +26,7 @@ details.change{margin-top:12px}details.change summary{cursor:pointer;min-height:
 <p>Invite coaches, choose their programs, manage their lesson openings and keep their profiles up to date. Each coach signs in with their own email and password. Coaches see only their own lessons, today’s roster for their programs and the practice plans you share. Add yourself as a coach to post lesson openings and take on programs from Coach view; you keep your owner account.</p>
 <section aria-labelledby="staffTitle"><h2 id="staffTitle">Your coaches</h2><p id="w9Note" class="warn" hidden></p><div id="staff" class="list"><article id="self" class="you" aria-labelledby="selfTitle"><h3 id="selfTitle" class="swa-label">You as a coach</h3><div id="selfBody"><p class="muted">Loading…</p></div></article><p class="muted" id="staffLoading">Loading…</p></div></section>
 <section aria-labelledby="inviteTitle"><h2 id="inviteTitle">Invite a coach</h2><p class="muted">The coach gets a link to create their account. It works once, only for this email, and for <span id="inviteDays">7</span> days. You can always copy the link and send it yourself.</p>
-<form id="inviteForm"><div class="pair"><label>Coach’s name<input name="name" maxlength="100" required autocomplete="off"></label><label>Coach’s email<input name="email" type="email" maxlength="254" required autocomplete="off"></label></div>
+<p id="putBackNote" role="status" aria-live="polite" hidden><strong></strong></p><form id="inviteForm"><div class="pair"><label>Coach’s name<input name="name" maxlength="100" required autocomplete="off"></label><label>Coach’s email<input name="email" type="email" maxlength="254" required autocomplete="off"></label></div>
 <fieldset><legend>Programs they coach</legend><div class="checks" id="invitePrograms"></div></fieldset>
 <button class="primary" id="sendInvite">Create invite link</button></form>
 <div id="inviteResult" class="result" hidden style="margin-top:16px;padding:14px 16px;border-radius:0 6px 6px 0"><p id="inviteNote" style="margin:0 0 10px;font-weight:600"></p>
@@ -65,8 +65,13 @@ function removedCard(s){return `<article class="removed" data-coach="${esc(s.ema
  ${s.upcomingLessons?`<p class="warn">${s.upcomingLessons} booked lesson${s.upcomingLessons===1?'':'s'} still to come. Move or refund them before removing this coach for good.</p>`:''}
  <div class="actions"><button type="button" data-restore>Restore access</button><button type="button" data-delete>Remove permanently</button></div></article>`}
 // A coach removed for good (#212): when their records are deleted.
+// Put a coach removed permanently back (issue #471; Justin: "make them coaches again"): fill Invite a coach with their
+// name and email and ask for their programs. Sending it is an ordinary invite: back on Coaches, off this list, and the
+// daily retention job leaves a coach on Coaches alone. Their pay records and contract were never touched.
+function putBack(email,name){const f=$('inviteForm');f.reset();f.elements.name.value=name&&name!==email?name:'';f.elements.email.value=email;
+ $('inviteTitle').scrollIntoView({behavior:'smooth',block:'start'});const note=$('putBackNote');note.hidden=false;note.firstChild.textContent='Putting '+(f.elements.name.value||email)+' back: choose the programs they coach, then create the invite.';f.querySelector('input[name="programs"]')?.focus()}
 function goneCard(g){return `<article class="removed" data-gone="${esc(g.email)}"><h3>${esc(g.name)}</h3><p class="muted">${esc(g.email)} · removed permanently ${esc(longDate(g.removedOn))}</p><p>${g.cleaned?'Other records deleted after <b>'+esc(longDate(g.keepUntil))+'</b>. Pay records and signed contract kept.':'Other records kept until <b>'+esc(longDate(g.keepUntil))+'</b>, then deleted. Pay records and signed contract are kept for good.'}</p>
- <details class="change archive"><summary>Pay records and contract</summary><div data-archive-body><p class="muted">Loading…</p></div></details></article>`}
+ <div class="actions"><button type="button" data-putback>Put back as a coach</button></div><details class="change archive"><summary>Pay records and contract</summary><div data-archive-body><p class="muted">Loading…</p></div></details></article>`}
 // A coach's pay archive (issue #401), from /api/staff?archive=<email>: everything the academy keeps about what it paid them.
 const money=c=>'$'+(Number(c||0)/100).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
 const hoursOf=m=>{const h=Math.floor(m/60),r=m%60;return h+' h'+(r?' '+r+' min':'')};
@@ -106,7 +111,8 @@ function bind(){
  document.querySelectorAll('#removed [data-coach]').forEach(card=>{const email=card.dataset.coach;
   card.querySelector('[data-restore]').onclick=()=>act({action:'restore',email},'Coach access restored.');
   card.querySelector('[data-delete]').onclick=()=>{if(!confirm('Remove '+email+' permanently? Their profile and any open times they posted are deleted and they leave this list. Their pay records and signed contract are kept under their name for good; their other records are deleted after '+(state.retentionYears||3)+' years. This can’t be undone.'))return;act({action:'delete',email,confirmed:true},'Coach removed permanently. Their pay records and signed contract are kept under their name.')}});
- document.querySelectorAll('#gone [data-gone]').forEach(card=>{const d=card.querySelector('details');if(d)d.addEventListener('toggle',()=>{if(d.open)openArchive(card)})});
+ document.querySelectorAll('#gone [data-gone]').forEach(card=>{const d=card.querySelector('details');if(d)d.addEventListener('toggle',()=>{if(d.open)openArchive(card)});
+  card.querySelector('[data-putback]').onclick=()=>putBack(card.dataset.gone,card.querySelector('h3').textContent)});
  document.querySelectorAll('#invites [data-invite]').forEach(card=>{const id=card.dataset.invite;
   card.querySelector('[data-renew]').onclick=async()=>{try{const r=await call({action:'renew',id});showLink(r);await load()}catch(e){say(e.message)}};
   // Give access without the link (issue #392): the coach signs in with that email and lands on coach home.
@@ -129,7 +135,7 @@ async function load(){try{state=await call();$('inviteDays').textContent=state.i
  $('invites').innerHTML=state.invites.map(inviteCard).join('');$('invitesBox').hidden=!state.invites.length;
  $('selfBody').innerHTML=selfHtml(state.self);bind()}catch(e){say(e.message)}}
 $('invitePrograms').innerHTML=checks('programs');
-$('inviteForm').onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target);$('sendInvite').disabled=true;try{const r=await call({action:'invite',name:f.get('name'),email:f.get('email'),programs:f.getAll('programs')});e.target.reset();
+$('inviteForm').onsubmit=async e=>{e.preventDefault();$('putBackNote').hidden=true;const f=new FormData(e.target);$('sendInvite').disabled=true;try{const r=await call({action:'invite',name:f.get('name'),email:f.get('email'),programs:f.getAll('programs')});e.target.reset();
   // Someone who already has an account becomes a coach at once (issue #394): there is no link to send.
   if(r.granted){await load();say(r.name+' already has an account, so they are a coach now. They land on coach home the next time they visit.');return}
   showLink(r);await load();say('Invite created for '+r.invite.name+'.')}catch(error){say(error.message)}finally{$('sendInvite').disabled=false}};
