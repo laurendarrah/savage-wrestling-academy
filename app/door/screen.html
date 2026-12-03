@@ -1,8 +1,9 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Door check-in | Savage Wrestling Academy</title>
 <link rel="icon" href="/brand/favicon-32.png" sizes="32x32"><link rel="apple-touch-icon" href="/brand/apple-touch-icon.png"><link rel="stylesheet" href="/savage.css"><style>
 /* Door check-in (issue #473; Justin's decision of Dec 3 on that issue). Two screens on one page:
-   - the check-in screen, on an iPad the owner set up: the front camera reads entry passes, or a wrestler types their
-     name and taps it. Big, plain answers that clear themselves. No menu, no roster, no contact details.
+   - the check-in screen, on an iPad the owner set up: a wrestler types their name and taps it in a list of full names
+     (name only since #479, Justin: "rather using a camera ... just have the athlete type their name in and list their
+     full name"). Big, plain answers that clear themselves. No menu, no roster, no contact details.
    - the owner's setup screen: set this iPad up, turn any check-in iPad off, and how to lock the iPad to this page.
    /api/door decides which one this browser gets (lib/door.ts). */
 *{box-sizing:border-box}html,body{margin:0;min-height:100%}body{background:var(--swa-ground);color:var(--swa-ink);font-family:var(--swa-body)}
@@ -25,15 +26,10 @@
 .k-head{display:flex;align-items:center;gap:14px;margin:0 0 18px}.k-head img{width:56px;height:56px}
 .k-head h1{margin:0;font-family:var(--swa-display);font-size:var(--swa-t-42);line-height:1;text-transform:uppercase;letter-spacing:.01em}
 .k-head p{margin:2px 0 0;color:var(--swa-dark-muted);font-size:var(--swa-t-17)}
-.k-body{flex:1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px}
-@media (max-width:820px) and (orientation:portrait){.k-body{grid-template-columns:1fr}}
+.k-body{flex:1;display:flex;justify-content:center}.k-body>.k-panel{width:100%;max-width:880px}
 .k-panel{background:var(--swa-surface);color:var(--swa-ink);border-radius:var(--swa-r-card);padding:20px;display:flex;flex-direction:column;min-height:0}
 .k-panel h2{margin:0 0 4px;font-family:var(--swa-display);font-size:var(--swa-t-35);text-transform:uppercase;line-height:1}
 .k-panel .sub{margin:0 0 14px;color:var(--swa-muted);font-size:var(--swa-t-17)}
-.cam{position:relative;flex:1;min-height:260px;background:#000;border-radius:var(--swa-r-control);overflow:hidden;display:flex;align-items:center;justify-content:center}
-.cam video{width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
-.cam .frame{position:absolute;inset:18% 22%;border:4px solid rgba(255,255,255,.85);border-radius:16px;pointer-events:none}
-.cam .cam-off{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:#FFFFFF;text-align:center;padding:20px}
 #name{width:100%;min-height:72px;font-size:var(--swa-t-35);padding:0 18px;border:2px solid var(--swa-line);border-radius:var(--swa-r-control);font-family:var(--swa-body)}
 #name:focus{outline:none;border-color:var(--swa-ink)}
 .matches{list-style:none;padding:0;margin:14px 0 0;display:grid;gap:10px;overflow:auto}
@@ -45,7 +41,7 @@
 /* The answer: covers the screen for a few seconds, then the screen is ready for the next wrestler. */
 .result{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:24px;z-index:10;text-align:center}
 .result .box{max-width:760px;width:100%;border-radius:24px;padding:44px 28px;background:var(--swa-surface);color:var(--swa-ink);box-shadow:0 20px 60px rgba(0,0,0,.4)}
-.result.in{background:var(--swa-ok)}.result.already{background:var(--swa-ink)}.result.blocked,.result.not-today,.result.unknown-pass{background:var(--swa-red-dark)}
+.result.in{background:var(--swa-ok)}.result.already{background:var(--swa-ink)}.result.blocked,.result.not-today{background:var(--swa-red-dark)}
 .result h2{margin:0 0 10px;font-family:var(--swa-display);font-size:64px;line-height:1;text-transform:uppercase}
 .result p{margin:0;font-size:var(--swa-t-24);line-height:1.35}.result .session{margin-top:10px;color:var(--swa-muted);font-size:var(--swa-t-20)}
 .result button{margin-top:24px}
@@ -56,7 +52,7 @@
 <section id="setup" class="setup" hidden aria-labelledby="setupTitle">
 <a href="/roster">← Roster &amp; check-in</a>
 <h1 id="setupTitle">Door check-in</h1>
-<p>Wrestlers check themselves in on an iPad at the door: they hold up their entry pass, or type their name and tap it. The same rules as the roster apply: only wrestlers on today’s roster, with a verified USA Wrestling card and signed forms. Anyone else is told to see a coach.</p>
+<p>Wrestlers check themselves in on an iPad at the door: they type their name and tap it in the list. The same rules as the roster apply: only wrestlers on today’s roster, with a verified USA Wrestling card and signed forms. Anyone else is told to see a coach.</p>
 <div class="card" id="thisCard"><h2>This iPad</h2>
  <div id="isKiosk" hidden><p><strong>This iPad is set up for check-in.</strong></p><div class="row"><a class="button primary" href="/door">Open the check-in screen</a><button type="button" id="offHere">Turn off check-in on this iPad</button></div></div>
  <form id="enableForm"><label>Name for this iPad<input name="name" maxlength="60" value="Front door iPad" autocomplete="off"></label><button class="primary" id="enable">Use this iPad for check-in</button></form>
@@ -65,7 +61,6 @@
 <div class="card"><h2>Check-in iPads</h2><ul class="devices" id="devices"></ul></div>
 <div class="card"><h2>Setting up the iPad</h2><ol>
  <li>On the iPad, sign in, open this page and tap <strong>Use this iPad for check-in</strong>. Then sign out.</li>
- <li>Open the check-in screen and allow the camera when Safari asks. (Settings → Apps → Safari → Camera → Allow keeps it from asking again.)</li>
  <li>Settings → Display &amp; Brightness → Auto-Lock → <strong>Never</strong>, and keep the iPad plugged in.</li>
  <li>Lock the iPad to this screen with <strong>Guided Access</strong>: Settings → Accessibility → Guided Access → on, and set a passcode. Open the check-in screen, triple-click the top (or home) button and tap Start. Triple-click and enter the passcode to leave.</li>
  <li>Put it on a stand facing the door, screen toward the wrestlers.</li>
@@ -80,17 +75,13 @@
 <section id="kiosk" class="kiosk" hidden aria-label="Check in">
 <header class="k-head"><img src="/brand/savage-logo-128.png" alt=""><div><h1>Check in</h1><p id="today"></p></div></header>
 <div class="k-body">
- <div class="k-panel"><h2>Scan your pass</h2><p class="sub">Hold your QR pass up to the camera.</p>
-  <div class="cam"><video id="video" playsinline muted autoplay></video><div class="frame" aria-hidden="true"></div>
-   <div class="cam-off" id="camOff"><p id="camText">Starting the camera…</p><button type="button" class="k-big" id="camStart" hidden>Turn on the camera</button></div></div></div>
- <div class="k-panel"><h2>Or type your name</h2><p class="sub">Then tap your name.</p>
+ <div class="k-panel"><h2>Type your name</h2><p class="sub">Then tap your name in the list.</p>
   <input id="name" type="text" inputmode="text" autocomplete="off" autocorrect="off" autocapitalize="words" spellcheck="false" enterkeyhint="search" aria-label="Type your name" placeholder="Your name">
   <ul class="matches" id="matches" aria-live="polite"></ul><p class="hint" id="hint">Type at least 2 letters of your first or last name.</p></div>
 </div>
 </section>
 <div id="result" class="result" hidden role="alert"><div class="box"><h2 id="rTitle"></h2><p id="rText"></p><p class="session" id="rSession"></p><button type="button" class="k-big" id="rDone">Done</button></div></div>
 </main>
-<script src="/jsqr-1.4.0.js" defer></script>
 <script>
 const $=id=>document.getElementById(id),esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 // POST with a body; without one, GET (?manage=1 for the owner's setup screen on a check-in iPad).
@@ -120,8 +111,8 @@ $('signOut').onclick=async()=>{try{await fetch('/api/auth',{method:'POST',header
 
 // ---------- The check-in screen ----------
 let busy=false,resultTimer=null,idleTimer=null,searchTimer=null,searchTicket=0;
-function startKiosk(d){$('kiosk').hidden=false;$('today').textContent=dayLong(d.today);startCamera();$('name').focus()}
-const TITLES={in:n=>'Checked in'+(n?', '+n:'')+'!',already:n=>(n?n+', you’re':'You’re')+' already in',blocked:n=>(n?n+', see':'See')+' a coach','not-today':()=>'See a coach','unknown-pass':()=>'Pass not working'};
+function startKiosk(d){$('kiosk').hidden=false;$('today').textContent=dayLong(d.today);$('name').focus()}
+const TITLES={in:n=>'Checked in'+(n?', '+n:'')+'!',already:n=>(n?n+', you’re':'You’re')+' already in',blocked:n=>(n?n+', see':'See')+' a coach','not-today':()=>'See a coach'};
 function showResult(r){
  clearTimeout(resultTimer);const el=$('result');el.className='result '+r.result;$('rTitle').textContent=(TITLES[r.result]||TITLES['not-today'])(r.name);
  $('rText').textContent=r.result==='already'&&r.at?'You checked in at '+clock(r.at)+'.':r.message;$('rSession').textContent=r.session||'';$('rSession').hidden=!r.session;
@@ -141,27 +132,5 @@ $('name').oninput=()=>{clearTimeout(searchTimer);clearTimeout(idleTimer);idleTim
  searchTimer=setTimeout(async()=>{const t=++searchTicket;try{const d=await call({action:'search',q});if(t===searchTicket)renderMatches(d,q)}catch(e){if(t===searchTicket){$('matches').innerHTML='';$('hint').hidden=false;$('hint').textContent=e.message}}},250)};
 if(typeof document.addEventListener==='function')document.addEventListener('click',e=>{const b=e.target&&e.target.closest?e.target.closest('[data-wrestler]'):null;if(b)checkIn({action:'checkin',userId:b.dataset.user,wrestlerId:b.dataset.wrestler})});
 
-// The front camera reads passes (the scanner on the roster, issue #71, with the camera facing the wrestler). The same
-// pass is read once every few seconds, not on every frame.
-const scan={stream:null,timer:null,last:'',lastAt:0,canvas:document.createElement('canvas')};
-async function startCamera(){
- if(!navigator.mediaDevices?.getUserMedia){$('camText').textContent='This browser can’t use the camera. Type your name instead.';return}
- $('camStart').hidden=true;$('camText').textContent='Starting the camera…';
- try{scan.stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'user'}},audio:false});const v=$('video');v.srcObject=scan.stream;await v.play();$('camOff').hidden=true;tick()}
- catch(e){$('camText').textContent=e?.name==='NotAllowedError'?'The camera isn’t allowed. Type your name instead, or ask a coach to allow the camera.':'The camera didn’t start.';$('camStart').hidden=false}
-}
-$('camStart').onclick=startCamera;
-function tick(){
- if(!scan.stream)return;const v=$('video');
- if(!busy&&$('result').hidden&&v.videoWidth&&window.jsQR){
-  const k=Math.min(1,720/Math.max(v.videoWidth,v.videoHeight)),c=scan.canvas;c.width=Math.round(v.videoWidth*k);c.height=Math.round(v.videoHeight*k);
-  const ctx=c.getContext('2d',{willReadFrequently:true});ctx.drawImage(v,0,0,c.width,c.height);
-  const code=window.jsQR(ctx.getImageData(0,0,c.width,c.height).data,c.width,c.height,{inversionAttempts:'attemptBoth'})?.data;
-  if(code&&(code!==scan.last||Date.now()-scan.lastAt>5000)){scan.last=code;scan.lastAt=Date.now();checkIn({action:'scan',code})}
- }
- scan.timer=setTimeout(tick,200);
-}
-// A camera stopped by the iPad (the screen locked, Safari in the background) starts again when the page is back.
-if(typeof document.addEventListener==='function')document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&!$('kiosk').hidden&&!scan.stream?.active)startCamera()});
 load();
 </script></body></html>

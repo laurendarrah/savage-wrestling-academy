@@ -1,6 +1,7 @@
-// Issue #473 (Justin, Dec 3: wrestlers sign in on an iPad at the door, by QR pass or by typing their name): the owner
-// sets an iPad up and turns it off; the iPad checks wrestlers in under the roster's own rules and shows nothing beyond
-// first names on today's roster.
+// Issue #473 (Justin, Dec 3: wrestlers sign in on an iPad at the door): the owner sets an iPad up and turns it off; the
+// iPad checks wrestlers in under the roster's own rules. Since #479 (the same day: "rather using a camera ... just have the
+// athlete type their name in and list their full name") it is name only, and the list shows full names and grades of
+// wrestlers on today's roster, and nothing else.
 import assert from 'node:assert/strict';
 import {readFileSync, readdirSync} from 'node:fs';
 import {DatabaseSync} from 'node:sqlite';
@@ -53,7 +54,6 @@ verify('p1', 'w1', 'AB1234');   // Sam: verified card. Samira's card is not veri
 
 const door = load(path.resolve('app/api/door/route.ts'));
 const payments = load(path.resolve('app/api/payments/route.ts'));
-const passesApi = load(path.resolve('app/api/passes/route.ts'));
 const lib = load(path.resolve('lib/door.ts'));
 const O = 'https://a.test';
 let cookie = '';
@@ -104,14 +104,14 @@ assert.equal((await call('GET', null, {jar: '__Host-swa-door=' + 'f'.repeat(64)}
 // Search: today's roster only, 2 letters at least, first name and last initial, nothing about the family.
 assert.deepEqual((await call('POST', {action: 'search', q: 's'})).body.matches, []);
 r = await call('POST', {action: 'search', q: 'sa'});
-assert.deepEqual(r.body.matches.map(x => x.label), ['Sam R.', 'Samira Ó.'], 'Riley is not on today’s roster');
+assert.deepEqual(r.body.matches.map(x => x.label), ['Sam Rivera', 'Samira Óneal'], 'full names (#479); Riley is not on today’s roster');
 assert.deepEqual(Object.keys(r.body.matches[0]).sort(), ['checkedIn', 'grade', 'label', 'userId', 'wrestlerId']);
 assert.equal(r.body.matches[0].grade, 'Grade 8');
 const text = JSON.stringify(r.body);
-for (const secret of ['@', '555', 'Parent', 'Rivera', 'AB1234']) assert.ok(!text.includes(secret), 'the iPad never sees ' + secret);
-assert.deepEqual((await call('POST', {action: 'search', q: 'riv'})).body.matches.map(x => x.label), ['Sam R.'], 'last names match too');
-assert.deepEqual((await call('POST', {action: 'search', q: 'oneal'})).body.matches.map(x => x.label), ['Samira Ó.'], 'accents do not matter');
-assert.deepEqual((await call('POST', {action: 'search', q: 'sam riv'})).body.matches.map(x => x.label), ['Sam R.']);
+for (const secret of ['@', '555', 'Parent', 'AB1234', 'Riley']) assert.ok(!text.includes(secret), 'the iPad never sees ' + secret);
+assert.deepEqual((await call('POST', {action: 'search', q: 'riv'})).body.matches.map(x => x.label), ['Sam Rivera'], 'last names match too');
+assert.deepEqual((await call('POST', {action: 'search', q: 'oneal'})).body.matches.map(x => x.label), ['Samira Óneal'], 'accents do not matter');
+assert.deepEqual((await call('POST', {action: 'search', q: 'sam riv'})).body.matches.map(x => x.label), ['Sam Rivera']);
 assert.deepEqual((await call('POST', {action: 'search', q: 'zz'})).body.matches, []);
 
 // Check in by name.
@@ -135,15 +135,11 @@ assert.equal((await call('POST', {action: 'checkin', userId: 'p1', wrestlerId: '
 assert.equal((await call('POST', {action: 'checkin', userId: 'p9', wrestlerId: 'w9'})).body.result, 'not-today');
 assert.equal((await call('POST', {action: 'checkin', userId: '', wrestlerId: 'w1'})).body.result, 'not-today');
 
-// Check in by pass.
-as('p2'); const samiraPass = (await (await passesApi.GET(new Request(O + '/x'))).json()).passes[0].code;
+// Once her card is verified, Samira checks in by name. The door has no pass scan any more (#479).
 verify('p2', 'w3', 'AB1236');
-as('nobody');
-r = await call('POST', {action: 'scan', code: samiraPass});
-assert.deepEqual([r.body.result, r.body.name], ['in', 'Samira'], 'a verified card: in by pass');
-assert.equal((await call('POST', {action: 'scan', code: samiraPass})).body.result, 'already');
-assert.equal((await call('POST', {action: 'scan', code: 'SWA1:' + 'x'.repeat(32)})).body.result, 'unknown-pass');
-assert.equal((await call('POST', {action: 'scan', code: 7})).status, 400);
+r = await call('POST', {action: 'checkin', userId: 'p2', wrestlerId: 'w3'});
+assert.deepEqual([r.body.result, r.body.name], ['in', 'Samira']);
+assert.equal((await call('POST', {action: 'scan', code: 'SWA1:' + 'x'.repeat(32)})).status, 400, 'no pass scan at the door');
 // Busy iPad: rate limits answer kindly.
 limited = true;
 assert.equal((await call('POST', {action: 'search', q: 'sam'})).status, 429);
@@ -168,14 +164,15 @@ r = await call('POST', {action: 'enable'});
 assert.equal(r.body.device.name, 'Door iPad', 'a name is optional');
 
 // ---------- Names ----------
-assert.equal(lib.shortName('Sam'), 'Sam'); assert.equal(lib.shortName(' Jo  de la Cruz '), 'Jo C.'); assert.equal(lib.firstName('Sam Rivera'), 'Sam');
+assert.equal(lib.firstName('Sam Rivera'), 'Sam'); assert.equal(lib.shortName, undefined, 'no first-name-and-initial list any more');
 assert.equal(lib.nameMatches('Mary-Kate O’Neil', 'kate'), true); assert.equal(lib.nameMatches('Mary-Kate O’Neil', 'neil'), true);
 assert.equal(lib.nameMatches('Sam Rivera', 'am'), false, 'from the start of a name only');
 assert.equal(lib.cleanDeviceName('x'.repeat(80)).length, 60);
 
 // ---------- The pages ----------
 const page = readFileSync('app/door/screen.html', 'utf8');
-assert.match(page, /getUserMedia\(\{video:\{facingMode:\{ideal:'user'\}\},audio:false\}\)/, 'the front camera, facing the wrestler');
+assert.doesNotMatch(page, /getUserMedia|jsqr|<video/i, 'no camera on the check-in screen (#479)');
+assert.match(page, /<h2>Type your name<\/h2><p class="sub">Then tap your name in the list\.<\/p>/);
 assert.match(page, /<input id="name" type="text" inputmode="text" autocomplete="off" autocorrect="off" autocapitalize="words" spellcheck="false"/);
 assert.doesNotMatch(page, /parentName|phone|email|allergies/i, 'the check-in screen never draws family details');
 assert.match(readFileSync('lib/page-chrome.ts', 'utf8'), /const SKIP = new Set\(\['\/', '\/scholarship-agreement', '\/waiver-copy', '\/door'\]\);/, 'no menu on the check-in screen');
@@ -185,4 +182,4 @@ const pass = readFileSync('app/pass/screen.html', 'utf8');
 assert.match(pass, /data-print="\$\{esc\(p\.wrestlerId\)\}">Print this pass<\/button>/);
 assert.match(pass, /@media print\{body \*\{visibility:hidden\}html body \.pass\.printing,html body \.pass\.printing \*\{visibility:visible\}/, 'prints just that pass');
 
-console.log('Passed: door check-in: the owner sets an iPad up and turns it off; the iPad checks wrestlers in by pass or by name under the roster’s rules, showing only first names on today’s roster.');
+console.log('Passed: door check-in: the owner sets an iPad up and turns it off; the iPad checks wrestlers in by name under the roster’s rules, showing only the full names on today’s roster.');

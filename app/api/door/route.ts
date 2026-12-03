@@ -1,7 +1,7 @@
-// Door check-in (issue #473). The owner sets up and turns off check-in iPads; a check-in iPad scans passes, searches
-// today's roster by name and checks wrestlers in. See lib/door.ts for what the iPad may see and do.
+// Door check-in (issue #473; name only since #479). The owner sets up and turns off check-in iPads; a check-in iPad
+// searches today's roster by name and checks wrestlers in. See lib/door.ts for what the iPad may see and do.
 import {ownerIdentity, accountReply, sameOrigin, securityHeaders} from '../../../lib/account-auth';
-import {doorDevice, enableDevice, disableDevice, listDevices, doorSearch, doorScan, doorCheckIn, doorCookie, clearDoorCookie} from '../../../lib/door';
+import {doorDevice, enableDevice, disableDevice, listDevices, doorSearch, doorCheckIn, doorCookie, clearDoorCookie} from '../../../lib/door';
 import {academyToday} from '../../../lib/public-schedule';
 import {rateLimited} from '../../../lib/rate-limit';
 import {withApi} from '../../../lib/api';
@@ -56,12 +56,8 @@ export const POST = withApi(POST_); async function POST_(request: Request) {
     if (await rateLimited(request, 'door-search:' + device.id, 120)) return accountReply({error: 'Slow down a little, then type your name again.'}, 429);
     return accountReply({ok: true, ...(await doorSearch(input.q))});
   }
-  if (input?.action === 'scan' || input?.action === 'checkin') {
+  if (input?.action === 'checkin') {
     if (await rateLimited(request, 'door-checkin:' + device.id, 60)) return accountReply({error: 'Too many check-ins at once. Wait a moment and try again.'}, 429);
-    if (input.action === 'scan') {
-      if (typeof input.code !== 'string' || input.code.length > 100) return accountReply({error: 'Scan a pass.'}, 400);
-      return accountReply({ok: true, ...(await doorScan(input.code, device))});
-    }
     return accountReply({ok: true, ...(await doorCheckIn({userId: input.userId, wrestlerId: input.wrestlerId}, device))});
   }
   return accountReply({error: 'Invalid request.'}, 400);
