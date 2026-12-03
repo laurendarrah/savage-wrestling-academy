@@ -48,8 +48,14 @@ const toMinutes = (t: string | null) => t ? +t.slice(0, 2) * 60 + +t.slice(3, 5)
 export async function scanCheckIn(date: string, code: unknown, scope: Scope, actor: string, nowMinutes: number, sessionKey?: unknown) {
   const pass = await resolvePass(code);
   if (!pass) return {status: 404, error: 'This pass is not valid. It may have been replaced; ask the family to open the current pass in their account.'};
+  return checkInNearest(date, pass, scope, actor, nowMinutes, sessionKey);
+}
+
+// Check a wrestler in at the session nearest now (or the one chosen) among that day's sessions they are on. Shared by the
+// pass scanner and door check-in (issue #473). notOnRoster tells the door screen to send them to a coach.
+export async function checkInNearest(date: string, pass: {userId: string; wrestlerId: string}, scope: Scope, actor: string, nowMinutes: number, sessionKey?: unknown) {
   const sessions = (await rosterFor(date, scope)).filter(s => s.entries.some(e => e.userId === pass.userId && e.wrestlerId === pass.wrestlerId));
-  if (!sessions.length) return {status: 409, error: 'This wrestler is not registered or paid for any session on your roster today.'};
+  if (!sessions.length) return {status: 409, notOnRoster: true, error: 'This wrestler is not registered or paid for any session on your roster today.'};
   const entryIn = (s: typeof sessions[number]) => s.entries.find(e => e.userId === pass.userId && e.wrestlerId === pass.wrestlerId)!;
   let session = typeof sessionKey === 'string' ? sessions.find(s => s.key === sessionKey) : undefined;
   if (!session) {

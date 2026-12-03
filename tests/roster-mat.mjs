@@ -170,7 +170,7 @@ const row = (p, name) => { const out = p.el('sessions').innerHTML, at = out.inde
   assert.match(html, /body\[data-swa-page="\/roster"\] \.row \.who\{display:contents\}/); assert.match(html, /body\[data-swa-page="\/roster"\] \.row \.state>\*:not\(:last-child\)::after\{content:none\}/);
   assert.match(html, /\.row details\.detail>summary\{[^}]*font-size:var\(--swa-t-15\);[^}]*min-height:44px\}/, 'Contact and notes is readable and a full tap target');
   assert.match(html, /<div id="sessions"><div class="list" aria-hidden="true"><span class="skeleton row"><\/span>/, 'skeleton rows while loading');
-  assert.match(html, /<details class="more"><summary aria-label="More actions">⋯<\/summary><div class="menu"><button id="refresh" type="button" class="quiet">Refresh<\/button><button type="button" id="printRoster" class="quiet">Print<\/button><\/div><\/details>/, 'Refresh and Print are quiet actions in a menu');
+  assert.match(html, /<details class="more"><summary aria-label="More actions">⋯<\/summary><div class="menu"><button id="refresh" type="button" class="quiet">Refresh<\/button><button type="button" id="printRoster" class="quiet">Print<\/button><a href="\/door" id="doorLink" class="quiet" hidden>Door check-in iPad<\/a><\/div><\/details>/, 'Refresh and Print are quiet actions in a menu, with the owner’s Door check-in iPad (issue #473)');
   assert.match(html, /<details class="how"><summary>How this works<\/summary><p>Wrestlers listed here have a paid membership/, 'the explanation is folded, not gone');
   // The dark set for a coach, the light set inside the owner shell, and the motion in the stylesheet.
   assert.match(html, /body\[data-swa-page="\/roster"\]:not\(\[data-swa-shell\]\)\{background:var\(--swa-dark-0\);color:var\(--swa-dark-text\);/);

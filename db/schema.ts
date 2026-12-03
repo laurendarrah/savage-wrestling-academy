@@ -18,6 +18,13 @@ export const coachInvites=sqliteTable("coach_invites",{
  id:text("id").primaryKey(),tokenHash:text("token_hash").notNull(),email:text("email").notNull(),name:text("name").notNull(),programs:text("programs").notNull(),
  createdBy:text("created_by").notNull(),createdAt:text("created_at").notNull(),expiresAt:text("expires_at").notNull(),usedAt:text("used_at"),usedBy:text("used_by"),revokedAt:text("revoked_at")
 },t=>[uniqueIndex("coach_invites_token").on(t.tokenHash),index("coach_invites_email").on(t.email)]);
+// Door check-in iPads (issue #473): an iPad the owner set up for wrestlers to check themselves in, by QR pass or by name.
+// The iPad holds a random token in an HttpOnly cookie; only its SHA-256 is kept. Turning one off sets revoked_at. Not in
+// backups (a device key, like coach_invites); a restored site sets its iPads up again.
+export const doorDevices=sqliteTable("door_devices",{
+ id:text("id").primaryKey(),tokenHash:text("token_hash").notNull(),name:text("name").notNull(),createdBy:text("created_by").notNull(),
+ createdAt:text("created_at").notNull(),lastUsedAt:text("last_used_at"),revokedAt:text("revoked_at"),revokedBy:text("revoked_by")
+},t=>[uniqueIndex("door_devices_token").on(t.tokenHash)]);
 // Coach profiles (issue #190): what a coach says about themselves, keyed by their staff_access email. Families see the
 // display name, bio and specialties; the phone is for the academy only. photo_key stays empty until photos (#192).
 export const coachProfiles=sqliteTable("coach_profiles",{
