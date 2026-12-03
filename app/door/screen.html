@@ -41,7 +41,7 @@
 /* The answer: covers the screen for a few seconds, then the screen is ready for the next wrestler. */
 .result{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:24px;z-index:10;text-align:center}
 .result .box{max-width:760px;width:100%;border-radius:24px;padding:44px 28px;background:var(--swa-surface);color:var(--swa-ink);box-shadow:0 20px 60px rgba(0,0,0,.4)}
-.result.in{background:var(--swa-ok)}.result.already{background:var(--swa-ink)}.result.blocked,.result.not-today{background:var(--swa-red-dark)}
+.result.in{background:var(--swa-ok)}.result.already{background:var(--swa-ink)}.result.blocked,.result.pay-first,.result.not-today{background:var(--swa-red-dark)}
 .result h2{margin:0 0 10px;font-family:var(--swa-display);font-size:64px;line-height:1;text-transform:uppercase}
 .result p{margin:0;font-size:var(--swa-t-24);line-height:1.35}.result .session{margin-top:10px;color:var(--swa-muted);font-size:var(--swa-t-20)}
 .result button{margin-top:24px}
@@ -52,7 +52,7 @@
 <section id="setup" class="setup" hidden aria-labelledby="setupTitle">
 <a href="/roster">← Roster &amp; check-in</a>
 <h1 id="setupTitle">Door check-in</h1>
-<p>Wrestlers check themselves in on an iPad at the door: they type their name and tap it in the list. The same rules as the roster apply: only wrestlers on today’s roster, with a verified USA Wrestling card and signed forms. Anyone else is told to see a coach.</p>
+<p>Wrestlers check themselves in on an iPad at the door: they type their name and tap it in the list. The same rules as the roster apply: only wrestlers on today’s roster, with a verified USA Wrestling card and signed forms. Anyone else is told to see a coach. A wrestler booked to pay cash is told to pay a coach first; once you tap Cash received on the roster, they can check in here.</p>
 <div class="card" id="thisCard"><h2>This iPad</h2>
  <div id="isKiosk" hidden><p><strong>This iPad is set up for check-in.</strong></p><div class="row"><a class="button primary" href="/door">Open the check-in screen</a><button type="button" id="offHere">Turn off check-in on this iPad</button></div></div>
  <form id="enableForm"><label>Name for this iPad<input name="name" maxlength="60" value="Front door iPad" autocomplete="off"></label><button class="primary" id="enable">Use this iPad for check-in</button></form>
@@ -112,7 +112,7 @@ $('signOut').onclick=async()=>{try{await fetch('/api/auth',{method:'POST',header
 // ---------- The check-in screen ----------
 let busy=false,resultTimer=null,idleTimer=null,searchTimer=null,searchTicket=0;
 function startKiosk(d){$('kiosk').hidden=false;$('today').textContent=dayLong(d.today);$('name').focus()}
-const TITLES={in:n=>'Checked in'+(n?', '+n:'')+'!',already:n=>(n?n+', you’re':'You’re')+' already in',blocked:n=>(n?n+', see':'See')+' a coach','not-today':()=>'See a coach'};
+const TITLES={in:n=>'Checked in'+(n?', '+n:'')+'!',already:n=>(n?n+', you’re':'You’re')+' already in',blocked:n=>(n?n+', see':'See')+' a coach','pay-first':n=>(n?n+', pay':'Pay')+' a coach first','not-today':()=>'See a coach'};
 function showResult(r){
  clearTimeout(resultTimer);const el=$('result');el.className='result '+r.result;$('rTitle').textContent=(TITLES[r.result]||TITLES['not-today'])(r.name);
  $('rText').textContent=r.result==='already'&&r.at?'You checked in at '+clock(r.at)+'.':r.message;$('rSession').textContent=r.session||'';$('rSession').hidden=!r.session;

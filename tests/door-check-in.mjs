@@ -51,6 +51,7 @@ fam('p1', [{id: 'w1', name: 'Sam Rivera', grade: '8', usawNumber: 'AB1234', usaw
 fam('p2', [{id: 'w3', name: 'Samira Óneal', grade: '7', usawNumber: 'AB1236', usawExpires: '2099-12-31'}]);
 const verify = (u, w, number) => sqlite.prepare("INSERT OR REPLACE INTO usaw_reviews(user_id,wrestler_id,number,expires,status,note,reviewed_by,reviewed_at) VALUES (?,?,?,'2099-12-31','valid','','owner-id','x')").run(u, w, number);
 verify('p1', 'w1', 'AB1234');   // Sam: verified card. Samira's card is not verified yet. Riley is not registered today.
+fam('p3', [{id: 'w9', name: 'Pat Kim', grade: '9', usawNumber: 'AB1239', usawExpires: '2099-12-31'}]); verify('p3', 'w9', 'AB1239');
 
 const door = load(path.resolve('app/api/door/route.ts'));
 const payments = load(path.resolve('app/api/payments/route.ts'));
@@ -141,6 +142,24 @@ verify('p2', 'w3', 'AB1236');
 r = await call('POST', {action: 'checkin', userId: 'p2', wrestlerId: 'w3'});
 assert.deepEqual([r.body.result, r.body.name], ['in', 'Samira']);
 assert.equal((await call('POST', {action: 'scan', code: 'SWA1:' + 'x'.repeat(32)})).status, 400, 'no pass scan at the door');
+
+// Cash first (#481): Pat booked today's walk-in to pay cash at the academy. The iPad sends him to a coach to pay; once
+// the coach taps Cash received, he checks in at the iPad.
+const cashApi = load(path.resolve('app/api/cash-bookings/route.ts')), rosterApi = load(path.resolve('app/api/roster/route.ts'));
+const post = async (route, body) => { const res = await route.POST(new Request(O + '/x', {method: 'POST', headers: {'content-type': 'application/json', origin: O}, body: JSON.stringify(body)})); return {status: res.status, body: await res.json()}; };
+as('p3');
+const patBooking = await post(cashApi, {action: 'book', source: 'membership', plan: 'walkin', wrestlerId: 'w9', program: 'Intermediate', date: today, practiceId: `Intermediate:${today}:18:00`});
+assert.equal(patBooking.status, 200, JSON.stringify(patBooking.body));
+as('nobody');
+r = await call('POST', {action: 'checkin', userId: 'p3', wrestlerId: 'w9'});
+assert.deepEqual([r.body.result, r.body.name, r.body.session], ['pay-first', 'Pat', 'SWA Intermediate 6:00 PM']);
+assert.equal(r.body.message, 'Please see a coach and pay $40.00 cash, then check in.');
+assert.equal(sqlite.prepare("SELECT count(*) AS n FROM attendance WHERE wrestler_id='w9'").get().n, 0, 'not checked in while cash is due');
+as('owner');
+assert.equal((await post(rosterApi, {action: 'cash', date: today, bookingId: patBooking.body.booking.id})).status, 200, 'the coach takes the cash');
+as('nobody');
+r = await call('POST', {action: 'checkin', userId: 'p3', wrestlerId: 'w9'});
+assert.deepEqual([r.body.result, r.body.name], ['in', 'Pat'], 'paid: in at the iPad');
 // Busy iPad: rate limits answer kindly.
 limited = true;
 assert.equal((await call('POST', {action: 'search', q: 'sam'})).status, 429);
