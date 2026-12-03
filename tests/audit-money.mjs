@@ -76,7 +76,7 @@ assert.ok(readFileSync('app/coach-pay/screen.html', 'utf8').includes('refunded')
 
 // ---------- M2a: a practice time change keeps walk-ins, cash bookings and check-ins ----------
 const d = ny(2), practiceId = `Intermediate:${d}:18:00`;
-r = await offline.recordOffline({userId: 'p1', wrestlerId: 'w1', kind: 'walkin', program: 'Intermediate', date: d, practiceId, method: 'check'}, 'owner-id');
+r = await offline.recordOffline({userId: 'p1', wrestlerId: 'w1', kind: 'walkin', program: 'Intermediate', date: d, practiceId, method: 'venmo'}, 'owner-id');
 assert.equal(r.status, 200, r.error); const walkinOrder = r.orderId;
 r = await cashLib.bookCash({id: 'p3', email: 'p3@example.test'}, {source: 'membership', plan: 'walkin', wrestlerId: 'w3', program: 'Intermediate', date: d, practiceId});
 assert.equal(r.status, 200, r.error); const cashBooking = r.booking.id;
@@ -97,11 +97,12 @@ assert.deepEqual(plain((await view.upcomingFor('p1', 'w1', today, 7)).filter(u =
 assert.deepEqual(plain((await view.upcomingFor('p3', 'w3', today, 7)).map(u => [u.date, u.start, u.why, u.dueCents])), [[d, '18:30', 'Pay at the academy', 4000]]);
 assert.equal((await roster.undoCheckIn(d, practice.key, 'p1', 'w1', {role: 'owner'})).status, 200);
 assert.equal(count("attendance WHERE user_id='p1'"), 0, 'undo removes the check-in made under the old time');
-// A coach collects cash for today's practice after its time moved.
+// The owner collects cash for today's practice after its time moved (only the owner takes cash, issue #491).
 r = await cashLib.bookCash({id: 'p2', email: 'p2@example.test'}, {source: 'membership', plan: 'walkin', wrestlerId: 'w2', program: 'Elementary', date: today, practiceId: `Elementary:${today}:18:00`});
 assert.equal(r.status, 200, r.error);
 const movedToo = clone(moved); movedToo.seasons[1].weekly = all.map(w => ({...w, start: '17:30'})); saveState(movedToo);
-r = await cashLib.receiveCash(r.booking.id, {id: 'coach-dana', name: 'Coach Dana', email: 'dana@example.test'}, {role: 'coach', programs: ['Elementary']});
+assert.equal((await cashLib.receiveCash(r.booking.id, {id: 'coach-dana', name: 'Coach Dana', email: 'dana@example.test'}, {role: 'coach', programs: ['Elementary']})).status, 403, 'not a coach');
+r = await cashLib.receiveCash(r.booking.id, {id: 'owner-id', name: 'Owner', email: 'owner@example.test'}, {role: 'owner'});
 assert.equal(r.status, 200, r.error);
 saveState(moved);
 

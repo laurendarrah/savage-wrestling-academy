@@ -110,10 +110,11 @@ const row = (p, name) => { const out = p.el('sessions').innerHTML, at = out.inde
   assert.match(jordan, /<div class="actions"><button class="primary big" type="button" data-checkin="1:3">Check in<\/button><\/div>/, 'one 56px Check in');
   assert.match(jordan, /<details class="detail"><summary>Contact and notes<\/summary><div class="detail__body"><div><span class="lbl">Parent<\/span>Pat · <a href="tel:555-0100">555-0100<\/a><\/div><div class="safety">/, 'the detail is folded with no flag');
   assert.doesNotMatch(jordan, /class="flag"|@/);
-  // Sam: the allergy flag opens the detail; cash due is amber on the state line with Cash received under Check in.
+  // Sam: the allergy flag opens the detail; cash due is amber on the state line. A coach has no Cash received: only the
+  // owner takes cash (issue #491).
   assert.match(sam, /<span class="flag"><svg[^>]*>[\s\S]*?<\/svg>Allergy<\/span>/); assert.match(sam, /<details class="detail" open>/);
   assert.match(sam, /<span class="badge ok">Member<\/span><span class="badge due">\$40\.00 cash due<\/span><span class="badge verified">/);
-  assert.match(sam, /<button class="primary big" type="button" data-checkin="1:0">Check in<\/button><button class="cash" type="button" data-cash="1:0">Cash received<\/button>/);
+  assert.match(sam, /<button class="primary big" type="button" data-checkin="1:0">Check in<\/button><\/div>/); assert.doesNotMatch(sam, /data-cash=/);
   assert.match(sam, /<span class="medical"><strong>Allergies or medical notes:<\/strong> Peanut allergy<\/span>/);
   // Riley: checked in, the lighter surface, a quiet Undo.
   assert.match(riley, /^<div class="row done"/); assert.match(riley, /<span class="in"><svg[^>]*>[\s\S]*?<\/svg>Checked in \d{1,2}:\d{2} [AP]M<\/span><button type="button" class="quiet" data-undo="1:1">Undo<\/button>/);
@@ -139,7 +140,7 @@ const row = (p, name) => { const out = p.el('sessions').innerHTML, at = out.inde
 // ---------- Actions: the toast when it is there, the status line when it is not; the changed row's .enter frame ----------
 {
   const toasts = [];
-  const p = page({toast: (text, opts) => { toasts.push([text, opts.kind]); }}); await p.settle();
+  const p = page({role: 'owner', toast: (text, opts) => { toasts.push([text, opts.kind]); }}); await p.settle();
   let entered = [];
   p.ctx.document.querySelector = sel => ({classList: {add: c => entered.push([sel, c]), remove: c => entered.push([sel, '-' + c])}, offsetWidth: 1});
   await p.click('checkin', '1:3'); await p.settle();
@@ -151,7 +152,7 @@ const row = (p, name) => { const out = p.el('sessions').innerHTML, at = out.inde
   await p.click('cash', '1:0'); await p.settle();
   assert.deepEqual(p.calls.at(-1).body, {action: 'cash', date: ny, bookingId: 'cb1'}, 'the same cash write');
   assert.equal(toasts.at(-1)[0], 'Cash received: $40.00 for Sam Example. It now counts as paid.');
-  assert.match(row(p, 'Sam Example'), /<span class="badge ok">Cash \$40\.00<\/span><span class="received">Received by Coach Dana · \d{1,2}:\d{2} [AP]M<\/span>[\s\S]*<span class="muted small">Only the owner can undo cash<\/span>/);
+  assert.match(row(p, 'Sam Example'), /<span class="badge ok">Cash \$40\.00<\/span><span class="received">Received by Coach Dana · \d{1,2}:\d{2} [AP]M<\/span>[\s\S]*data-cash-undo=/);
   // Without the helper, the status line says it.
   const q = page(); await q.settle(); await q.click('checkin', '1:3'); await q.settle();
   assert.equal(q.el('status').textContent, 'Jordan Avery checked in.');
@@ -160,6 +161,7 @@ const row = (p, name) => { const out = p.el('sessions').innerHTML, at = out.inde
 // ---------- The markup around the script: the bar, the dock, the skeleton, the folded explanation ----------
 {
   assert.match(html, /<div class="mat-bar"><div class="mat-bar__in"><a id="home" class="swa-back" href="\/">← Back<\/a><h1>Check-in<\/h1><button type="button" id="scanStart" class="scan">/);
+  assert.match(html, /body\[data-swa-page="\/roster"\] \.tools\{display:flex;align-items:flex-end;/, 'the date, Find a wrestler and ⋯ line up (issue #489)');
   assert.match(html, /<div class="dock"><div class="dock__in"><button type="button" id="scanDock" class="primary big">Scan a pass<\/button><button type="button" id="doorCashDock" class="big">Paid cash at the door<\/button><\/div><\/div>/, 'Scan a pass at the thumb, and Paid cash at the door (issue #482)');
   assert.match(script, /\$\('scanStart'\)\.onclick=startScan;\$\('scanDock'\)\.onclick=startScan;/, 'both Scan buttons open the same camera flow');
   assert.match(html, /<div class="sessions" id="sessionBar"><div id="switcher"><div class="sessions__in" aria-hidden="true"><span class="skeleton"><\/span>/, 'skeleton tabs while loading');

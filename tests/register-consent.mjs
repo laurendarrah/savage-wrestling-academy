@@ -72,7 +72,7 @@ async function registerPage(onlineKinds) {
 {
   const {el, ctx} = await registerPage([]);
   vm.runInContext("choosePlan('walkin')", ctx);
-  assert.equal(el('previewBanner').textContent, 'Online payment for walk-ins isn’t open yet. Come to the practice and pay a coach in cash.');
+  assert.equal(el('previewBanner').textContent, 'Online payment for walk-ins isn’t open yet. Come to the practice and pay in cash at the academy.');
 }
 // The catalog says which of the page's plans are open; checkout stores the refund policy's anchor for single purchases.
 assert.match(readFileSync('app/api/registration/route.ts', 'utf8'), /const onlineKinds=\[\.\.\.checkoutKinds\(\)\]\.filter\(k=>k==='walkin'\|\|k==='monthly'\);/);

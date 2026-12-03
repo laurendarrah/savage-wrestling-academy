@@ -97,7 +97,7 @@ assert.match(notices('p2', 'card_rejected')[0].body, /could not verify Jo's USA 
 sqlite.prepare("DELETE FROM usaw_reviews").run();
 
 // --- Offline payment recorded; transfer ---
-as('owner'); let r = await call(payments, 'POST', {action: 'record', userId: 'p2', wrestlerId: 'w3', kind: 'walkin', program: 'Intermediate', date: ny(1), practiceId: `Intermediate:${ny(1)}:18:00`, method: 'check'});
+as('owner'); let r = await call(payments, 'POST', {action: 'record', userId: 'p2', wrestlerId: 'w3', kind: 'walkin', program: 'Intermediate', date: ny(1), practiceId: `Intermediate:${ny(1)}:18:00`, method: 'venmo'});
 assert.equal(r.status, 200);
 assert.match(notices('p2', 'payment_recorded')[0].body, /recorded your payment of \$40\.00 for SWA Intermediate walk-in \(Jo\)/);
 // A paid monthly membership to transfer (a year paid upfront is no longer sold, #210).

@@ -52,7 +52,7 @@
 <section id="setup" class="setup" hidden aria-labelledby="setupTitle">
 <a href="/roster">← Roster &amp; check-in</a>
 <h1 id="setupTitle">Door check-in</h1>
-<p>Wrestlers check themselves in on an iPad at the door: they type their name and tap it in the list. The same rules as the roster apply: only wrestlers on today’s roster, with a verified USA Wrestling card and signed forms. Anyone else is told to see a coach. A wrestler booked to pay cash is told to pay a coach first; once you tap Cash received on the roster, they can check in here.</p>
+<p>Wrestlers check themselves in on an iPad at the door: they type their name and tap it in the list. The same rules as the roster apply: only wrestlers on today’s roster, with a verified USA Wrestling card and signed forms. Anyone else is told to see a coach. A wrestler booked to pay cash is told to pay at the academy first; once you tap Cash received on the roster, they can check in here.</p>
 <div class="card" id="thisCard"><h2>This iPad</h2>
  <div id="isKiosk" hidden><p><strong>This iPad is set up for check-in.</strong></p><div class="row"><a class="button primary" href="/door">Open the check-in screen</a><button type="button" id="offHere">Turn off check-in on this iPad</button></div></div>
  <form id="enableForm"><label>Name for this iPad<input name="name" maxlength="60" value="Front door iPad" autocomplete="off"></label><button class="primary" id="enable">Use this iPad for check-in</button></form>
@@ -112,7 +112,7 @@ $('signOut').onclick=async()=>{try{await fetch('/api/auth',{method:'POST',header
 // ---------- The check-in screen ----------
 let busy=false,resultTimer=null,idleTimer=null,searchTimer=null,searchTicket=0;
 function startKiosk(d){$('kiosk').hidden=false;$('today').textContent=dayLong(d.today);$('name').focus()}
-const TITLES={in:n=>'Checked in'+(n?', '+n:'')+'!',already:n=>(n?n+', you’re':'You’re')+' already in',blocked:n=>(n?n+', see':'See')+' a coach','pay-first':n=>(n?n+', pay':'Pay')+' a coach first','not-today':()=>'See a coach'};
+const TITLES={in:n=>'Checked in'+(n?', '+n:'')+'!',already:n=>(n?n+', you’re':'You’re')+' already in',blocked:n=>(n?n+', see':'See')+' a coach','pay-first':n=>(n?n+', please pay':'Please pay')+' first','not-today':()=>'See a coach'};
 function showResult(r){
  clearTimeout(resultTimer);const el=$('result');el.className='result '+r.result;$('rTitle').textContent=(TITLES[r.result]||TITLES['not-today'])(r.name);
  $('rText').textContent=r.result==='already'&&r.at?'You checked in at '+clock(r.at)+'.':r.message;$('rSession').textContent=r.session||'';$('rSession').hidden=!r.session;

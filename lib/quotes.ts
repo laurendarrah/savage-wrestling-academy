@@ -169,7 +169,7 @@ export async function quoteBooking(userId: string, input: any, opts?: QuoteOptio
       // Free for members (issue #476): book to save the spot; nothing to pay, online or at the door.
       message: cents === 0 ? (member ? 'Free for members: book to save your spot. There’s nothing to pay.' : 'This one is free: book to save your spot. There’s nothing to pay.')
         : (member ? 'Your membership is active, so the member price applies to this extra practice.' : 'Extra practices are a separate purchase for every wrestler, including members. The non-member price applies.')
-        + (opts?.checkoutKinds?.has('live') ? tail(opts, 'live') : ' Online payment isn’t open yet. Come to the academy and pay a coach in cash.')
+        + (opts?.checkoutKinds?.has('live') ? tail(opts, 'live') : ' Online payment isn’t open yet. Come to the academy and pay in cash.')
     };
     const charge: Charge | null = cents === null || cents === undefined ? null : {
       kind: 'live', program: null, itemId: String(session.id), itemLabel: `${session.name} on ${dayDate(session.date)}`, dates: [session.date],
@@ -247,7 +247,7 @@ export async function quoteBooking(userId: string, input: any, opts?: QuoteOptio
     cents: baseCents === null ? null : baseCents - memberDiscount, memberDiscountCents: memberDiscount, seatsLeft: left, status: 'registration_review',
     // No cash option online (#482): while online payment is closed, the family pays a coach at the academy.
     message: (memberDiscount ? 'Your membership is active, so the 10% member discount for camps is applied.' : 'The price shown is the full price for this event.')
-      + (baseCents !== null && !opts?.checkoutKinds?.has('event') ? ' Online payment isn’t open yet. Come to the academy and pay a coach in cash.' : tail(opts, baseCents === null ? null : 'event'))
+      + (baseCents !== null && !opts?.checkoutKinds?.has('event') ? ' Online payment isn’t open yet. Come to the academy and pay in cash.' : tail(opts, baseCents === null ? null : 'event'))
   };
   const charge: Charge | null = baseCents === null ? null : {
     kind: 'event', program: null, itemId: String(event.id), itemLabel: option === 'full' ? String(event.name) : `${event.name} on ${dayDate(option)}`,

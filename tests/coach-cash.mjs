@@ -1,5 +1,5 @@
-// Issue #250 (decided by Lauren on November 7): coaches receive cash at the academy, and the site shows which coach marked
-// it received. Any active coach sees today's extra practices (Friday Night Live and the like) on their check-in list and
+// Issue #250 (decided by Lauren on November 7): coaches received cash at the academy, and the site shows which coach marked
+// it received. Since #491 (Justin, Dec 3) only the owner takes cash; cash coaches collected before keeps their names. Any active coach sees today's extra practices (Friday Night Live and the like) on their check-in list and
 // can check those wrestlers in and tap Cash received; a removed coach can't, and no coach can record cash for another
 // program's regular practice. Undo stays owner-only. "Received by <name> · <time>" on the roster, a Collected by column,
 // filter and per-person totals on Payments and in its spreadsheet, Collected by in Income and expenses, the owner's
@@ -95,37 +95,33 @@ assert.ok(live.entries.every(e => e.email === null), 'no family email for coache
 r = await send(rosterApi, '/api/roster', {action: 'checkin', date: today, sessionKey: live.key, userId: 'p1', wrestlerId: 'w1'});
 assert.equal(r.status, 200, 'a coach checks in at an extra practice');
 
-// ---------- Permissions for Cash received ----------
-r = await send(rosterApi, '/api/roster', {action: 'cash', date: today, bookingId: joWalk});
-assert.equal(r.status, 403, 'not for another program’s regular practice'); assert.match(r.body.error, /own programs and today’s extra practices/);
-assert.equal(sqlite.prepare("SELECT status FROM cash_bookings WHERE id=?").get(joWalk).status, 'due');
-assert.equal((await send(rosterApi, '/api/roster', {action: 'cash', date: tomorrow, bookingId: joFnlTomorrow})).status, 403, 'an extra practice on another day: no');
-assert.equal((await cash.receiveCash(joFnlTomorrow, {id: 'eli-id', name: 'Eli Jones', email: 'eli@example.test'}, {role: 'coach', programs: ['Elementary']})).status, 403, 'also refused in the library');
-// The removed coach can do nothing.
-as(coach('gwen'));
+// ---------- Only the owner takes cash (issue #491; Justin, Dec 3, replacing coaches' Cash received from #250) ----------
+for (const [who, bookingId] of [['eli', joFnl], ['eli', joWalk], ['dana', joWalk], ['dana', kimFnl], ['gwen', joFnl]]) {
+  as(coach(who));
+  r = await send(rosterApi, '/api/roster', {action: 'cash', date: today, bookingId});
+  assert.equal(r.status, 403, who); assert.equal(r.body.error, who === 'gwen' ? r.body.error : 'Only the academy owner takes cash payments.');
+}
 assert.equal((await getJson(rosterApi, '/api/roster')).status, 403, 'a removed coach has no roster');
-r = await send(rosterApi, '/api/roster', {action: 'cash', date: today, bookingId: joFnl});
-assert.equal(r.status, 403, 'a removed coach can’t record cash'); assert.equal(sqlite.prepare("SELECT status FROM cash_bookings WHERE id=?").get(joFnl).status, 'due');
-// An active coach of another program records Friday Night Live cash.
-as(coach('eli'));
-r = await send(rosterApi, '/api/roster', {action: 'cash', date: today, bookingId: joFnl});
-assert.equal(r.status, 200, JSON.stringify(r.body));
-const eliOrder = r.body.orderId;
+assert.equal((await cash.receiveCash(joFnl, {id: 'eli-id', name: 'Eli Jones', email: 'eli@example.test'}, {role: 'coach', programs: ['Elementary']})).status, 403, 'also refused in the library');
+assert.ok(['due'].includes(sqlite.prepare("SELECT status FROM cash_bookings WHERE id=?").get(joFnl).status), 'nothing recorded');
+
+// Cash coaches collected before #491 stays under their names (a pay record, #401). Those payments are made here as they
+// were then (Cash received under the coach's own name), for the checks below.
+const asBefore = async (who, userId, bookingId) => (await cash.receiveCash(bookingId, await collectors.coachCollector(userId,
+  {email: who + '@example.test', name: sqlite.prepare('SELECT name FROM staff_access WHERE email=?').get(who + '@example.test').name}), {role: 'owner'})).orderId;
+const eliOrder = await asBefore('eli', 'eli-id', joFnl);
 let p = pricing(eliOrder);
 assert.equal(p.collectedBy, 'Eli Jones', 'the name on Coaches when there is no profile'); assert.equal(p.collectedByEmail, 'eli@example.test'); assert.equal(p.recordedBy, 'eli-id'); assert.ok(p.collectedAt);
-let e = r.body.sessions.find(s => s.type === 'live').entries.find(x => x.name === 'Jo One');
+let e = (await roster.rosterFor(today, {role: 'owner'})).find(s => s.type === 'live').entries.find(x => x.name === 'Jo One');
 assert.equal(e.cash.status, 'paid'); assert.equal(e.cash.collectedBy, 'Eli Jones'); assert.ok(e.cash.collectedAt);
+as(coach('eli'));
 assert.equal((await send(rosterApi, '/api/roster', {action: 'cash-undo', date: today, orderId: eliOrder})).status, 403, 'undo stays with the owner');
 assert.equal(sqlite.prepare('SELECT status FROM orders WHERE id=?').get(eliOrder).status, 'paid');
-// Dana: profile display name; her own program's walk-in and the extra practice.
-as(coach('dana'));
-const danaFnl = (await send(rosterApi, '/api/roster', {action: 'cash', date: today, bookingId: kimFnl})).body.orderId;
-const danaWalk = (await send(rosterApi, '/api/roster', {action: 'cash', date: today, bookingId: joWalk})).body.orderId;
+// Dana: profile display name.
+const danaFnl = await asBefore('dana', 'dana-id', kimFnl), danaWalk = await asBefore('dana', 'dana-id', joWalk);
 assert.equal(pricing(danaFnl).collectedBy, 'Coach Dana', 'the coach profile display name (#207)'); assert.equal(pricing(danaWalk).collectedBy, 'Coach Dana');
-assert.equal((await send(rosterApi, '/api/roster', {action: 'cash', date: today, bookingId: kimWalk})).status, 403, 'Dana does not coach SWA Development');
 // A coach with no profile and no name on Coaches is "Coach", never their email.
-as(coach('blank'));
-const blankWalk = (await send(rosterApi, '/api/roster', {action: 'cash', date: today, bookingId: kimWalk})).body.orderId;
+const blankWalk = await asBefore('blank', 'blank-id', kimWalk);
 assert.equal(pricing(blankWalk).collectedBy, 'Coach');
 assert.ok(!JSON.stringify(sqlite.prepare("SELECT json_extract(pricing,'$.collectedBy') AS n FROM orders WHERE source='offline'").all()).includes('@'), 'never an email as the name');
 // The owner records one on Payments, and a Venmo payment for tomorrow's Friday Night Live.
@@ -272,7 +268,8 @@ function page(file, fetch, hidden = []) {
   return {el, ctx, calls, html};
 }
 const day = '2026-11-13';
-// Roster, as a coach: the Friday Night Live entry has Cash received; a paid one says who received it.
+// Roster, as a coach: the amount due shows but no Cash received (only the owner takes cash, #491); a paid one says who
+// received it.
 {
   const entry = (name, c) => ({userId: 'p-' + name, wrestlerId: 'w-' + name, name, grade: '8', parentName: 'Pat', phone: '555', email: null, sources: c.status === 'due' ? ['Pay at the academy'] : ['Paid'],
     checkedInAt: null, checkedInBy: null, card: 'verified', cardExpires: '2099-08-31', cardNote: '', waiverSigned: null, exceptions: [], checkInBlocked: null, cash: c, allergies: 'None'});
@@ -283,7 +280,7 @@ const day = '2026-11-13';
   await settle();
   const out = el('sessions').innerHTML;
   assert.match(out, /Friday Night Live[\s\S]*Separate purchase · 1 to pay at the academy \(\$20\.00 due\)/);
-  assert.match(out, /Ana Due[\s\S]*data-cash="0:0">Cash received<\/button>/, 'a coach taps Cash received at an extra practice');
+  assert.match(out, /Ana Due[\s\S]*\$20\.00 cash due/); assert.doesNotMatch(out, /data-cash="/, 'no Cash received for a coach');
   assert.match(out, /Ben Paid[\s\S]*<span class="received">Received by Coach Eli · 5:05 PM<\/span>[\s\S]*Only the owner can undo cash/);
   assert.doesNotMatch(out, /data-cash-undo/);
 }
@@ -336,7 +333,7 @@ const day = '2026-11-13';
 
 // ---------- Help pages ----------
 const coachHelp = readFileSync('app/help/coach/screen.html', 'utf8'), ownerHelp = readFileSync('app/help/owner/screen.html', 'utf8');
-assert.match(coachHelp, /extra practice[\s\S]*Cash received[\s\S]*Received by[\s\S]*only the owner can undo/i);
+assert.match(coachHelp, /<strong>Cash<\/strong>: only the owner takes cash payments\./, 'coaches are told the owner takes cash (#491)');
 assert.match(ownerHelp, /Collected by[\s\S]*Today[\s\S]*Cash a coach collected stays under their name, even after they are removed for good\./);
 
-console.log('Passed: coach cash (#250): any active coach sees today’s extra practices, checks them in and records their cash; a removed coach and another program’s regular practice are refused; undo is owner-only; Received by on the roster, Collected by on Payments (column, filter, per-person totals, spreadsheet), in Income and expenses and the owner’s collected history; the family sees Paid in cash at the academy only; names never an email; after the coach cleanup the cash a removed coach collected stays under their name (#401).');
+console.log('Passed: coach cash (#250, owner-only since #491): any active coach sees today’s extra practices and checks them in, but only the owner takes cash; cash coaches collected before stays under their names; undo is owner-only; Received by on the roster, Collected by on Payments (column, filter, per-person totals, spreadsheet), in Income and expenses and the owner’s collected history; the family sees Paid in cash at the academy only; names never an email; after the coach cleanup the cash a removed coach collected stays under their name (#401).');

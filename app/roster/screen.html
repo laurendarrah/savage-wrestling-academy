@@ -38,7 +38,8 @@ body[data-swa-page="/roster"] .now{display:inline-block;vertical-align:1px;paddi
 body[data-swa-page="/roster"] .sessions__in .skeleton{flex:1 0 auto;min-width:150px;height:56px;border-radius:var(--swa-r-control);margin:0}
 
 /* Tools: the owner's date, the search field, and Refresh and Print behind one quiet menu. */
-body[data-swa-page="/roster"] .tools{display:flex;align-items:center;gap:8px;margin:16px 0 12px}
+/* The date, Find a wrestler and ⋯ line up on their bottom edge: the date's label sits above it (issue #489). */
+body[data-swa-page="/roster"] .tools{display:flex;align-items:flex-end;gap:8px;margin:16px 0 12px}
 body[data-swa-page="/roster"] .tools label.date{display:flex;flex-direction:column;gap:4px;font-size:var(--swa-t-13);color:var(--m-muted);flex:0 1 180px}
 body[data-swa-page="/roster"] .tools label.date input{min-height:var(--swa-h-control);background:var(--m-field);color:var(--m-text);border-color:var(--m-line-2)}
 body[data-swa-page="/roster"] .tools label.search{flex:1 1 auto;display:flex;align-items:center;gap:8px;min-height:var(--swa-h-control);padding:0 12px;border-radius:var(--swa-r-control);background:var(--m-field);border:1px solid var(--m-line-2);color:var(--m-muted);font-weight:400}
@@ -213,7 +214,8 @@ const money=c=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).
 const owes=e=>!!e.cash&&e.cash.status==='due';
 const receivedText=c=>'Received by '+(c.collectedBy||'the academy')+(c.collectedAt?' · '+timeOf(c.collectedAt):'');
 function cashBadge(e){const c=e.cash;if(!c)return '';return c.status==='due'?'<span class="badge due">'+esc(money(c.cents))+' cash due</span>':'<span class="badge ok">Cash '+esc(money(c.cents))+'</span><span class="received">'+esc(receivedText(c))+'</span>'}
-function cashButtons(e,at){const c=e.cash;if(!c)return '';if(c.status==='due')return `<button class="cash" type="button" data-cash="${at}">Cash received</button>`;return data.role==='owner'&&c.orderId?`<button type="button" class="quiet" data-cash-undo="${at}">Undo cash</button>`:''}
+// Only the owner takes cash in person (issue #491): coaches see the amount due, with no Cash received.
+function cashButtons(e,at){const c=e.cash;if(!c)return '';if(c.status==='due')return data.role==='owner'?`<button class="cash" type="button" data-cash="${at}">Cash received</button>`:'';return data.role==='owner'&&c.orderId?`<button type="button" class="quiet" data-cash-undo="${at}">Undo cash</button>`:''}
 // A coach is told who can undo cash, on the state line beside who received it.
 const cashNote=e=>e.cash&&e.cash.status==='paid'&&e.cash.orderId&&data.role!=='owner'?'<span class="muted small">Only the owner can undo cash</span>':'';
 function dueLine(s){const list=s.entries.filter(owes);return list.length?list.length+' to pay at the academy ('+money(list.reduce((n,e)=>n+e.cash.cents,0))+' due)':''}
@@ -262,7 +264,7 @@ const rowKey=e=>e.userId+'|'+e.wrestlerId;
 function render(changed){
  if(!data)return;
  const q=$('search').value.trim().toLowerCase(),filtered=s=>s.entries.filter(e=>!q||e.name.toLowerCase().includes(q));
- const none=!data.sessions.length;$('sessionBar').hidden=none;$('scanStart').hidden=none;$('scanDock').hidden=none;$('doorCashStart').hidden=$('doorCashDock').hidden=none||data.date!==data.today;$('searchBox').hidden=none;
+ const none=!data.sessions.length;$('sessionBar').hidden=none;$('scanStart').hidden=none;$('scanDock').hidden=none;$('doorCashStart').hidden=$('doorCashDock').hidden=none||data.date!==data.today||data.role!=='owner';$('searchBox').hidden=none;
  if(none){$('switcher').innerHTML='';$('sessions').innerHTML='<div class="empty">'+EMPTY+'<p>'+(data.role==='owner'?'No practices, camps or sessions are scheduled for this date.':'Nothing is on the mat for your programs today.')+'</p></div>';return}
  const phases=phase(data.sessions);
  if(selected>=data.sessions.length)selected=0;

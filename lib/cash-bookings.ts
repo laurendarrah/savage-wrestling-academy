@@ -22,7 +22,7 @@ import {academyToday} from './public-schedule';
 import {academyMinutes} from './lessons';
 import {notify, noticePaymentRecorded, quietly} from './notify';
 import {dayTime, academyDayStart} from './datetime';
-import {academyState, sessionsOn, canSee, cashKey, cashBookingKey, type Scope} from './roster';
+import {type Scope} from './roster';
 import {seatHolders} from './capacity';
 import {collectorNameSql, type Collector} from './collectors';
 export type {Collector} from './collectors';
@@ -95,7 +95,7 @@ export async function bookCash(user: {id: string; email: string}, input: any, op
   const charge = quote.charge;
   if (!charge || !(CASH_KINDS as readonly string[]).includes(charge.kind) || charge.dates.length < 1 || (charge.kind !== 'event' && charge.dates.length !== 1))
     return {status: 409, error: 'This has no price set yet, so it can’t be booked here. Contact the academy.'};
-  if (opts.freeOnly && charge.amountCents > 0) return {status: 409, error: 'Pay online to book this. To pay cash instead, pay a coach at the academy.'};
+  if (opts.freeOnly && charge.amountCents > 0) return {status: 409, error: 'Pay online to book this. To pay cash instead, pay at the academy.'};
   const r: any = quote.review, dates = [...charge.dates].sort(), date = dates[0];
   // The first day's time: the practice's, the extra practice's, or the camp day's own time when the owner set one (#189).
   const slot = charge.kind === 'walkin' ? r.practice : charge.kind === 'live' ? r : (r.schedule ?? []).find((x: any) => x.date === date) ?? null;
@@ -173,9 +173,7 @@ export async function cancelByOwner(ownerId: string, bookingId: unknown, reason:
   return {status: 200};
 }
 
-// Cash received at the door. Coaches: today's practices in their own programs and today's extra practices (Friday Night
-// Live and the like, issue #250), exactly the sessions their check-in list shows (canSee in lib/roster.ts). The owner: any
-// booking. The payment is written from the booking row itself, so its amount is the one the server worked out at
+// Cash received at the door: the owner only (issue #491; from #250 to Dec 3 coaches could too). The payment is written from the booking row itself, so its amount is the one the server worked out at
 // booking. The order, the link and the security log entry are one transaction, and the order dedupe key makes a second
 // tap, a second device or an earlier payment for the same session fail instead of counting twice. Who collected it is
 // kept on the payment (lib/collectors.ts).
@@ -183,8 +181,8 @@ export async function receiveCash(bookingId: unknown, by: Collector, scope: Scop
   if (typeof bookingId !== 'string') return {status: 400, error: 'Choose a booking.'};
   const b = await env.DB!.prepare('SELECT * FROM cash_bookings WHERE id=?').bind(bookingId).first<CashRow>();
   if (!b) return {status: 404, error: 'Booking not found.'};
-  if (scope.role === 'coach' && !(b.session_date === today && await coachSees(b, scope, today)))
-    return {status: 403, error: 'Coaches record cash for today’s practices in their own programs and today’s extra practices. Ask the owner to record this one.'};
+  // Only the owner takes cash in person (issue #491; Justin, Dec 3), replacing coaches' Cash received from #250.
+  if (scope.role !== 'owner') return {status: 403, error: 'Only the academy owner takes cash payments. Ask the owner to record this one.'};
   if (b.status === 'paid') return {status: 409, error: 'Cash for this booking is already recorded.'};
   if (b.status === 'canceled') return {status: 409, error: 'This booking was canceled, so there is nothing to collect.'};
   if (isFree(b)) return {status: 409, error: 'This booking is free, so there is nothing to collect.'};
@@ -208,11 +206,6 @@ export async function receiveCash(bookingId: unknown, by: Collector, scope: Scop
   if (!changes(res[0])) return {status: 409, error: 'Cash for this booking is already recorded.'};
   await quietly(() => noticePaymentRecorded(id));
   return {status: 200, orderId: id};
-}
-
-// A session on the coach's check-in list today (canSee) is the one this booking is for.
-async function coachSees(b: CashRow, scope: Scope, today: string) {
-  return sessionsOn(await academyState(), today).some(s => canSee(scope, s) && cashKey(s) === cashBookingKey(b));
 }
 
 // After writing a booking: does it rank within the seat limit on every day it covers, counting paid orders, checkouts in

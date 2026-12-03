@@ -13,6 +13,10 @@ import {collectorKeySql, collectorNameSql} from './collectors';
 import {paidThroughAfter} from './membership-term';
 
 export const METHODS = ['cash', 'check', 'venmo', 'zelle', 'card-in-person', 'other'] as const;
+// What a new payment can be recorded as (issue #490; Justin, Dec 3: "Recording a payment should be for cash or venmo
+// payments only. other payments should be done online"). Payments recorded before by check, Zelle, card in person or
+// other keep their method (METHODS above) everywhere they are listed.
+export const RECORD_METHODS = ['cash', 'venmo'] as const;
 // A membership paid upfront for the year is not offered, online or at the academy (decision Q9 in #197, issue #210).
 // A month of membership paid in cash is (issue #451, Justin, Dec 2): see cashMonthTerm below.
 export const OFFLINE_KINDS = ['walkin', 'monthly', 'event', 'live', 'lesson'] as const;
@@ -72,7 +76,7 @@ export async function recordOffline(input: OfflineInput, ownerId: string) {
   if (!quote.ok) return {status: quote.status, error: quote.error};
   const charge = quote.charge;
   if (!charge) return {status: 400, error: 'This item has no price set, so a payment cannot be recorded for it.'};
-  if (!(METHODS as readonly string[]).includes(String(input.method))) return {status: 400, error: 'Choose how the family paid.'};
+  if (!(RECORD_METHODS as readonly string[]).includes(String(input.method))) return {status: 400, error: 'Record cash or Venmo here. Other payments are made online.'};
   const amount = input.amountCents === undefined ? charge.amountCents : input.amountCents;
   if (!Number.isSafeInteger(amount) || amount < 0 || amount > charge.baseCents)
     return {status: 400, error: `Enter an amount between $0.00 and the listed price of $${(charge.baseCents / 100).toFixed(2)}.`};

@@ -138,4 +138,14 @@ assert.match((await post({action: 'void', orderId: 'online1', reason: 'x', confi
 // Issue #483: both pages ask for VOID after the reason, and send it for the server to check.
 assert.match(readFileSync('app/payments/screen.html', 'utf8'), /const confirm=prompt\('Type VOID to void this payment\.',''\);if\(confirm===null\)return;if\(confirm\.trim\(\)\.toLowerCase\(\)!=='void'\)\{say\('Type VOID to confirm, then try again\.','bad'\);return\}[\s\S]{0,20}try\{await call\('\/api\/payments',\{action:'void',orderId:b\.dataset\.void,reason,confirm\}\)/);
 assert.match(readFileSync('app/roster/screen.html', 'utf8'), /const confirm=prompt\('Type VOID to void this cash payment\.',''\);[\s\S]{0,200}\{action:'cash-undo',date:data\.date,orderId:e\.cash\.orderId,reason,confirm\}/);
+// Issue #490: a new payment is recorded as cash or Venmo only; anything else is paid online. The page offers just those two.
+{
+  const offline = load('lib/offline-payments.ts');
+  assert.equal(JSON.stringify(offline.RECORD_METHODS), JSON.stringify(['cash', 'venmo']));
+  for (const method of ['check', 'zelle', 'card-in-person', 'other']) {
+    const r = await post({action: 'record', userId: 'p2', wrestlerId: 'w-p2', kind: 'walkin', program: 'Intermediate', date: ny(1), practiceId: `Intermediate:${ny(1)}:18:00`, method});
+    assert.equal(r.status, 400, method); assert.equal(r.body.error, 'Record cash or Venmo here. Other payments are made online.');
+  }
+  assert.match(readFileSync('app/payments/screen.html', 'utf8'), /id="method"><option value="cash">Cash<\/option><option value="venmo">Venmo<\/option><\/select>/);
+}
 console.log('Passed: owner-only; preview uses checkout pricing and eligibility; validation; offline memberships, walk-ins, Friday Night Live and camps reach the roster, member pricing and duplicate checks; seat limits; comped spots; totals, filters and safe CSV; voiding removes access and allows re-recording; online payments are not voidable here.');
