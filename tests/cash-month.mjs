@@ -95,7 +95,7 @@ const second = row(r.body.orderId);
 assert.deepEqual([second.term_start, second.term_end], [first.term_end, paidThroughAfter(first.term_end, 1)]);
 assert.ok(await onRoster(ny(40), 'w1'), 'the second month continues with no gap');
 // A mistake is voided as any payment at the academy; the next month recorded starts where the paid one ends again.
-assert.equal((await post({action: 'void', orderId: second.id, reason: 'entered twice'})).status, 200);
+assert.equal((await post({action: 'void', orderId: second.id, reason: 'entered twice', confirm: 'VOID'})).status, 200);
 assert.equal((await preview('w1')).body.covers.from, first.term_end);
 r = await record('w1');
 const third = row(r.body.orderId);

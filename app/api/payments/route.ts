@@ -9,7 +9,7 @@ import {unpaidCashBookings, receiveCash, cancelByOwner} from '../../../lib/cash-
 import {ownerCollector} from '../../../lib/collectors';
 import {paymentAttempts, paymentAttention} from '../../../lib/payment-attempts';
 import {withApi} from '../../../lib/api';
-import {confirmsCancel, TYPE_CANCEL, confirmsFreeze, TYPE_FREEZE} from '../../../lib/delete-confirm';
+import {confirmsCancel, TYPE_CANCEL, confirmsFreeze, TYPE_FREEZE, confirmsVoid, TYPE_VOID} from '../../../lib/delete-confirm';
 export const dynamic = 'force-dynamic';
 const FAMILY_PICKER = 50;
 
@@ -75,6 +75,8 @@ export const POST = withApi(POST_); async function POST_(request: Request) {
   }
   if (input?.action === 'void') {
     if (typeof input.orderId !== 'string') return reply({error: 'Choose a payment.'}, 400);
+    // Type VOID first (issue #483).
+    if (!confirmsVoid(input.confirm)) return reply({error: TYPE_VOID}, 400);
     const r = await voidOffline(input.orderId, auth.owner.userId, input.reason);
     return r.status === 200 ? reply({ok: true}) : reply({error: r.error}, r.status);
   }

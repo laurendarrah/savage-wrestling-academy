@@ -17,7 +17,7 @@ function page(file, {fetch, search = '', hidden = [], extra = {}}) {
   };
   const calls = [];
   const ctx = vm.createContext({Intl, Date, JSON, URLSearchParams, Promise, setTimeout: f => setImmediate(f), clearTimeout() {}, structuredClone, console, crypto: {randomUUID: () => 'new-id'},
-    location: {search, href: '', assign() {}}, confirm: () => true, prompt: () => 'Tapped by mistake', window: {addEventListener() {}}, navigator: {},
+    location: {search, href: '', assign() {}}, confirm: () => true, prompt: q => /Type VOID/.test(q) ? 'void' : 'Tapped by mistake', window: {addEventListener() {}}, navigator: {},
     document: {getElementById: el, querySelectorAll: () => [], querySelector: () => null, createElement: () => ({getContext: () => null})},
     fetch: async (url, options) => { calls.push({url, body: options?.body ? JSON.parse(options.body) : null}); return fetch(url, options); }, ...extra});
   const html = readFileSync(file, 'utf8');
@@ -168,7 +168,7 @@ for (const role of ['coach', 'owner']) {
   if (role === 'owner') {
     await vm.runInContext('undoCash(data.sessions[0].entries[1])', ctx); await settle();
     const undo = calls.at(-1).body;
-    assert.equal(undo.action, 'cash-undo'); assert.equal(undo.orderId, 'ord-b'); assert.equal(undo.reason, 'Tapped by mistake');
+    assert.equal(undo.action, 'cash-undo'); assert.equal(undo.orderId, 'ord-b'); assert.equal(undo.reason, 'Tapped by mistake'); assert.equal(undo.confirm, 'void', 'typed VOID (issue #483)');
   }
 }
 
@@ -204,8 +204,9 @@ for (const role of ['coach', 'owner']) {
 }
 
 // ---------- Help for families, coaches and the owner ----------
-assert.match(readFileSync('app/help/screen.html', 'utf8'), /<strong>Pay cash at the academy<\/strong>: for a walk-in, an extra practice or a camp[\s\S]*Cancel it in your account, under Purchase history, any time before it starts/);
-assert.match(readFileSync('app/help/coach/screen.html', 'utf8'), /Take the cash and tap <strong>Cash received<\/strong>[\s\S]*You can check them in before or after they pay/);
-assert.match(readFileSync('app/help/owner/screen.html', 'utf8'), /<strong>Cash due at the academy<\/strong>[\s\S]*<strong>Cancel booking<\/strong> to free the spot[\s\S]*<strong>Undo cash<\/strong>/);
+// Issue #482: families pay cash to a coach at the academy, not by booking it on the site.
+assert.match(readFileSync('app/help/screen.html', 'utf8'), /<strong>Paying cash<\/strong>: bookings on the site are paid online \(or free, with <strong>Book<\/strong>\)\. To pay cash instead, come to the academy and pay a coach before practice: they record it and check your wrestler in\./);
+assert.match(readFileSync('app/help/coach/screen.html', 'utf8'), /<strong>Cash at the door<\/strong>: families pay online, so a wrestler paying cash pays you\. Tap <strong>Cash at door<\/strong>[\s\S]*take the cash and tap <strong>Cash received<\/strong> on their row[\s\S]*You can check them in before or after they pay/);
+assert.match(readFileSync('app/help/owner/screen.html', 'utf8'), /<strong>Cash at the door<\/strong>: families can't book to pay cash on the site[\s\S]*<strong>Paid cash at the door<\/strong>[\s\S]*<strong>Cancel booking<\/strong> to free the spot[\s\S]*<strong>Undo cash<\/strong>/);
 
 console.log('Passed: Register and Book offer Pay online (only when open) and Pay cash at the academy, send no amount and confirm "Pay at the academy: $40.00 due"; the family home lists what is due with Cancel until it starts and Next up says so; the roster shows the amount due with Cash received (Undo for the owner) and check-in still allowed; Payments lists unpaid bookings to record or cancel.');

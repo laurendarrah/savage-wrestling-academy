@@ -15,3 +15,9 @@ export const TYPE_CANCEL = 'Type CANCEL MEMBERSHIP to confirm, then try again.';
 export const FREEZE_WORD = 'FREEZE';
 export const confirmsFreeze = (v: unknown) => typeof v === 'string' && v.length <= 20 && v.trim().toLowerCase() === 'freeze';
 export const TYPE_FREEZE = 'Type FREEZE to confirm, then try again.';
+
+// The word before a payment is voided (issue #483; Justin, Dec 3: "when voiding a payment type void"): Void on Payments
+// and Undo cash on the roster. Checked here as well as on the page, in any capitals.
+export const VOID_WORD = 'VOID';
+export const confirmsVoid = (v: unknown) => typeof v === 'string' && v.length <= 20 && v.trim().toLowerCase() === 'void';
+export const TYPE_VOID = 'Type VOID to confirm, then try again.';

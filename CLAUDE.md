@@ -49,7 +49,7 @@ Known issues and priorities are in `docs/ISSUES.md` and `docs/LAUNCH_PLAN.md`.
 ## Payments
 
 - Justin owns the academy's Stripe and Resend accounts and sets them up himself (#4, #87). Lauren helps only if he asks. The first test key confirmed on the Payment setup page decides which Stripe account the site trusts (#255).
-- Families can pay cash at the academy for walk-ins and Friday Night Live (#248). A coach or the owner records it with **Cash received** on the roster, which writes an offline payment naming who collected it (#250). Never mark a cash booking paid any other way.
+- Families get no cash option online (#482, Justin, Dec 3): on the site they pay online, or book with one tap when it's free for them (#476). Cash is paid at the academy: a coach or the owner records it on the roster with **Paid cash at the door** (or **Cash received** on a booking made to pay cash before #482), which writes an offline payment naming who collected it (#250). Never mark a cash booking paid any other way.
 - Prices come only from `lib/quotes.ts`. Review screens and checkout both use it. Never accept an amount from the browser.
 - An order becomes paid only in `lib/stripe-webhook.ts`, after the Stripe signature is verified. Never mark anything paid from a redirect or a browser call.
 - Every Stripe event id is stored once in `stripe_events`. Keep webhook handling idempotent and safe for late or out-of-order events.

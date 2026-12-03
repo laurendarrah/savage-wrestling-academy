@@ -76,7 +76,11 @@ const sessionNoun = (kind: CashKind) => kind === 'walkin' ? 'The practice' : kin
 // Book a walk-in (source 'membership', plan 'walkin', from /register), an extra practice (source 'booking', type 'live')
 // or a camp, clinic or event (source 'booking', type 'event', from /booking) to pay cash at the academy. Every booking
 // check runs in lib/quotes.ts, as for online checkout: card, waiver, approval, the event's seat limit and its price.
-export async function bookCash(user: {id: string; email: string}, input: any): Promise<Result> {
+// opts.freeOnly (a family on the site, issue #482: Justin decided on Dec 3 that families get no cash option online): only a
+// free booking (#476) may be made; anything with a price is paid online, or in cash at the door where a coach records it.
+// opts.atDoor (Paid cash at the door, #482): staff book it for the family and take the cash at once, so the family is not
+// emailed "Pay at the academy: $X due"; receiving the cash sends their receipt as usual.
+export async function bookCash(user: {id: string; email: string}, input: any, opts: {freeOnly?: boolean; atDoor?: boolean} = {}): Promise<Result> {
   if (!input || typeof input !== 'object') return {status: 400, error: 'Choose a walk-in, an extra practice or an event.'};
   // Only the fields the quote needs are passed on. Team codes are for monthly memberships only, so none is sent.
   const quote = input.source === 'membership' && input.plan === 'walkin'
@@ -91,6 +95,7 @@ export async function bookCash(user: {id: string; email: string}, input: any): P
   const charge = quote.charge;
   if (!charge || !(CASH_KINDS as readonly string[]).includes(charge.kind) || charge.dates.length < 1 || (charge.kind !== 'event' && charge.dates.length !== 1))
     return {status: 409, error: 'This has no price set yet, so it can’t be booked here. Contact the academy.'};
+  if (opts.freeOnly && charge.amountCents > 0) return {status: 409, error: 'Pay online to book this. To pay cash instead, pay a coach at the academy.'};
   const r: any = quote.review, dates = [...charge.dates].sort(), date = dates[0];
   // The first day's time: the practice's, the extra practice's, or the camp day's own time when the owner set one (#189).
   const slot = charge.kind === 'walkin' ? r.practice : charge.kind === 'live' ? r : (r.schedule ?? []).find((x: any) => x.date === date) ?? null;
@@ -115,7 +120,7 @@ export async function bookCash(user: {id: string; email: string}, input: any): P
     return {status: 409, error: 'This event just filled up. Nothing was booked.'};
   }
   const b = (await env.DB!.prepare('SELECT * FROM cash_bookings WHERE id=?').bind(id).first<CashRow>())!;
-  await quietly(() => notify([{userId: user.id, email, kind: 'cash_booking', dedupeKey: `cash-booked:${id}`, link: '/family#purchaseHistory',
+  if (!opts.atDoor) await quietly(() => notify([{userId: user.id, email, kind: 'cash_booking', dedupeKey: `cash-booked:${id}`, link: '/family#purchaseHistory',
     subject: `Booked: ${b.item_label}`,
     body: `${b.wrestler_name} is booked for ${b.item_label}, ${dayTime(b.session_date, b.start_time)}. ${isFree(b) ? 'It’s free: there is nothing to pay.' : `Pay at the academy: ${dollars(b.amount_cents)} due, in cash at ${whereToPay(b.kind)}.`} To cancel, use your family account before it starts.`}]));
   return {status: 200, booking: cashView(b)};

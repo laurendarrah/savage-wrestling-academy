@@ -160,7 +160,7 @@ assert.equal(sqlite.prepare('SELECT coach_email FROM coach_openings WHERE date=?
 
 // --- Voiding frees the time ---
 as('owner');
-assert.equal((await call(payments, 'POST', {action: 'void', orderId: lessonOrder, reason: 'rescheduled'})).status, 200);
+assert.equal((await call(payments, 'POST', {action: 'void', orderId: lessonOrder, reason: 'rescheduled', confirm: 'VOID'})).status, 200);
 as('p1'); assert.ok((await call(lessonsApi, 'GET')).body.openings.some(o => o.id === 'o1'));
 as('coach'); assert.equal((await call(coachApi, 'POST', {action: 'remove', id: 'o1'})).status, 200);
 

@@ -145,11 +145,13 @@ assert.equal((await call('POST', {action: 'scan', code: 'SWA1:' + 'x'.repeat(32)
 
 // Cash first (#481): Pat booked today's walk-in to pay cash at the academy. The iPad sends him to a coach to pay; once
 // the coach taps Cash received, he checks in at the iPad.
-const cashApi = load(path.resolve('app/api/cash-bookings/route.ts')), rosterApi = load(path.resolve('app/api/roster/route.ts'));
+const rosterApi = load(path.resolve('app/api/roster/route.ts'));
 const post = async (route, body) => { const res = await route.POST(new Request(O + '/x', {method: 'POST', headers: {'content-type': 'application/json', origin: O}, body: JSON.stringify(body)})); return {status: res.status, body: await res.json()}; };
 as('p3');
-const patBooking = await post(cashApi, {action: 'book', source: 'membership', plan: 'walkin', wrestlerId: 'w9', program: 'Intermediate', date: today, practiceId: `Intermediate:${today}:18:00`});
-assert.equal(patBooking.status, 200, JSON.stringify(patBooking.body));
+// (A booking to pay cash made before families lost the cash option online, issue #482.)
+const patBooked = await load(path.resolve('lib/cash-bookings.ts')).bookCash({id: 'p3', email: 'p3@example.test'}, {action: 'book', source: 'membership', plan: 'walkin', wrestlerId: 'w9', program: 'Intermediate', date: today, practiceId: `Intermediate:${today}:18:00`});
+assert.equal(patBooked.status, 200, JSON.stringify(patBooked));
+const patBooking = {body: {booking: patBooked.booking}};
 as('nobody');
 r = await call('POST', {action: 'checkin', userId: 'p3', wrestlerId: 'w9'});
 assert.deepEqual([r.body.result, r.body.name, r.body.session], ['pay-first', 'Pat', 'SWA Intermediate 6:00 PM']);

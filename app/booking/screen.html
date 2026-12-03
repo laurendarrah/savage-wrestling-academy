@@ -27,7 +27,7 @@ select{display:block;width:100%}
 .after{margin:var(--swa-s-16) 0 0;display:flex;flex-wrap:wrap;gap:8px 18px}
 [hidden]{display:none!important}
 #notice{margin:var(--swa-s-16) 0 0}
-/* How to pay (issue #248): online when open, or book now and pay cash at the academy. */
+/* How to pay: online, or Book when it's free (issue 476). No cash option online since #482: cash is paid to a coach at the door. */
 .pay-choice{border:0;margin:var(--swa-s-16) 0 0;padding:0;min-width:0}
 .pay-choice legend{padding:0;margin:0 0 var(--swa-s-8);font-weight:600;font-size:var(--swa-t-15)}
 .pay-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--swa-s-8)}
@@ -106,7 +106,7 @@ function showWrestlerStatus(){const w=(family&&family.data.wrestlers||[]).find(x
 $('wrestler').onchange=()=>{showWrestlerStatus();review()};
 $('option').onchange=()=>review();
 let lastPurchase=null;
-// An extra practice (issue #248) can be paid online, when that is open, or booked now and paid in cash at the academy.
+// Paid online, or booked with one tap when free (issue 476). No cash option online (issue 482): cash is paid to a coach at the door.
 let payOnline=false,payCash=false,cashBusy=false;
 // free (issue #476): $0 for this wrestler, as Friday Night Live is for members. One button, Book, and nothing to pay.
 let payFree=false;
@@ -115,7 +115,9 @@ function showPay(on,cash,cents,free=false){payOnline=on&&!free;payCash=!!cash;pa
  $('cashNote').textContent=payFree?'It’s free: your spot is booked as soon as you tap Book, with nothing to pay. You can cancel in your family account before it starts.':'Your spot is booked as soon as you confirm. Pay in cash at '+payPlace()+'. You can cancel in your family account before it starts.';choosePayWay(on?'online':payCash?'cash':'')}
 // With neither online payment nor cash on offer (a lesson inquiry while lesson payment is closed, #273), the one action
 // is "Tell the academy I want this", with the academy's address and email under it.
-function choosePayWay(way){$('payWayOnline').checked=way==='online';$('payWayCash').checked=way==='cash';$('payBox').hidden=!(payOnline&&way==='online');$('cashBox').hidden=!(payCash&&way==='cash');$('interestBox').hidden=payOnline||payCash;if(!payOnline&&!payCash)loadContact()}
+// No cash option online (issue 482): a camp, event or extra practice whose online payment isn't open is paid in cash to a coach
+// at the academy, who records it on the roster; only a lesson keeps "Tell the academy I want this".
+function choosePayWay(way){$('payWayOnline').checked=way==='online';$('payWayCash').checked=way==='cash';$('payBox').hidden=!(payOnline&&way==='online');$('cashBox').hidden=!(payCash&&way==='cash');$('interestBox').hidden=payOnline||payCash||kindOf()!=='lesson';if(!payOnline&&!payCash){if(kindOf()!=='lesson')$('notice').textContent='Online payment for this isn’t open yet. Come to the academy and pay a coach in cash: they’ll sign you in.';loadContact()}}
 function showCashDone(b){$('reviewHeading').textContent='You’re booked';$('notice').hidden=true;$('payChoice').hidden=true;$('cashBox').hidden=true;$('payBox').hidden=true;$('interestBox').hidden=true;
  const days=Array.isArray(b.dates)&&b.dates.length>1?b.dates.map(dayDate).join(', '):dayDate(b.date)+(b.start?' at '+clock(b.start):'');
  $('cashDone').innerHTML='<div class="done-box"><p class="cash-due">'+esc(b.label)+'</p><p><strong>'+esc(b.wrestler)+'</strong> is booked for '+esc(b.item)+', '+esc(days)+' (New York time).</p><p>'+(b.free?'It’s free: there’s nothing to pay. It shows in your family account, and you can cancel there before it starts.':'Bring the cash to '+esc(b.kind==='live'?'the practice':'the academy on the first day')+'. It shows in your family account until it’s paid, and you can cancel there before it starts.')+'</p></div>';

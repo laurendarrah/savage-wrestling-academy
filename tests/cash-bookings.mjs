@@ -60,7 +60,14 @@ sqlite.prepare(`INSERT INTO orders(id,user_id,email,wrestler_id,wrestler_name,ki
 const cashApi = load('app/api/cash-bookings/route.ts'), payApi = load('app/api/payments/route.ts'), rosterApi = load('app/api/roster/route.ts'), checkoutApi = load('app/api/checkout/route.ts');
 const cash = load('lib/cash-bookings.ts'), roster = load('lib/roster.ts'), financials = load('lib/financials.ts'), view = load('lib/wrestler-view.ts');
 const O = 'https://swa.test';
-const send = async (route, url, body) => { const r = await route.POST(new Request(O + url, {method: 'POST', headers: {'content-type': 'application/json', origin: O}, body: JSON.stringify(body)})); return {status: r.status, body: await r.json()}; };
+const sendRaw = async (route, url, body) => { const r = await route.POST(new Request(O + url, {method: 'POST', headers: {'content-type': 'application/json', origin: O}, body: JSON.stringify(body)})); return {status: r.status, body: await r.json()}; };
+const send = async (route, url, body) => route === cashApi && body?.action === 'book' ? bookDirect(body) : sendRaw(route, url, body);
+// Families can't book cash on the site any more (issue #482): their bookings are refused unless free. Cash bookings made
+// before that still exist and still follow every rule here, so this test makes them through lib/cash-bookings.ts
+// bookCash, the same server code the site used, and checks the site's refusal once below.
+const viaSite = sendRaw;
+const bookDirect = async body => { const r = await cash.bookCash({id: actor.id, email: actor.id + '@example.test'}, body); return {status: r.status, body: r.status === 200 ? {ok: true, booking: r.booking} : {error: r.error, ...(r.extra ?? {})}}; };
+
 const getJson = async (route, url) => { const r = await route.GET(new Request(O + url)); const t = await r.text(); try { return {status: r.status, body: JSON.parse(t)}; } catch { return {status: r.status, body: t}; } };
 const as = a => { actor = a; };
 const fam = id => as({kind: 'family', id});
@@ -73,6 +80,7 @@ const entry = async (date, prefix, name, scope = ownerScope) => (await roster.ro
 
 // ---------- Booking: amount from quotes.ts, never from the browser ----------
 fam('p1');
+r0: { const site = await viaSite(cashApi, '/api/cash-bookings', walk()); assert.equal(site.status, 409, 'the site offers no cash booking (issue #482): ' + JSON.stringify(site.body)); assert.equal(site.body.error, 'Pay online to book this. To pay cash instead, pay a coach at the academy.'); }
 let r = await send(cashApi, '/api/cash-bookings', walk(today, {amountCents: 1, cents: 1, price: 1, baseCents: 1, teamCode: 'NOPE'}));
 assert.equal(r.status, 200, JSON.stringify(r.body));
 assert.equal(r.body.booking.amountCents, 4000, 'the walk-in price from quotes.ts, not the browser');
@@ -176,7 +184,8 @@ assert.equal(ledger.length, 1); assert.equal(ledger[0].amountCents, 4000); asser
 as({kind: 'coach', id: 'coach-1'});
 assert.equal((await send(rosterApi, '/api/roster', {action: 'cash-undo', date: today, orderId: o1})).status, 403, 'coaches cannot undo');
 as({kind: 'owner', id: 'owner-id'});
-r = await send(rosterApi, '/api/roster', {action: 'cash-undo', date: today, orderId: o1, reason: 'Wrong wrestler'});
+assert.equal((await send(rosterApi, '/api/roster', {action: 'cash-undo', date: today, orderId: o1, reason: 'Wrong wrestler'})).body.error, 'Type VOID to confirm, then try again.', 'Undo cash needs VOID too (issue #483)');
+r = await send(rosterApi, '/api/roster', {action: 'cash-undo', date: today, orderId: o1, reason: 'Wrong wrestler', confirm: 'VOID'});
 assert.equal(r.status, 200);
 assert.equal(sqlite.prepare('SELECT status FROM orders WHERE id=?').get(o1).status, 'canceled');
 assert.equal(row(b1).status, 'due'); assert.equal(row(b1).order_id, null);
@@ -189,7 +198,7 @@ assert.equal(r.status, 200, 'recorded again after the void');
 const o1b = r.body.orderId;
 assert.equal(JSON.parse(sqlite.prepare('SELECT pricing FROM orders WHERE id=?').get(o1b).pricing).collectedBy, 'Owner');
 assert.equal((await getJson(payApi, '/api/payments?kind=walkin&source=offline&status=paid')).body.totals.offlineCents, 4000);
-assert.equal((await send(payApi, '/api/payments', {action: 'void', orderId: o1b, reason: 'Again'})).status, 200, 'the Payments page void works too');
+assert.equal((await send(payApi, '/api/payments', {action: 'void', orderId: o1b, reason: 'Again', confirm: 'VOID'})).status, 200, 'the Payments page void works too');
 assert.equal(row(b1).status, 'due');
 
 // ---------- Friday Night Live: member or non-member price from quotes.ts ----------
@@ -207,10 +216,11 @@ assert.equal(r.status, 200); assert.equal(r.body.booking.amountCents, 1000, 'mem
 assert.equal(row(r.body.booking.id).base_cents, 2000); assert.equal(row(r.body.booking.id).discount_cents, 1000);
 const bLive4 = r.body.booking.id;
 const review = await send(load('app/api/booking-review/route.ts'), '/api/booking-review', {type: 'live', id: 'fnl', date: ny(2), wrestlerId: 'w4'});
-assert.equal(review.body.cashEnabled, true); assert.equal(review.body.paymentsEnabled, false); assert.match(review.body.review.message, /pay cash at the academy/);
+// No cash option online (issue #482): with online payment closed, the review says to pay a coach at the academy.
+assert.equal(review.body.cashEnabled, false); assert.equal(review.body.paymentsEnabled, false); assert.match(review.body.review.message, /Come to the academy and pay a coach in cash/);
 fam('p1');
 const reg = await send(load('app/api/registration/route.ts'), '/api/registration', {wrestlerId: 'w1', program: 'Intermediate', plan: 'walkin', date: ny(5), practiceId: `Intermediate:${ny(5)}:18:00`});
-assert.equal(reg.body.cashEnabled, true, 'walk-ins offer cash');
+assert.equal(reg.body.cashEnabled, false, 'walk-ins offer no cash online (issue #482)');
 assert.equal((await send(load('app/api/registration/route.ts'), '/api/registration', {wrestlerId: 'w1', program: 'Intermediate', plan: 'monthly'})).body.cashEnabled, false, 'memberships do not');
 // The roster for that evening (the owner; coaches see program practices only).
 e = await entry(tomorrow, 'live:fnl:', 'Jo One');
