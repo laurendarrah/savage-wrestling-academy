@@ -56,7 +56,9 @@ export function upcomingFrom(r: Reads, from: string, to: string): Upcoming[] {
         }
         const owed = !why && cash.find(c => c.days.includes(d) && (s.type === 'practice' ? c.kind === 'walkin' && c.program === s.program : c.kind === s.type && c.item_id === s.key.split(':')[1]));
         const program = s.type === 'practice' && s.program ? {program: s.program} : {};
-        if (owed) out.push({date: d, start: s.start, end: s.end, title: s.title, type: s.type, ...program, why: 'Pay at the academy', dueCents: owed.amount_cents});
+        // A free booking (issue #476) is simply registered: nothing to pay.
+        if (owed && owed.amount_cents === 0) out.push({date: d, start: s.start, end: s.end, title: s.title, type: s.type, ...program, why: 'Registered'});
+        else if (owed) out.push({date: d, start: s.start, end: s.end, title: s.title, type: s.type, ...program, why: 'Pay at the academy', dueCents: owed.amount_cents});
         else if (why) out.push({date: d, start: s.start, end: s.end, title: s.title, type: s.type, ...program, why});
       }
     }

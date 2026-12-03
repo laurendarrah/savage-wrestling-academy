@@ -17,6 +17,8 @@ export type Session = {key: string; type: 'practice' | 'live' | 'event'; title: 
 export type CashInfo = {bookingId: string; status: 'due' | 'paid'; cents: number; orderId: string | null; collectedAt: string | null; collectedBy: string | null};
 export type Entry = {userId: string; wrestlerId: string; name: string; grade: string | null; parentName: string | null; phone: string | null; email: string | null; sources: string[]; checkedInAt: string | null; checkedInBy: string | null; card: CardStatus['state']; cardExpires: string | null; cardNote: string; waiverSigned: boolean | null; consentSigned: boolean | null; documentsMissing: Kind[]; exceptions: string[]; cardBlock: string | null; checkInBlocked: string | null; cash: CashInfo | null};
 export const PAY_AT_ACADEMY = 'Pay at the academy';
+// A free booking (issue #476): booked at $0, so the wrestler is on the roster with nothing to collect.
+export const BOOKED_FREE = 'Booked free';
 // The cash booking key for a session: walk-ins name the program and date, extra practices and events (#273) their id. A
 // program has one practice a day, so the start time is left out (issue #272): the owner moving a practice's time keeps its
 // walk-ins and cash bookings on the roster. Stored order and booking item ids still carry the start they were booked with.
@@ -108,8 +110,8 @@ type Raw = {userId: string; wrestlerId: string; name: string; source: string};
 // Who is entitled to attend a session, and why.
 async function entitled(session: Session): Promise<Raw[]> {
   const d = session.date, rows: Raw[] = [];
-  const add = (list: {user_id: string; wrestler_id: string; wrestler_name: string}[], source: string) =>
-    list.forEach(r => rows.push({userId: r.user_id, wrestlerId: r.wrestler_id, name: r.wrestler_name, source}));
+  const add = (list: {user_id: string; wrestler_id: string; wrestler_name: string; amount_cents?: number}[], source: string) =>
+    list.forEach(r => rows.push({userId: r.user_id, wrestlerId: r.wrestler_id, name: r.wrestler_name, source: source === PAY_AT_ACADEMY && r.amount_cents === 0 ? BOOKED_FREE : source}));
   if (session.type === 'practice') {
     // The program on that date, so a transfer (issue #74) does not rewrite earlier rosters.
     // Not while the membership is frozen (issue #443, lib/membership-freeze.ts).
@@ -118,7 +120,7 @@ async function entitled(session: Session): Promise<Raw[]> {
     // Walk-ins and cash bookings by program and date, not by the start time they were booked with (issue #272).
     add((await env.DB!.prepare(`SELECT user_id,wrestler_id,wrestler_name FROM orders WHERE status='paid' AND kind='walkin' AND program=? AND EXISTS (SELECT 1 FROM json_each(orders.dates) WHERE value=?)`)
       .bind(session.program, d).all<any>()).results, 'Walk-in paid');
-    add((await env.DB!.prepare(`SELECT user_id,wrestler_id,wrestler_name FROM cash_bookings WHERE status='due' AND kind='walkin' AND program=? AND session_date=?`)
+    add((await env.DB!.prepare(`SELECT user_id,wrestler_id,wrestler_name,amount_cents FROM cash_bookings WHERE status='due' AND kind='walkin' AND program=? AND session_date=?`)
       .bind(session.program, d).all<any>()).results, PAY_AT_ACADEMY);
     add((await env.DB!.prepare(`SELECT user_id,wrestler_id,wrestler_name FROM scholarship_awards WHERE status='active' AND program=? AND user_id IS NOT NULL AND wrestler_id IS NOT NULL AND accepted_at IS NOT NULL AND substr(accepted_at,1,10)<=?`)
       .bind(session.program, d).all<any>()).results, 'Scholarship');
@@ -128,7 +130,7 @@ async function entitled(session: Session): Promise<Raw[]> {
       .bind(session.type, id, d).all<any>()).results, session.type === 'live' ? 'Paid' : 'Registered');
     // Booked to pay cash at the academy: an extra practice on its date, or a camp, clinic or event on each day the
     // booking covers (#273).
-    add((await env.DB!.prepare(`SELECT user_id,wrestler_id,wrestler_name FROM cash_bookings WHERE status='due' AND kind=? AND item_id=? AND ${CASH_ON_DAY}`)
+    add((await env.DB!.prepare(`SELECT user_id,wrestler_id,wrestler_name,amount_cents FROM cash_bookings WHERE status='due' AND kind=? AND item_id=? AND ${CASH_ON_DAY}`)
       .bind(session.type, id, d, d).all<any>()).results, PAY_AT_ACADEMY);
   }
   return rows;
@@ -168,7 +170,8 @@ export async function rosterFor(date: string, scope: Scope) {
   const checked = new Map<string, {checked_in_at: string; checked_in_by: string}>();
   for (const r of attendance.results as any[]) checked.set(`${sessionBase(r.session_key)}|${r.user_id}|${r.wrestler_id}`, r);
   const cashOf = new Map<string, CashInfo>();
-  for (const r of cashRows.results as any[]) cashOf.set(`${cashBookingKey(r)}|${r.user_id}|${r.wrestler_id}`,
+  // A free booking has nothing to collect (issue #476): no "$0.00 due" and no Cash received.
+  for (const r of (cashRows.results as any[]).filter(r => r.amount_cents > 0)) cashOf.set(`${cashBookingKey(r)}|${r.user_id}|${r.wrestler_id}`,
     {bookingId: r.id, status: r.status, cents: r.amount_cents, orderId: r.order_id, collectedAt: r.paid_at ?? null, collectedBy: r.collected_by ?? null});
 
   const result: (Session & {entries: Entry[]; checkedIn: number})[] = [];
