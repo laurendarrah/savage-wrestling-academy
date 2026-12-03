@@ -435,27 +435,32 @@ await step('family reviews a walk-in once card and waiver are in order', async (
 });
 
 // ---------- Cash only at the door (issue #482; #248 before it) ----------
-await step('a walk-in offers no cash option online; the coach takes $40 with Cash at door and Sam is checked in; Payments shows it', async () => {
+await step('a walk-in offers no cash option online; the owner takes $40 with Cash at door and Sam is checked in; Payments shows it', async () => {
   await family.goto(BASE + `/register?plan=walkin&program=Intermediate&date=${today}`);
   await family.waitForFunction(() => document.querySelector('#wrestlerChips [data-wrestler]') && !document.querySelector('#reviewButton')?.disabled);
   await family.click('#reviewButton');
   await family.waitForSelector('#review:not([hidden])');
   // Online checkout is closed in this walkthrough, and families get no cash option (#482): the page says to pay a coach.
   expect(await family.isHidden('#payChoice') && await family.isHidden('#cashBox'), 'no cash option online for a walk-in');
-  await at(family, '#payNotice', /Online payment for walk-ins isn’t open yet\. Come to the practice and pay a coach in cash/);
+  await at(family, '#payNotice', /Online payment for walk-ins isn’t open yet\. Come to the practice and pay in cash at the academy/);
   await shot(family, 'register-no-cash-online');
-  // At the door, Coach Dana finds Sam, chooses today's SWA Intermediate practice and takes the cash.
-  await coach.goto(BASE + '/roster'); await coach.waitForFunction(() => document.getElementById('doorCashStart') && !document.getElementById('doorCashStart').hidden);
-  await coach.locator('#doorCashStart:visible, #doorCashDock:visible').first().click();
-  await coach.fill('#dcFind', 'Sam Ex'); await coach.locator('[data-dc-user]', {hasText: 'Sam Example'}).first().click();
-  await coach.locator('#dcOptions li', {hasText: 'SWA Intermediate'}).locator('[data-dc-session]').click();
-  await toast(coach, /Cash received: \$40\.00 for Sam Example\. Sam Example is checked in/);
-  await at(coach, '#dcResult', /Sam Example is checked in · SWA Intermediate/);
-  await at(coach, '#sessions', /Sam Example[\s\S]*Walk-in paid[\s\S]*Received by Coach Dana/);
-  await shot(coach, 'roster-cash-at-door');
+  // Only the owner takes cash (#491): Coach Dana's roster has no Cash at door, and the server refuses her.
+  await coach.goto(BASE + '/roster'); await coach.waitForFunction(() => document.getElementById('doorCashStart'));
+  expect(await coach.isHidden('#doorCashStart') && await coach.isHidden('#doorCashDock'), 'no Cash at door for a coach');
+  expect((await api(coach, '/api/roster', {action: 'door-find', q: 'Sam'})).status === 403, 'the server refuses a coach');
+  // At the door, the owner finds Sam, chooses today's SWA Intermediate practice and takes the cash.
+  await owner.goto(BASE + '/roster'); await owner.waitForFunction(() => document.getElementById('doorCashStart') && !document.getElementById('doorCashStart').hidden);
+  await owner.locator('#doorCashStart:visible, #doorCashDock:visible').first().click();
+  await owner.fill('#dcFind', 'Sam Ex'); await owner.locator('[data-dc-user]', {hasText: 'Sam Example'}).first().click();
+  await owner.locator('#dcOptions li', {hasText: 'SWA Intermediate'}).locator('[data-dc-session]').click();
+  await toast(owner, /Cash received: \$40\.00 for Sam Example\. Sam Example is checked in/);
+  await at(owner, '#dcResult', /Sam Example is checked in · SWA Intermediate/);
+  await shot(owner, 'roster-cash-at-door');
   // Later steps check Sam in themselves: undo today's check-in (the cash stays recorded).
-  const practiceKey = (await api(coach, '/api/roster')).body.sessions.find(s => s.type === 'practice' && s.program === 'Intermediate').key;
-  expect((await api(coach, '/api/roster', {action: 'undo', date: today, sessionKey: practiceKey, userId: 'e2e-family-a', wrestlerId: samId})).status === 200, 'undo the check-in');
+  const practiceKey = (await api(owner, '/api/roster')).body.sessions.find(s => s.type === 'practice' && s.program === 'Intermediate').key;
+  expect((await api(owner, '/api/roster', {action: 'undo', date: today, sessionKey: practiceKey, userId: 'e2e-family-a', wrestlerId: samId})).status === 200, 'undo the check-in');
+  // The coach sees it paid, with who received it.
+  await coach.goto(BASE + '/roster'); await at(coach, '#sessions', /Sam Example[\s\S]*Walk-in paid[\s\S]*Received by Owner/);
   await family.goto(BASE + '/family'); await at(family, '#purchaseList', /SWA Intermediate walk-in[\s\S]*Paid in cash at the academy/);
   await openPayments(owner);
   await at(owner, '#rows', /Sam Example[\s\S]*SWA Intermediate walk-in[\s\S]*Cash[\s\S]*\$40\.00/);
@@ -524,8 +529,8 @@ await step('a coach sees today\'s roster for their program only and can check in
   expect(/Sam Example[\s\S]*No allergies or medical notes[\s\S]*Emergency contact: Jordan Emergency/.test(t), 'a coach sees allergies and the emergency contact for their program');
 });
 
-// ---------- Coaches collect cash for extra practices too, and the site shows who received it (issue #250) ----------
-await step('a coach records Friday Night Live cash; the owner sees Collected by Coach Dana; the family sees paid in cash', async () => {
+// ---------- Who received the cash shows everywhere (issue #250); only the owner takes it since #491 ----------
+await step('the owner records Friday Night Live cash at the door; Collected by Owner; a coach sees it paid; the family sees paid in cash', async () => {
   // Friday Night Live runs today as well for this step. Once Sam has paid for it, today's date can no longer be taken
   // away (issue #272): the owner's save is refused and names the session, so the extra date stays.
   const saveFnl = async (dates, expected = 200) => {
@@ -537,39 +542,39 @@ await step('a coach records Friday Night Live cash; the owner sees Collected by 
   };
   await saveFnl([today, ny(2)]);
   try {
-    // Sam can't book it to pay cash on the site (#482). Coach Dana coaches SWA Intermediate only, and Friday Night Live
-    // belongs to no program: she takes his $10 at the door anyway (member price, from the server).
+    // Sam can't book it to pay cash on the site (#482); the owner takes his $10 at the door (member price, from the server).
     expect((await api(family, '/api/cash-bookings', {action: 'book', source: 'booking', type: 'live', id: 'fnl', date: today, wrestlerId: samId})).status === 409, 'no cash booking on the site');
-    const opts = await api(coach, '/api/roster', {action: 'door-options', userId: 'e2e-family-a', wrestlerId: samId});
+    const opts = await api(owner, '/api/roster', {action: 'door-options', userId: 'e2e-family-a', wrestlerId: samId});
     expect(opts.status === 200 && opts.body.options.some(o => o.key === `live:fnl:${today}` && o.cents === 1000), 'Friday Night Live at the member price: ' + JSON.stringify(opts.body));
-    const atDoor = await api(coach, '/api/roster', {action: 'door-cash', userId: 'e2e-family-a', wrestlerId: samId, sessionKey: `live:fnl:${today}`});
-    expect(atDoor.status === 200 && atDoor.body.doorCash.cents === 1000 && atDoor.body.doorCash.checkedIn, 'Coach Dana takes the cash at the door: ' + JSON.stringify(atDoor.body));
-    expect((await api(coach, '/api/roster', {action: 'undo', date: today, sessionKey: `live:fnl:${today}`, userId: 'e2e-family-a', wrestlerId: samId})).status === 200, 'undo the check-in for later steps');
+    const atDoor = await api(owner, '/api/roster', {action: 'door-cash', userId: 'e2e-family-a', wrestlerId: samId, sessionKey: `live:fnl:${today}`});
+    expect(atDoor.status === 200 && atDoor.body.doorCash.cents === 1000 && atDoor.body.doorCash.checkedIn, 'the owner takes the cash at the door: ' + JSON.stringify(atDoor.body));
+    expect((await api(owner, '/api/roster', {action: 'undo', date: today, sessionKey: `live:fnl:${today}`, userId: 'e2e-family-a', wrestlerId: samId})).status === 200, 'undo the check-in for later steps');
+    // Coach Dana sees it paid and who received it, but can't take or undo cash (#491).
     await coach.goto(BASE + '/roster'); await pickSession(coach, /Friday Night Live/);
-    await at(coach, '#sessions', /Friday Night Live[\s\S]*Sam Example[\s\S]*Received by Coach Dana · \d{1,2}:\d{2} [AP]M[\s\S]*Only the owner can undo cash/);
+    await at(coach, '#sessions', /Friday Night Live[\s\S]*Sam Example[\s\S]*Received by Owner · \d{1,2}:\d{2} [AP]M[\s\S]*Only the owner can undo cash/);
     await shot(coach, 'roster-fnl-cash-received');
     const paid = (await api(coach, '/api/roster')).body.sessions.find(x => x.type === 'live').entries.find(x => x.name === 'Sam Example').cash;
-    expect(paid.status === 'paid' && paid.collectedBy === 'Coach Dana', 'the roster says Coach Dana received it: ' + JSON.stringify(paid));
+    expect(paid.status === 'paid' && paid.collectedBy === 'Owner', 'the roster says the owner received it: ' + JSON.stringify(paid));
     const undo = await api(coach, '/api/roster', {action: 'cash-undo', date: today, orderId: paid.orderId});
     expect(undo.status === 403, 'only the owner can undo cash: ' + JSON.stringify(undo.body));
     // The owner sees who collected it: the Payments list, the per-coach total for today, the filter and the spreadsheet.
     await openPayments(owner); await openRecord(owner); await owner.keyboard.press('Escape'); await owner.waitForSelector('#recordSheet', {state: 'hidden'});
     expect(await owner.evaluate(() => document.activeElement?.id) === 'openRecord', 'Escape closes the record panel and returns focus to the button');
-    await at(owner, '#rows', /Sam Example[\s\S]*Friday Night Live[\s\S]*Cash[\s\S]*Coach Dana/);
+    await at(owner, '#rows', /Sam Example[\s\S]*Friday Night Live[\s\S]*Cash[\s\S]*Owner/);
     // The Today chip sets the dates; the detailed filters sit behind "More filters" (issue #283).
-    await owner.click('#today'); await owner.waitForSelector('#today[aria-pressed="true"]'); await at(owner, '#byCollector', /Coach Dana[\s\S]*\$50\.00 cash · 2 payments/);
-    await owner.click('details.filters summary'); await owner.selectOption('#fCollector', {label: 'Coach Dana'});
-    await owner.waitForFunction(() => [...document.querySelectorAll('#rows tr')].every(tr => /Coach Dana/.test(tr.textContent)) && document.querySelectorAll('#rows tr').length === 2);
+    await owner.click('#today'); await owner.waitForSelector('#today[aria-pressed="true"]'); await at(owner, '#byCollector', /Owner[\s\S]*\$50\.00 cash · 2 payments/);
+    await owner.click('details.filters summary'); await owner.selectOption('#fCollector', {label: 'Owner'});
+    await owner.waitForFunction(() => [...document.querySelectorAll('#rows tr')].every(tr => /Owner/.test(tr.textContent)) && document.querySelectorAll('#rows tr').length === 2);
     await at(owner, '#tOffline', /\$50\.00/);
-    await at(owner, '#collectedRows', /Sam Example[\s\S]*Friday Night Live[\s\S]*Coach Dana/);
+    await at(owner, '#collectedRows', /Sam Example[\s\S]*Friday Night Live[\s\S]*Owner/);
     await shot(owner, 'payments-collected-by');
     const csv = await owner.evaluate(async () => (await fetch(document.querySelector('#csv').href)).text());
-    expect(/^Paid on,Status,Paid via,Method,Collected by,/.test(csv) && /,cash,Coach Dana,live,/.test(csv) && !/coach\.dana@example\.test/.test(csv), 'the spreadsheet has Collected by: ' + csv.slice(0, 200));
+    expect(/^Paid on,Status,Paid via,Method,Collected by,/.test(csv) && /,cash,Owner,live,/.test(csv), 'the spreadsheet has Collected by: ' + csv.slice(0, 200));
     const books = await api(owner, '/api/financials');
-    expect(books.body.lines.some(l => /Friday Night Live/.test(l.description) && l.collectedBy === 'Coach Dana'), 'Income and expenses shows who collected it');
+    expect(books.body.lines.some(l => /Friday Night Live/.test(l.description) && l.collectedBy === 'Owner'), 'Income and expenses shows who collected it');
     // The family sees it was paid in cash at the academy, not who took it.
     await family.goto(BASE + '/family'); await at(family, '#purchaseList', /Friday Night Live[\s\S]*Paid in cash at the academy on/);
-    expect(!/Coach Dana/.test(await text(family, '#purchaseList')), 'the family is not told which coach took the cash');
+    expect(!/Owner|Collected by/.test(await text(family, '#purchaseList')), 'the family is not told who took the cash');
     const refused = await saveFnl([ny(2)], 409);
     expect(refused.body.blocked.length === 1 && /^Friday Night Live on .* has 1 paid booking$/.test(refused.body.blocked[0]), 'removing a paid date is refused in plain words: ' + JSON.stringify(refused.body));
     await owner.goto(BASE + '/security-log'); await at(owner, 'main', /Academy settings saved[\s\S]*extra practice added: Friday Night Live|Friday Night Live: dates changed/);
@@ -587,7 +592,7 @@ await step('family opens Friday Night Live on the booking page: member price, no
   await family.waitForSelector('#review:not([hidden])');
   await at(family, '#details', /Extra practice\s*Friday Night Live[\s\S]*Wrestler\s*Sam Example[\s\S]*Total\s*\$10\.00[\s\S]*Member price/);
   expect(await family.isHidden('#payChoice') && await family.isHidden('#cashBox') && await family.isHidden('#payBox'), 'no cash option online for Friday Night Live');
-  await at(family, '#notice', /Online payment isn’t open yet\. Come to the academy and pay a coach in cash\./);
+  await at(family, '#notice', /Online payment isn’t open yet\. Come to the academy and pay in cash\./);
   await shot(family, 'fnl-no-cash-online');
 });
 
@@ -707,7 +712,7 @@ await step('a clinic offers no cash option online; the owner records the cash at
   await at(family, '#details', /2 spots left/);
   // Online checkout is closed in this walkthrough and families get no cash option (#482): the page says to pay a coach.
   expect(await family.isHidden('#payChoice') && await family.isHidden('#cashBox') && await family.isHidden('#payBox'), 'no cash option online for a clinic');
-  await at(family, '#notice', /Online payment isn’t open yet\. Come to the academy and pay a coach in cash\./);
+  await at(family, '#notice', /Online payment isn’t open yet\. Come to the academy and pay in cash\./);
   const refused = await api(family, '/api/cash-bookings', {action: 'book', source: 'booking', type: 'event', id: 'spring-clinic', wrestlerId: samId});
   expect(refused.status === 409, 'the site refuses a cash booking: ' + JSON.stringify(refused.body));
   await shot(family, 'clinic-no-cash-online');

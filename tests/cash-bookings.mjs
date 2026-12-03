@@ -80,7 +80,7 @@ const entry = async (date, prefix, name, scope = ownerScope) => (await roster.ro
 
 // ---------- Booking: amount from quotes.ts, never from the browser ----------
 fam('p1');
-r0: { const site = await viaSite(cashApi, '/api/cash-bookings', walk()); assert.equal(site.status, 409, 'the site offers no cash booking (issue #482): ' + JSON.stringify(site.body)); assert.equal(site.body.error, 'Pay online to book this. To pay cash instead, pay a coach at the academy.'); }
+r0: { const site = await viaSite(cashApi, '/api/cash-bookings', walk()); assert.equal(site.status, 409, 'the site offers no cash booking (issue #482): ' + JSON.stringify(site.body)); assert.equal(site.body.error, 'Pay online to book this. To pay cash instead, pay at the academy.'); }
 let r = await send(cashApi, '/api/cash-bookings', walk(today, {amountCents: 1, cents: 1, price: 1, baseCents: 1, teamCode: 'NOPE'}));
 assert.equal(r.status, 200, JSON.stringify(r.body));
 assert.equal(r.body.booking.amountCents, 4000, 'the walk-in price from quotes.ts, not the browser');
@@ -141,15 +141,19 @@ assert.equal(r.status, 200, 'an unpaid cash booking can be checked in');
 e = r.body.sessions.find(s => s.key.startsWith('practice:Intermediate:')).entries.find(x => x.name === 'Jo One');
 assert.ok(e.checkedInAt); assert.equal(e.cash.status, 'due', 'the amount due stays visible after check-in');
 
-// ---------- Cash received: coaches for their own programs, today ----------
+// ---------- Cash received: the owner only since #491 (coaches, their programs, today, from #250 to Dec 3) ----------
 as({kind: 'coach', id: 'coach-2', programs: ['Elementary']});
 r = await send(rosterApi, '/api/roster', {action: 'cash', date: today, bookingId: b1});
 assert.equal(r.status, 403, 'not a practice in their programs');
 as({kind: 'coach', id: 'coach-1'});
 assert.equal((await send(rosterApi, '/api/roster', {action: 'cash', date: tomorrow, bookingId: b1t})).status, 403, 'coaches: today only');
 assert.equal((await cash.receiveCash(b1t, {id: 'coach-1', name: 'Coach Dana', email: 'dana@example.test'}, {role: 'coach', programs: ['Intermediate']})).status, 403, 'also refused in the library');
-r = await send(rosterApi, '/api/roster', {action: 'cash', date: today, bookingId: b1});
-assert.equal(r.status, 200, JSON.stringify(r.body));
+assert.equal((await send(rosterApi, '/api/roster', {action: 'cash', date: today, bookingId: b1})).body.error, 'Only the academy owner takes cash payments.', 'even their own program today (#491)');
+// Before #491 a coach's Cash received was recorded under their name. That record is made here as it was then, for the
+// checks below and the 3-year cleanup of a removed coach's records.
+const got = await cash.receiveCash(b1, {id: 'coach-1', name: 'Coach Dana', email: 'dana@example.test'}, {role: 'owner'});
+r = {status: got.status, body: {orderId: got.orderId, sessions: await roster.rosterFor(today, {role: 'owner'})}};
+assert.equal(r.status, 200, JSON.stringify(got));
 const o1 = r.body.orderId;
 let order = sqlite.prepare('SELECT * FROM orders WHERE id=?').get(o1), pricing = JSON.parse(order.pricing);
 assert.equal(order.status, 'paid'); assert.equal(order.source, 'offline'); assert.equal(order.kind, 'walkin'); assert.equal(order.amount_cents, 4000);
@@ -162,8 +166,8 @@ assert.ok(sqlite.prepare("SELECT 1 FROM notifications WHERE kind='payment_record
 e = r.body.sessions.find(s => s.key.startsWith('practice:Intermediate:')).entries.find(x => x.name === 'Jo One');
 same(e.sources, ['Walk-in paid']); assert.equal(e.cash.status, 'paid'); assert.equal(e.cash.collectedBy, 'Coach Dana'); assert.ok(e.cash.collectedAt);
 // Recorded once: a second tap, another device, or the owner on Payments.
-assert.equal((await send(rosterApi, '/api/roster', {action: 'cash', date: today, bookingId: b1})).status, 409);
 as({kind: 'owner', id: 'owner-id'});
+assert.equal((await send(rosterApi, '/api/roster', {action: 'cash', date: today, bookingId: b1})).status, 409);
 assert.equal((await send(payApi, '/api/payments', {action: 'cash-received', bookingId: b1})).status, 409);
 assert.equal((await send(payApi, '/api/payments', {action: 'record', userId: 'p1', wrestlerId: 'w1', kind: 'walkin', program: 'Intermediate', date: today, practiceId: `Intermediate:${today}:18:00`, method: 'cash'})).status, 409, 'no second offline payment');
 assert.equal(sqlite.prepare("SELECT count(*) n FROM orders WHERE dedupe_key=? AND status='paid'").get(row(b1).dedupe_key).n, 1);
@@ -217,7 +221,7 @@ assert.equal(row(r.body.booking.id).base_cents, 2000); assert.equal(row(r.body.b
 const bLive4 = r.body.booking.id;
 const review = await send(load('app/api/booking-review/route.ts'), '/api/booking-review', {type: 'live', id: 'fnl', date: ny(2), wrestlerId: 'w4'});
 // No cash option online (issue #482): with online payment closed, the review says to pay a coach at the academy.
-assert.equal(review.body.cashEnabled, false); assert.equal(review.body.paymentsEnabled, false); assert.match(review.body.review.message, /Come to the academy and pay a coach in cash/);
+assert.equal(review.body.cashEnabled, false); assert.equal(review.body.paymentsEnabled, false); assert.match(review.body.review.message, /Come to the academy and pay in cash/);
 fam('p1');
 const reg = await send(load('app/api/registration/route.ts'), '/api/registration', {wrestlerId: 'w1', program: 'Intermediate', plan: 'walkin', date: ny(5), practiceId: `Intermediate:${ny(5)}:18:00`});
 assert.equal(reg.body.cashEnabled, false, 'walk-ins offer no cash online (issue #482)');

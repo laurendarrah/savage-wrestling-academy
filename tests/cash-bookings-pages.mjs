@@ -149,7 +149,8 @@ for (const role of ['coach', 'owner']) {
   const out = el('sessions').innerHTML, row = name => { const at = out.indexOf(name); return out.slice(out.lastIndexOf('<div class="row', at), out.indexOf('<div class="row', at + 1) > 0 ? out.indexOf('<div class="row', at + 1) : undefined); };
   assert.match(row('Ana Due'), /<span class="badge due">\$40\.00 cash due<\/span>/, 'the amount due on the state line (issue #286)');
   assert.doesNotMatch(row('Ana Due'), /badge ok">Pay at the academy/, 'not shown as a green paid badge');
-  assert.match(row('Ana Due'), /<button class="cash" type="button" data-cash="0:0">Cash received<\/button>/);
+  // Only the owner takes cash (issue #491): a coach sees the amount due and no Cash received.
+  assert.equal(/<button class="cash" type="button" data-cash="0:0">Cash received<\/button>/.test(row('Ana Due')), role === 'owner');
   assert.match(row('Ana Due'), /Checked in/, 'checked in while the cash is still due');
   assert.match(row('Ana Due'), /class="row done owes"/);
   // Who received it (issue #250): "Received by Coach Dana · 5:58 PM".
@@ -160,12 +161,12 @@ for (const role of ['coach', 'owner']) {
   assert.match(out, /<p class="muted meta">1 to pay at the academy \(\$40\.00 due\)<\/p>/, 'under the session\'s header');
   assert.match(html, /\.row \.actions button\.cash\{min-height:44px/, 'Cash received is a full-size tap target under the 56px Check in (issue #286)');
   assert.match(html, /<button class="primary big" type="button" data-checkin=/, 'Check in is the 56px red button');
+  if (role === 'owner') {
   await vm.runInContext('cashReceived(data.sessions[0].entries[0])', ctx); await settle();
   const sent = calls.at(-1).body;
   assert.equal(sent.action, 'cash'); assert.equal(sent.bookingId, 'cb-a'); assert.equal(sent.date, day); assert.ok(!('amountCents' in sent));
   assert.equal(el('status').textContent, 'Cash received: $40.00 for Ana Due. It now counts as paid.');
   assert.match(el('sessions').innerHTML, /Received by Coach Dana · 6:01 PM/);
-  if (role === 'owner') {
     await vm.runInContext('undoCash(data.sessions[0].entries[1])', ctx); await settle();
     const undo = calls.at(-1).body;
     assert.equal(undo.action, 'cash-undo'); assert.equal(undo.orderId, 'ord-b'); assert.equal(undo.reason, 'Tapped by mistake'); assert.equal(undo.confirm, 'void', 'typed VOID (issue #483)');
@@ -205,8 +206,8 @@ for (const role of ['coach', 'owner']) {
 
 // ---------- Help for families, coaches and the owner ----------
 // Issue #482: families pay cash to a coach at the academy, not by booking it on the site.
-assert.match(readFileSync('app/help/screen.html', 'utf8'), /<strong>Paying cash<\/strong>: bookings on the site are paid online \(or free, with <strong>Book<\/strong>\)\. To pay cash instead, come to the academy and pay a coach before practice: they record it and check your wrestler in\./);
-assert.match(readFileSync('app/help/coach/screen.html', 'utf8'), /<strong>Cash at the door<\/strong>: families pay online, so a wrestler paying cash pays you\. Tap <strong>Cash at door<\/strong>[\s\S]*take the cash and tap <strong>Cash received<\/strong> on their row[\s\S]*You can check them in before or after they pay/);
+assert.match(readFileSync('app/help/screen.html', 'utf8'), /<strong>Paying cash<\/strong>: bookings on the site are paid online \(or free, with <strong>Book<\/strong>\)\. To pay cash instead, pay at the academy before practice: the academy records it and checks your wrestler in\./);
+assert.match(readFileSync('app/help/coach/screen.html', 'utf8'), /<strong>Cash<\/strong>: only the owner takes cash payments\. A wrestler who booked to pay cash shows “\$40\.00 cash due”: send them to the owner to pay\. You can still check them in\./);
 assert.match(readFileSync('app/help/owner/screen.html', 'utf8'), /<strong>Cash at the door<\/strong>: families can't book to pay cash on the site[\s\S]*<strong>Paid cash at the door<\/strong>[\s\S]*<strong>Cancel booking<\/strong> to free the spot[\s\S]*<strong>Undo cash<\/strong>/);
 
 console.log('Passed: Register and Book offer Pay online (only when open) and Pay cash at the academy, send no amount and confirm "Pay at the academy: $40.00 due"; the family home lists what is due with Cancel until it starts and Next up says so; the roster shows the amount due with Cash received (Undo for the owner) and check-in still allowed; Payments lists unpaid bookings to record or cancel.');

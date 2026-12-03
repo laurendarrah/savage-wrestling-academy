@@ -155,7 +155,7 @@ const patBooking = {body: {booking: patBooked.booking}};
 as('nobody');
 r = await call('POST', {action: 'checkin', userId: 'p3', wrestlerId: 'w9'});
 assert.deepEqual([r.body.result, r.body.name, r.body.session], ['pay-first', 'Pat', 'SWA Intermediate 6:00 PM']);
-assert.equal(r.body.message, 'Please see a coach and pay $40.00 cash, then check in.');
+assert.equal(r.body.message, 'Please pay $40.00 cash at the academy, then check in.');
 assert.equal(sqlite.prepare("SELECT count(*) AS n FROM attendance WHERE wrestler_id='w9'").get().n, 0, 'not checked in while cash is due');
 as('owner');
 assert.equal((await post(rosterApi, {action: 'cash', date: today, bookingId: patBooking.body.booking.id})).status, 200, 'the coach takes the cash');

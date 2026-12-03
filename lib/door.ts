@@ -10,7 +10,7 @@
 //   scan does, lib/passes.ts checkInNearest), the USA Wrestling card and signed-forms checks (#210, #402) and the
 //   owner's exceptions. It is recorded as checked in by "door:<device id>".
 // - Cash first (issue #481, Justin's decision of Dec 3): a wrestler whose booking still has cash due (pay at the academy,
-//   not yet received) is told to see a coach and pay before checking in. Once Cash received is tapped, they can check
+//   not yet received) is told to pay at the academy before checking in. Once Cash received is tapped, they can check
 //   in here. Free bookings (#476) have nothing due. The roster itself still lets staff check them in (#248).
 // - What the iPad shows is cut down to what a wrestler needs: names and grades on today's roster, then their first name,
 //   the session and, when they can't be checked in, "See a coach" with a short reason. Never a parent's details, a card
@@ -134,7 +134,7 @@ export async function doorCheckIn(who: {userId: unknown; wrestlerId: unknown}, d
     ? {result: 'already', name: firstName(r.name), session: sessionLine({title: r.session, start: r.start}), at: r.checkedInAt, message: 'You’re already checked in.'}
     : {result: 'in', name: firstName(r.name), session: sessionLine({title: r.session, start: r.start}), message: 'Have a great practice!'};
   if (r.cashDue) return {result: 'pay-first', name: firstName(r.name), session: sessionLine({title: r.session, start: r.start}),
-    message: 'Please see a coach and pay ' + dollars(r.cashDue) + ' cash, then check in.'};
+    message: 'Please pay ' + dollars(r.cashDue) + ' cash at the academy, then check in.'};
   if (r.notOnRoster) return {result: 'not-today', message: 'You’re not on today’s list. Please see a coach.'};
   if (r.cardBlocked || r.documentsMissing) {
     const name = (await doorName(who.userId, who.wrestlerId)) ?? undefined;

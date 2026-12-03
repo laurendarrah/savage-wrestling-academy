@@ -1,7 +1,7 @@
-// Issue #482 (Justin, Dec 3: "do not give cash options online"; asked how cash is then taken, he chose coaches and the
-// owner recording it at the door): on the roster, Paid cash at the door finds a wrestler in any family account, lists
-// today's sessions this person can take cash for with the server's price, then records the cash under their name (the
-// same offline payment as Cash received) and checks the wrestler in. No "Pay at the academy: $X due" email is sent.
+// Issue #482 (Justin, Dec 3: "do not give cash options online") and #491 ("only i should be able to receive cash in person
+// payments not my coaches"): on the roster, Paid cash at the door finds a wrestler in any family account, lists today's
+// practices and extra practices with the server's price, then records the cash under the owner's name (the same offline
+// payment as Cash received) and checks the wrestler in. Coaches can't. No "Pay at the academy: $X due" email is sent.
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
@@ -66,44 +66,42 @@ const send = async (route, url, body) => { const r = await route.POST(new Reques
 const as = a => { actor = a; };
 const door = body => send(rosterApi, '/api/roster', body);
 
-// ---------- Coach Dana (SWA Intermediate) finds Jo ----------
+// ---------- A coach can't take cash (#491) ----------
 as(coach('dana'));
+for (const body of [{action: 'door-find', q: 'jo'}, {action: 'door-options', userId: 'p1', wrestlerId: 'w1'}, {action: 'door-cash', userId: 'p1', wrestlerId: 'w1', sessionKey: `practice:Intermediate:${today}:18:00`}]) {
+  const r = await door(body); assert.equal(r.status, 403, body.action); assert.equal(r.body.error, 'Only the academy owner takes cash payments.');
+}
+
+// ---------- The owner finds Jo ----------
+as({kind: 'owner', id: 'owner-id'});
 assert.deepEqual((await door({action: 'door-find', q: 'j'})).body.matches, [], 'two letters at least');
 let r = await door({action: 'door-find', q: 'jo'});
 assert.equal(r.status, 200);
 assert.equal(JSON.stringify(r.body.matches), JSON.stringify([{userId: 'p1', wrestlerId: 'w1', name: 'Jo One', grade: 'Grade 8', parent: 'Parent p1'}]), 'name, grade and parent only');
 assert.equal((await door({action: 'door-find', q: 'two'})).body.matches[0].name, 'Kim Two', 'any family account, by first or last name');
 
-// Today's sessions Dana can take cash for, priced by the server: her program's practice and Friday Night Live.
+// Today's sessions, priced by the server: Friday Night Live and SWA Intermediate for Jo; SWA Development isn't his grade.
 r = await door({action: 'door-options', userId: 'p1', wrestlerId: 'w1'});
-assert.equal(JSON.stringify(r.body.options.map(o => [o.title, o.cents, o.note])),
-  JSON.stringify([['Friday Night Live 5:00 PM', 2000, ''], ['SWA Intermediate 6:00 PM', 4000, '']]), 'no SWA Development practice: not hers');
+const opt = title => r.body.options.find(o => o.title.startsWith(title));
+assert.equal(opt('Friday Night Live 5:00 PM').cents, 2000); assert.equal(opt('SWA Intermediate 6:00 PM').cents, 4000);
+assert.ok(opt('SWA Development').note, 'not his grade: why, and no button');
 
 // ---------- Record the cash and check in ----------
-const key = r.body.options.find(o => o.title.startsWith('SWA Intermediate')).key;
+const key = opt('SWA Intermediate').key;
 r = await door({action: 'door-cash', userId: 'p1', wrestlerId: 'w1', sessionKey: key});
 assert.equal(r.status, 200, JSON.stringify(r.body));
 assert.equal(JSON.stringify([r.body.doorCash.cents, r.body.doorCash.wrestler, r.body.doorCash.checkedIn, r.body.doorCash.session]), JSON.stringify([4000, 'Jo One', true, 'SWA Intermediate 6:00 PM']));
 const order = sqlite.prepare('SELECT * FROM orders WHERE id=?').get(r.body.doorCash.orderId);
 assert.equal(order.status, 'paid'); assert.equal(order.source, 'offline'); assert.equal(order.amount_cents, 4000); assert.equal(order.kind, 'walkin');
 assert.equal(sqlite.prepare("SELECT status FROM cash_bookings WHERE wrestler_id='w1'").get().status, 'paid', 'the same booking-and-Cash-received records');
-const entry = r.body.sessions.find(s => s.key === key).entries.find(e => e.name === 'Jo One');
-assert.ok(entry.checkedInAt, 'checked in'); assert.equal(entry.cash.collectedBy, 'Coach Dana', 'recorded under the coach’s name');
+assert.ok(r.body.sessions.find(s => s.key === key).entries.find(e => e.name === 'Jo One').checkedInAt, 'checked in');
 assert.equal(sqlite.prepare("SELECT count(*) AS n FROM notifications WHERE kind='cash_booking'").get().n, 0, 'no "Pay at the academy: $X due" email');
-// Once is enough.
 assert.equal((await door({action: 'door-cash', userId: 'p1', wrestlerId: 'w1', sessionKey: key})).status, 409, 'not twice');
-r = await door({action: 'door-options', userId: 'p1', wrestlerId: 'w1'});
-assert.equal(r.body.options.find(o => o.key === key).note, 'Already on this roster.');
-
-// ---------- Reach: a coach takes cash only for their own programs' practices and extra practices ----------
-const devKey = `practice:Elementary:${today}:18:00`;
-assert.equal((await door({action: 'door-cash', userId: 'p2', wrestlerId: 'w2', sessionKey: devKey})).status, 404, 'not another program’s practice');
-as({kind: 'owner', id: 'owner-id'});
-r = await door({action: 'door-options', userId: 'p2', wrestlerId: 'w2'});
-assert.ok(r.body.options.some(o => o.key === devKey && o.cents === 3500), 'the owner can take any practice');
+assert.equal((await door({action: 'door-options', userId: 'p1', wrestlerId: 'w1'})).body.options.find(o => o.key === key).note, 'Already on this roster.');
 r = await door({action: 'door-cash', userId: 'p2', wrestlerId: 'w2', sessionKey: `live:fnl:${today}`});
 assert.equal(r.status, 200, JSON.stringify(r.body)); assert.equal(r.body.doorCash.cents, 2000); assert.equal(r.body.doorCash.checkedIn, true);
 // A made-up wrestler, a made-up family, a bad request.
+const devKey = `practice:Elementary:${today}:18:00`;
 assert.equal((await door({action: 'door-cash', userId: 'p9', wrestlerId: 'w9', sessionKey: devKey})).status, 404);
 assert.equal((await door({action: 'door-cash', userId: 'p1', wrestlerId: 'w9', sessionKey: devKey})).status, 404);
 assert.equal((await door({action: 'door-cash', userId: 7})).status, 400);
@@ -111,13 +109,13 @@ assert.equal((await door({action: 'door-cash', userId: 7})).status, 400);
 // ---------- Families can't book cash on the site ----------
 as({kind: 'user', id: 'p1', email: 'p1@example.test'});
 r = await send(cashApi, '/api/cash-bookings', {action: 'book', source: 'booking', type: 'live', id: 'fnl', date: tomorrow, wrestlerId: 'w1'});
-assert.equal(r.status, 409); assert.equal(r.body.error, 'Pay online to book this. To pay cash instead, pay a coach at the academy.');
+assert.equal(r.status, 409); assert.equal(r.body.error, 'Pay online to book this. To pay cash instead, pay at the academy.');
 
 // ---------- The roster page ----------
 const page = readFileSync('app/roster/screen.html', 'utf8');
 assert.match(page, /<button type="button" id="doorCashStart" class="scan">Cash at door<\/button>/);
 assert.match(page, /<section id="doorCash" hidden aria-labelledby="dcTitle"><div class="session-head"><h2 id="dcTitle">Paid cash at the door<\/h2>/);
-assert.match(page, /\$\('doorCashStart'\)\.hidden=\$\('doorCashDock'\)\.hidden=none\|\|data\.date!==data\.today;/, 'today only');
+assert.match(page, /\$\('doorCashStart'\)\.hidden=\$\('doorCashDock'\)\.hidden=none\|\|data\.date!==data\.today\|\|data\.role!=='owner';/, 'today only, owner only');
 assert.match(page, /call\('\/api\/roster',\{action:'door-cash',userId:dcPick\.userId,wrestlerId:dcPick\.wrestlerId,sessionKey:b\.dataset\.dcSession\}\)/, 'the price is never sent');
 
-console.log('Passed: Paid cash at the door: staff find a wrestler, see today’s sessions with the server’s price, record the cash under their name and check them in; coaches only for their programs and extra practices; families get no cash option online.');
+console.log('Passed: Paid cash at the door: the owner finds a wrestler, sees today’s sessions with the server’s price, records the cash and checks them in; coaches can’t take cash; families get no cash option online.');

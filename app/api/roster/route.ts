@@ -55,17 +55,19 @@ export const POST = withApi(POST_); async function POST_(request: Request) {
     const {status, ...result} = r;
     return reply({ok: true, scan: result, sessions: await rosterFor(input.date, s.scope)});
   }
-  // Cash received for a walk-in or extra practice booked to pay at the academy (issue #248). Coaches: today, their
-  // programs' practices and every extra practice (issue #250).
+  // Only the owner takes cash in person (issue #491; Justin, Dec 3): Cash received and Cash at door are the owner's.
+  // Coaches still check wrestlers in and see who has cash due.
+  if (['cash', 'door-find', 'door-options', 'door-cash'].includes(input?.action) && s.scope.role !== 'owner')
+    return reply({error: 'Only the academy owner takes cash payments.'}, 403);
+  // Cash received for a walk-in or extra practice booked to pay at the academy (issue #248).
   if (input?.action === 'cash') {
     if (!validDate(input.date) || typeof input.bookingId !== 'string' || input.bookingId.length > 100) return reply({error: 'Choose a booking.'}, 400);
-    if (s.scope.role === 'coach' && input.date !== academyToday()) return reply({error: 'Coaches can record cash for today only.'}, 403);
     const r = await receiveCash(input.bookingId, await s.collector!(), s.scope);
     if (r.status !== 200) return reply({error: r.error}, r.status);
     return reply({ok: true, orderId: r.orderId, sessions: await rosterFor(input.date, s.scope)});
   }
   // Paid cash at the door (issue #482): find a wrestler in any family account, see today's sessions they could pay for
-  // with their price, then record the cash and check them in. Today only, for coaches and the owner alike.
+  // with their price, then record the cash and check them in. Today only; the owner's (#491).
   if (input?.action === 'door-find') {
     if (await rateLimited(request, 'door-find:' + s.actor, 120)) return reply({error: 'Slow down a little, then search again.'}, 429);
     return reply({ok: true, ...(await staffFind(input.q))});

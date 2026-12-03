@@ -86,7 +86,7 @@ fam('p1');
 assert.equal((await viaSite(cashApi, '/api/cash-bookings', book('w1', 'camp'))).status, 409, 'the site offers no cash booking for a camp (issue #482)');
 let r = await send(reviewApi, '/api/booking-review', {type: 'event', id: 'camp', wrestlerId: 'w1'});
 assert.equal(r.status, 200); assert.equal(r.body.cashEnabled, false, 'no cash option online (issue #482): an event is paid online, or in cash at the academy'); assert.equal(r.body.paymentsEnabled, false);
-assert.match(r.body.review.message, /Online payment isn’t open yet. Come to the academy and pay a coach in cash./); assert.doesNotMatch(r.body.review.message, /pay the academy; your spot is confirmed once/);
+assert.match(r.body.review.message, /Online payment isn’t open yet. Come to the academy and pay in cash./); assert.doesNotMatch(r.body.review.message, /pay the academy; your spot is confirmed once/);
 assert.equal(r.body.review.seatsLeft, 2);
 r = await send(cashApi, '/api/cash-bookings', book('w1', 'camp', undefined, {amountCents: 1}));
 assert.equal(r.status, 200, JSON.stringify(r.body));
