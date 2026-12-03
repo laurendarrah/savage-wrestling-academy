@@ -308,6 +308,8 @@ reset();
 // Issue #466 folds finished semesters into a closed Past semesters section and tints each semester, so schedules was
 // frozen again.
 // Issue #468 makes each semester group a drop-down, so schedules was frozen again.
+// Issue #487 adds Members only to camps and events (the editor's checkbox and the saved event), so the event records were
+// frozen again.
 // Issue #363 (the owner renames programs) put the name field back in the programs editor and shows the owner's own
 // names in the page's copy of the programs, so ownerPrograms was frozen again.
 // Issue #341 (the design pass on the owner screens) redrew every section's markup on purpose: the shared title row, the

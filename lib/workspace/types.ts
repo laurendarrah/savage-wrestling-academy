@@ -34,6 +34,8 @@ export type EventSession = {date: string; start: string; end: string};
 
 export type AcademyEvent = {
   id?: string | null;
+  // Only wrestlers with an active membership can book it (issue #487).
+  membersOnly?: boolean;
   name: string;
   type: string;
   gradeRange?: string;

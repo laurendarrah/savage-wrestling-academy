@@ -224,6 +224,8 @@ export async function quoteBooking(userId: string, input: any, opts?: QuoteOptio
   }
   const event = catalog.events.find((e: any) => e.id === input.id);
   if (!event) return fail(409, 'This event is archived or no longer available.');
+  // Members only (issue #487; Justin, Dec 3: "Exclusive Members-Only Opportunities"): an active membership is needed.
+  if (event.membersOnly && !member) return fail(403, `${event.name} is for SWA members only. ${w.name} needs an active membership to sign up.`, {membersOnly: true});
   // A full event is simply full: there are no waitlists (decision Q10 in #197, issue #210).
   const fullError = () => fail(409, 'This event is full.');
   const option = input.option || 'full';
@@ -239,14 +241,15 @@ export async function quoteBooking(userId: string, input: any, opts?: QuoteOptio
   const left = slots === null ? null : await seatsLeft(event.id, eventDates, slots, 'event', {userId, wrestlerId: w.id});
   if (left !== null && left <= 0) return fullError();
   const baseCents = option === 'full' ? event.cents : event.dayCents;
-  const memberDiscount = member && event.type === 'Camp' && baseCents !== null ? Math.round(baseCents * .1) : 0;
+  // 10% off camps and clinics for members (Justin's perks, Dec 3, issue #485: "10% Off Camps & Clinics"; camps only before).
+  const memberDiscount = member && (event.type === 'Camp' || event.type === 'Clinic') && baseCents !== null ? Math.round(baseCents * .1) : 0;
   const review = {
     type: 'event', title: event.name, wrestler: w.name, dates: option === 'full' ? event.dates : [option], baseCents,
     // Times of the chosen days, for the review only (issue #189). Days without one show "Time to be announced".
     schedule: (event.schedule ?? []).filter((x: any) => eventDates.includes(x.date)),
     cents: baseCents === null ? null : baseCents - memberDiscount, memberDiscountCents: memberDiscount, seatsLeft: left, status: 'registration_review',
     // No cash option online (#482): while online payment is closed, the family pays a coach at the academy.
-    message: (memberDiscount ? 'Your membership is active, so the 10% member discount for camps is applied.' : 'The price shown is the full price for this event.')
+    message: (memberDiscount ? 'Your membership is active, so the 10% member discount for camps and clinics is applied.' : 'The price shown is the full price for this event.')
       + (baseCents !== null && !opts?.checkoutKinds?.has('event') ? ' Online payment isn’t open yet. Come to the academy and pay in cash.' : tail(opts, baseCents === null ? null : 'event'))
   };
   const charge: Charge | null = baseCents === null ? null : {

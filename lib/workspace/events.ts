@@ -76,5 +76,7 @@ export function eventFromForm(form: FormValues, fields: FormList, saved: Academy
   const schedule = eventFormSchedule(days);
   if (!schedule) return {error: EVENT_TIME_ERROR};
   return {value: {archived: saved?.archived ?? false, archivedAt: saved?.archivedAt ?? null, id: saved?.id || newId(), name: v.name.trim(), gradeRange: (v.gradeRange ?? '').trim(),
-    description: (v.description ?? '').trim(), type: v.type, dates, schedule, date: eventDateLabel({dates}), price: Math.round(price * 100) / 100, day: day === null ? null : Math.round(day * 100) / 100, slots}};
+    description: (v.description ?? '').trim(), type: v.type, dates, schedule, date: eventDateLabel({dates}), price: Math.round(price * 100) / 100, day: day === null ? null : Math.round(day * 100) / 100, slots,
+    // Members only (issue #487): the editor's checkbox; on means only wrestlers with an active membership can book it.
+    membersOnly: v.membersOnly === 'on'}};
 }
