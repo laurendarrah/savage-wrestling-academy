@@ -575,6 +575,26 @@ await step('a coach records Friday Night Live cash; the owner sees Collected by 
   }
 });
 
+// Issue #475: the page a family uses from the calendar, not only the API. Sam books the next Friday Night Live to pay
+// cash: the receipt shows the member price, Confirm booking says "You’re booked", and his family account shows it due.
+// The booking is canceled at the end so later steps see the academy as it was.
+await step('family books Friday Night Live on the booking page to pay cash, then cancels it', async () => {
+  await family.goto(BASE + `/booking?type=live&id=fnl&date=${ny(2)}`); await family.waitForSelector('#wrestlerChips [data-wrestler]');
+  await waitText(family, 'h1', /Friday Night Live/); await waitText(family, '#kind', /Extra practice/);
+  await family.waitForSelector('#payChoice:not([hidden])');
+  await at(family, '#details', /Extra practice\s*Friday Night Live[\s\S]*Wrestler\s*Sam Example[\s\S]*Total\s*\$10\.00[\s\S]*Member price/);
+  expect(!(await family.isVisible('#payOnlineOption')) && await family.isVisible('#cashBox'), 'Pay cash at the academy is offered for Friday Night Live while online payment is closed');
+  await at(family, '#cashHint', /Book now and pay \$10\.00 in cash at the practice/);
+  await family.click('#cashButton');
+  await at(family, '#cashDone', /Pay at the academy: \$10\.00 due[\s\S]*Sam Example[\s\S]*Friday Night Live/);
+  await shot(family, 'fnl-cash-booked');
+  await family.goto(BASE + '/family'); await at(family, '#purchaseList', /Friday Night Live[\s\S]*\$10\.00 due/);
+  const mine = (await api(family, '/api/cash-bookings')).body.bookings.find(b => b.kind === 'live' && b.date === ny(2));
+  expect(mine, 'the Friday Night Live booking is in the family’s list');
+  const canceled = await api(family, '/api/cash-bookings', {action: 'cancel', id: mine.id});
+  expect(canceled.status === 200 && !canceled.body.bookings.some(b => b.id === mine.id), 'the family cancels it before it starts: ' + JSON.stringify(canceled.body));
+});
+
 // ---------- Private lessons ----------
 await step('coach adds an opening; owner sets prices; family reviews a lesson; owner records it; coach sees the booking', async () => {
   await openingForm(coach);
