@@ -445,7 +445,7 @@ await step('a walk-in offers no cash option online; the owner takes $40 with Cas
   await at(family, '#payNotice', /Online payment for walk-ins isn’t open yet\. Come to the practice and pay in cash at the academy/);
   await shot(family, 'register-no-cash-online');
   // Only the owner takes cash (#491): Coach Dana's roster has no Cash at door, and the server refuses her.
-  await coach.goto(BASE + '/roster'); await coach.waitForFunction(() => document.getElementById('doorCashStart'));
+  await coach.goto(BASE + '/roster'); await coach.waitForSelector('#switcher [data-session]');
   expect(await coach.isHidden('#doorCashStart') && await coach.isHidden('#doorCashDock'), 'no Cash at door for a coach');
   expect((await api(coach, '/api/roster', {action: 'door-find', q: 'Sam'})).status === 403, 'the server refuses a coach');
   // At the door, the owner finds Sam, chooses today's SWA Intermediate practice and takes the cash.

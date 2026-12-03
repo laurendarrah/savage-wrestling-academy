@@ -162,7 +162,7 @@ const row = (p, name) => { const out = p.el('sessions').innerHTML, at = out.inde
 {
   assert.match(html, /<div class="mat-bar"><div class="mat-bar__in"><a id="home" class="swa-back" href="\/">← Back<\/a><h1>Check-in<\/h1><button type="button" id="scanStart" class="scan">/);
   assert.match(html, /body\[data-swa-page="\/roster"\] \.tools\{display:flex;align-items:flex-end;/, 'the date, Find a wrestler and ⋯ line up (issue #489)');
-  assert.match(html, /<div class="dock"><div class="dock__in"><button type="button" id="scanDock" class="primary big">Scan a pass<\/button><button type="button" id="doorCashDock" class="big">Paid cash at the door<\/button><\/div><\/div>/, 'Scan a pass at the thumb, and Paid cash at the door (issue #482)');
+  assert.match(html, /<div class="dock"><div class="dock__in"><button type="button" id="scanDock" class="primary big">Scan a pass<\/button><button type="button" id="doorCashDock" class="big" hidden>Paid cash at the door<\/button><\/div><\/div>/, 'Scan a pass at the thumb, and Paid cash at the door (issue #482)');
   assert.match(script, /\$\('scanStart'\)\.onclick=startScan;\$\('scanDock'\)\.onclick=startScan;/, 'both Scan buttons open the same camera flow');
   assert.match(html, /<div class="sessions" id="sessionBar"><div id="switcher"><div class="sessions__in" aria-hidden="true"><span class="skeleton"><\/span>/, 'skeleton tabs while loading');
   // The header box and the phone row (design pass): a thin outline with the red bar on the left; on a phone the name
