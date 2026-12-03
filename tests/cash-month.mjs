@@ -90,7 +90,7 @@ assert.equal(await onRoster(ny(40), 'w1'), false, 'not after it');
 // Paid again before it ends: the next month starts where this one ends.
 r = await preview('w1');
 assert.deepEqual(r.body.covers, {from: first.term_end, to: paidThroughAfter(first.term_end, 1), after: true});
-r = await record('w1', {method: 'check'});
+r = await record('w1', {method: 'venmo'});
 const second = row(r.body.orderId);
 assert.deepEqual([second.term_start, second.term_end], [first.term_end, paidThroughAfter(first.term_end, 1)]);
 assert.ok(await onRoster(ny(40), 'w1'), 'the second month continues with no gap');

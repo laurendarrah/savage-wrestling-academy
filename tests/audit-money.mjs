@@ -76,7 +76,7 @@ assert.ok(readFileSync('app/coach-pay/screen.html', 'utf8').includes('refunded')
 
 // ---------- M2a: a practice time change keeps walk-ins, cash bookings and check-ins ----------
 const d = ny(2), practiceId = `Intermediate:${d}:18:00`;
-r = await offline.recordOffline({userId: 'p1', wrestlerId: 'w1', kind: 'walkin', program: 'Intermediate', date: d, practiceId, method: 'check'}, 'owner-id');
+r = await offline.recordOffline({userId: 'p1', wrestlerId: 'w1', kind: 'walkin', program: 'Intermediate', date: d, practiceId, method: 'venmo'}, 'owner-id');
 assert.equal(r.status, 200, r.error); const walkinOrder = r.orderId;
 r = await cashLib.bookCash({id: 'p3', email: 'p3@example.test'}, {source: 'membership', plan: 'walkin', wrestlerId: 'w3', program: 'Intermediate', date: d, practiceId});
 assert.equal(r.status, 200, r.error); const cashBooking = r.booking.id;
