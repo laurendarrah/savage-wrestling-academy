@@ -156,8 +156,34 @@ assert.equal(schedule.seasonFromForm({start: '2027-03-01', end: '2027-02-01'}, f
   assert.equal(saved[0].program, 'Advanced', 'the saved list keeps its order');
   assert.deepEqual(plain(schedule.seasonGroups([], [])), []);
   const portal = readFileSync('app/portal.html', 'utf8');
-  assert.match(portal, /\$\{data\.seasons\.length\?W\.seasonGroups\(data\.seasons,programs\.map\(p=>p\.id\)\)\.map\(g=>`<h3 class="season-group">\$\{esc\(g\.name\)\}<\/h3><ul class="items">\$\{g\.items\.map\(\(\{season:s,index:i\}\)=>`<li>/);
+  assert.match(portal, /function seasonGroupsHtml\(groups\)\{return groups\.map\(g=>`<section class="season-block season-\$\{\(\{Winter:'winter',Spring:'spring',Summer:'summer',Fall:'fall'\}\)\[g\.name\]\|\|'other'\}"><h3 class="season-group">\$\{esc\(g\.name\)\}<\/h3><ul class="items">\$\{g\.items\.map\(\(\{season:s,index:i\}\)=>`<li>/);
+  // Each semester is its own tinted panel (issue #466), one tint per season.
+  assert.match(portal, /<\/ul><\/section>`\)\.join\(''\)\}\n/);
+  for (const k of ['winter', 'spring', 'summer', 'fall']) {
+    assert.ok(portal.includes(`.season-${k}{--sb-bg:var(--swa-season-${k}-bg);--sb-head:var(--swa-season-${k}-head);--sb-line:var(--swa-season-${k}-line)}`), k);
+    assert.match(readFileSync('public/savage.css', 'utf8'), new RegExp(`--swa-season-${k}-bg:#[0-9A-F]{6}; --swa-season-${k}-head:#[0-9A-F]{6}; --swa-season-${k}-line:#[0-9A-F]{6};`));
+  }
+  assert.match(portal, /\$\{data\.seasons\.length\?seasonsList\(\):emptyState\('No semesters yet\./);
   assert.match(portal, /<select name="season"><option>Winter<\/option><option>Spring<\/option><option>Summer<\/option><option>Fall<\/option><\/select>/, 'the same four as the form');
+}
+// Issue #466 (Justin: "make it so i can hide old semesters"): a semester that ended before today goes under Past
+// semesters, closed until opened; current and upcoming ones stay grouped as above. Today's last day still counts as current.
+{
+  const sem = (season, program, start, end) => ({season, program, start, end, weekly: []});
+  const saved = [sem('Fall', 'Elementary', '2026-09-08', '2026-11-30'), sem('Winter', 'Elementary', '2026-12-01', '2027-02-28'),
+    sem('Spring', 'Elementary', '2027-03-01', '2027-05-31'), sem('Fall', 'Advanced', '2026-09-08', '2026-12-03'), sem('Summer', 'Elementary', '2026-06-01', '2026-08-01')];
+  const sec = plain(schedule.seasonSections(saved, ['Elementary', 'Intermediate', 'Advanced', 'Womens'], '2026-12-03'));
+  const names = groups => groups.map(g => g.name + ': ' + g.items.map(x => x.index).join(','));
+  assert.deepEqual(names(sec.current), ['Winter: 1', 'Spring: 2', 'Fall: 3'], 'a semester ending today is still current');
+  assert.deepEqual(names(sec.past), ['Summer: 4', 'Fall: 0']);
+  assert.equal(sec.pastCount, 2);
+  const none = plain(schedule.seasonSections(saved, [], '2027-12-01'));
+  assert.deepEqual([none.current.length, none.pastCount], [0, 5]);
+  assert.deepEqual(plain(schedule.seasonSections([], [], '2026-12-03')), {current: [], past: [], pastCount: 0});
+  const portal = readFileSync('app/portal.html', 'utf8');
+  assert.match(portal, /function seasonsList\(\)\{const sec=W\.seasonSections\(data\.seasons,programs\.map\(p=>p\.id\),academyToday\(\)\);/);
+  assert.match(portal, /`<details class="past-seasons"\$\{showPastSeasons\?' open':''\} ontoggle="showPastSeasons=this\.open"><summary>Past semesters \(\$\{sec\.pastCount\}\)<\/summary>\$\{seasonGroupsHtml\(sec\.past\)\}<\/details>`/);
+  assert.match(portal, /'<p class="quiet-line">No current or upcoming semesters\. Plan one with the form\.<\/p>'/);
 }
 console.log('Passed: months, the semester planner and the semester form.');
 
