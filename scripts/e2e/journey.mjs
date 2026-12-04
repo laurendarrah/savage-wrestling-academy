@@ -1358,7 +1358,7 @@ await step('owner moves through the owner shell with the sidebar: dashboard, Pay
       await shot(page, `shell-${tag}-${href.replace(/[^a-z]+/g, '-').replace(/^-|-$/g, '') || 'dashboard'}`);
     };
     await open('/payments', /\/payments$/, /^Payments$/, 'Today / Payments');
-    await open('/financials', /\/financials$/, /^Income and expenses$/, 'Academy / Money', false, !phone);
+    await open('/financials', /\/financials$/, /^Income and expenses$/, 'Academy / Books & coach pay', false, !phone);
     // Money's switch (issue #283): Coach pay is a sister page under the same sidebar item.
     expect(await page.locator('.os-tabs a[href="/coach-pay"]').count() === 1 && await page.getAttribute('.os-tabs a[href="/financials"]', 'aria-current') === 'page', `${tag}: the money switch marks Income & expenses`);
     await open('/#programs', /\/#programs$/, /^Programs & pricing$/, 'Academy / Programs, schedules & events');
