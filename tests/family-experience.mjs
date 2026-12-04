@@ -124,7 +124,7 @@ async function family({profile, updatedAt, cards = {}, waiver = {waiver: null, s
   assert.match(steps, /data-step="details"[\s\S]*Add your details<\/button>/); assert.doesNotMatch(steps, /Add a wrestler<\/button>|href="\/register">Choose training/);
   assert.match(el('startLede').textContent, /^Three steps /, 'the step count in the text matches the list');
   // Nothing saved yet: no empty membership or purchase sections, and no week, doors, payments or family card either (#282).
-  for (const id of ['memberships', 'purchases', 'week', 'book', 'payments', 'contacts']) assert.equal(el(id).hidden, true, id + ' waits until there is something to show');
+  for (const id of ['memberships', 'purchases', 'week', 'programs', 'payments', 'contacts']) assert.equal(el(id).hidden, true, id + ' waits until there is something to show');
   assert.match(html, /<section id="yourData" class="card" hidden/, 'the close-account card waits for the Account menu');
   assert.equal(el('nextUp').hidden, true); assert.equal(el('editor').hidden, false); assert.equal(el('status').textContent, '');
   assert.equal(el('hello').textContent, 'Welcome');
@@ -159,14 +159,15 @@ async function family({profile, updatedAt, cards = {}, waiver = {waiver: null, s
   assert.equal(el('book').hidden, false); assert.match(el('doors').innerHTML, /href="\/register\?plan=walkin"[\s\S]*Walk-in practice[\s\S]*href="\/lesson"[\s\S]*Private lesson[\s\S]*href="\/family\/calendar#comingUp"[\s\S]*Camps &amp; events/, 'three doors');
   assert.equal((el('doors').innerHTML.match(/primary/g) || []).length, 0, 'no red on the doors');
   // Programs (#497): each published program with its grades and monthly price, and Register on that program.
-  assert.equal(el('programs').hidden, true, 'no programs card until the schedule lists programs');
+  assert.equal(el('programs').hidden, false, 'Sign up shows once the profile is saved (#508)'); assert.equal(el('programPart').hidden, true, 'no program rows until the schedule lists programs');
   vm.runInContext(`schedule={programs:[{id:'Elementary',name:'SWA Development',grades:'Grades K–6',monthlyCents:20000},{id:'Advanced',name:'SWA <Advanced>',grades:'Grades 7–12',monthlyCents:22500},{id:'Intermediate',name:'SWA Intermediate',grades:'Grades 7–12',monthlyCents:null}]};renderPrograms()`, ctx);
-  assert.equal(el('programs').hidden, false);
+  assert.equal(el('programs').hidden, false); assert.equal(el('programPart').hidden, false);
   assert.equal(el('programRows').innerHTML,
     '<li><div class="program-text"><strong>SWA Development</strong><small>Grades K–6 · $200.00 a month</small></div><a class="button" href="/register?program=Elementary&amp;plan=monthly" aria-label="Register for SWA Development">Register</a></li>'
     + '<li><div class="program-text"><strong>SWA &lt;Advanced&gt;</strong><small>Grades 7–12 · $225.00 a month · Coach approval needed</small></div><a class="button" href="/register?program=Advanced&amp;plan=monthly" aria-label="Register for SWA &lt;Advanced&gt;">Register</a></li>'
     + '<li><div class="program-text"><strong>SWA Intermediate</strong><small>Grades 7–12</small></div><a class="button" href="/register?program=Intermediate&amp;plan=monthly" aria-label="Register for SWA Intermediate">Register</a></li>');
-  assert.match(html, /<section id="programs" class="card" hidden aria-labelledby="programsHeading">[\s\S]*Members get every practice in their program, Friday Night Live free and 10% off camps and clinics\.<\/p><ul class="program-list" id="programRows"><\/ul><\/section>\n<section id="book"/, 'Programs sits just above Book');
+  assert.match(html, /<section id="programs" class="card" hidden aria-labelledby="programsHeading"><div class="swa-section"><h2 id="programsHeading" class="swa-label">Sign up<\/h2>[\s\S]*Members get every practice in their program, Friday Night Live free and 10% off camps and clinics\.<\/p><ul class="program-list" id="programRows"><\/ul><\/div><div id="book"><h3 id="bookHeading" class="book-head">Or book one session<\/h3><div class="swa-doors" id="doors"><\/div><\/div><\/section>\n<section id="contacts"/, 'one Sign up card: the programs, then the doors (#508)');
+  assert.doesNotMatch(html, /<section id="book"/, 'no separate Book card');
   assert.equal(el('payments').hidden, false); assert.match(el('moneyLine').innerHTML, /\$0\.00<\/div><div class="lbl">due at the academy[\s\S]*>0<\/div><div class="lbl">payments on record/);
   vm.runInContext('startDetails()', ctx);
   assert.equal(el('editor').hidden, false); assert.equal(el('__focus').textContent, 'parentName');
