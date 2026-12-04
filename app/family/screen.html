@@ -73,6 +73,13 @@ html body #nextUp h2.swa-label{margin:0 0 var(--swa-s-4)}
 .next-actions{display:flex;gap:var(--swa-s-8);margin-top:var(--swa-s-16);flex-wrap:wrap}
 html body .next-actions a.button{display:inline-flex;align-items:center;justify-content:center;padding:0 16px;text-decoration:none;white-space:nowrap}
 html body .next-actions a.button.primary{flex:1 1 auto}
+/* Programs (issue #497): one row per program, its name, grades and price, and Register. */
+.programs-intro{margin:0 0 var(--swa-s-8);color:var(--swa-muted);font-size:var(--swa-t-15)}
+.program-list{list-style:none;margin:0;padding:0}
+.program-list li{display:flex;align-items:center;justify-content:space-between;gap:var(--swa-s-12);padding:var(--swa-s-12) 0;border-top:1px solid var(--swa-line)}
+.program-list li:first-child{border-top:0}
+.program-text{min-width:0}.program-text strong{display:block;overflow-wrap:anywhere}.program-text small{display:block;color:var(--swa-muted);font-size:var(--swa-t-13);margin-top:2px}
+html body .program-list a.button{flex:none;display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;text-decoration:none}
 /* Payments: two figures */
 .money{display:flex;align-items:flex-end;justify-content:space-between;gap:var(--swa-s-16)}
 .money .amt{font-family:var(--swa-display);font-weight:800;font-size:var(--swa-t-29);line-height:1;letter-spacing:-.2px;font-variant-numeric:tabular-nums}
@@ -186,7 +193,8 @@ main>section[id],#status{scroll-margin-top:80px}
 
 <section id="payments" class="card" hidden aria-labelledby="paymentsHeading"><div class="swa-section"><h2 id="paymentsHeading" class="swa-label">Payments</h2><a href="#purchases">History</a></div><div class="money" id="moneyLine"></div></section>
 </div><div class="fam-col">
-<section id="week" class="card" hidden aria-labelledby="weekHeading"><div class="swa-section"><h2 id="weekHeading" class="swa-label">This week</h2><a href="/calendar">Calendar</a></div><div id="weekRows"></div><a class="swa-link" id="weekMore" href="/calendar">See the calendar →</a></section>
+<section id="week" class="card" hidden aria-labelledby="weekHeading"><div class="swa-section"><h2 id="weekHeading" class="swa-label">This week</h2><a href="/family/calendar">Calendar</a></div><div id="weekRows"></div><a class="swa-link" id="weekMore" href="/family/calendar">See the calendar →</a></section>
+<section id="programs" class="card" hidden aria-labelledby="programsHeading"><div class="swa-section"><h2 id="programsHeading" class="swa-label">Programs</h2><a href="/register">Choose training</a></div><p class="programs-intro">Join a program month to month. Members get every practice in their program, Friday Night Live free and 10% off camps and clinics.</p><ul class="program-list" id="programRows"></ul></section>
 <section id="book" class="card" hidden aria-labelledby="bookHeading"><h2 id="bookHeading" class="swa-label">Book</h2><div class="swa-doors" id="doors"></div></section>
 <section id="contacts" class="card" hidden aria-labelledby="contactsHeading"><div class="swa-section"><h2 id="contactsHeading" class="swa-label">Family</h2><button type="button" class="quiet" id="editProfile" data-action="edit">Edit</button></div><div id="contactRows"></div></section>
 </div></div>
@@ -480,7 +488,7 @@ function renderNextUp(setUp){
  const next=upcoming[0];
  $('nextUp').hidden=!upcomingLoaded||!(next||setUp);
  if($('nextUp').hidden)return;
- if(!next){$('nextUpBody').innerHTML='<div class="empty"><p>Nothing is booked for the next three weeks.</p><a class="button" href="/calendar">See the calendar</a></div>';return}
+ if(!next){$('nextUpBody').innerHTML='<div class="empty"><p>Nothing is booked for the next three weeks.</p><a class="button" href="/family/calendar">See the calendar</a></div>';return}
  const same=upcoming.filter(s=>s.date===next.date&&s.start===next.start&&s.title===next.title).map(s=>s.wrestler),day=dayName(next.date);
  $('nextUpBody').innerHTML='<p class="swa-day">'+(day==='Today'?'<b class="today">Today</b>':esc(day))+'</p><div class="swa-practice'+(globalThis.ProgramColor?ProgramColor.cls(next):'')+'"><p class="swa-practice__name">'+esc(sessionName(next))+'</p><p class="swa-practice__time">'+esc(clock(next.start)||'All day')+'</p></div><p class="next-meta">'+esc([[...new Set(same)].join(', '),dueText(next)||why[next.why]||next.why||''].filter(Boolean).join(' · '))+(next.end?' · ends '+esc(clock(next.end)):'')+'</p>'
   +'<div class="next-actions"><a class="button primary" href="/pass?wrestler='+encodeURIComponent(next.wrestlerId)+'">Show entry pass</a>'+directions()+'</div>';
@@ -492,7 +500,7 @@ function renderWeek(){
  if($('week').hidden)return;
  const until=addDays(academyDay(),7),rows=upcoming.slice(1).filter(s=>s.date<=until).slice(0,4);
  $('weekRows').innerHTML=rows.length?'<ul class="swa-rows">'+rows.map(x=>'<li><div class="d">'+esc(dayName(x.date))+'<small>'+esc(clock(x.start)||'All day')+'</small></div><div class="t">'+(globalThis.ProgramColor?ProgramColor.dot(x):'')+esc(sessionName(x))+'<small>'+esc(x.wrestler)+' · '+esc(typeof x.dueCents==='number'?dollars(x.dueCents)+' due at the academy':whyShort[x.why]||String(x.why||'').toLowerCase())+'</small></div><div class="r">'+esc(typeLabel[x.type]||'')+'</div></li>').join('')+'</ul>':'<div class="empty"><p>Nothing else this week.</p></div>';
- const more=$('weekMore');if(kids.length===1){more.href='/wrestler?id='+encodeURIComponent(kids[0].id);more.textContent='All of '+firstName(kids[0].name)+'’s sessions →'}else{more.href='/calendar';more.textContent='See the calendar →'}
+ const more=$('weekMore');if(kids.length===1){more.href='/wrestler?id='+encodeURIComponent(kids[0].id);more.textContent='All of '+firstName(kids[0].name)+'’s sessions →'}else{more.href='/family/calendar';more.textContent='See the calendar →'}
 }
 // Book: three equal doors. The walk-in price and what is coming up come from the public schedule.
 let schedule=null;
@@ -500,13 +508,23 @@ async function loadSchedule(){try{const r=await fetch('/api/public-schedule',{ca
 const ICON_WALK='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>';
 const ICON_LESSON='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M20 21a8 8 0 0 0-16 0"/></svg>';
 const ICON_CAMP='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1zM4 22v-7"/></svg>';
+// Programs (issue #497, Justin Dec 4: "put the programs for registration on there so their easier to find"): each
+// published program from the public schedule, with its grades and monthly price, and Register, which opens Choose
+// training on that program. Prices come from the server; the review prices it again.
+function renderPrograms(){
+ const list=((schedule&&schedule.programs)||[]).filter(p=>p&&p.id&&p.name);
+ $('programs').hidden=!savedProfile||!list.length;
+ if($('programs').hidden)return;
+ $('programRows').innerHTML=list.map(p=>'<li><div class="program-text"><strong>'+esc(p.name)+'</strong><small>'+esc([p.grades,typeof p.monthlyCents==='number'?dollars(p.monthlyCents)+' a month':'',p.id==='Advanced'?'Coach approval needed':''].filter(Boolean).join(' · '))+'</small></div>'
+  +'<a class="button" href="/register?program='+encodeURIComponent(p.id)+'&amp;plan=monthly" aria-label="Register for '+esc(p.name)+'">Register</a></li>').join('');
+}
 function renderDoors(){
  $('book').hidden=!savedProfile;
  if($('book').hidden)return;
  const prices=((schedule&&schedule.programs)||[]).map(p=>p.walkInCents).filter(c=>typeof c==='number'),walk=prices.length?dollars(Math.min(...prices))+' a practice':'One practice';
  const today=academyDay(),events=((schedule&&schedule.events)||[]).filter(e=>(e.dates||[]).some(d=>d>=today)),live=((schedule&&schedule.liveClasses)||[]).filter(c=>c.date>=today);
  const soon=events.length?events.length+(events.length===1?' coming up':' coming up'):live.length?live[0].name+' '+dayName(live[0].date):'See what is coming up';
- $('doors').innerHTML='<a class="swa-door" href="/register?plan=walkin">'+ICON_WALK+'Walk-in practice<small>'+esc(walk)+'</small></a><a class="swa-door" href="/lesson">'+ICON_LESSON+'Private lesson<small>One-on-one or a small group</small></a><a class="swa-door" href="/calendar#comingUp">'+ICON_CAMP+'Camps &amp; events<small>'+esc(soon)+'</small></a>';
+ $('doors').innerHTML='<a class="swa-door" href="/register?plan=walkin">'+ICON_WALK+'Walk-in practice<small>'+esc(walk)+'</small></a><a class="swa-door" href="/lesson">'+ICON_LESSON+'Private lesson<small>One-on-one or a small group</small></a><a class="swa-door" href="/family/calendar#comingUp">'+ICON_CAMP+'Camps &amp; events<small>'+esc(soon)+'</small></a>';
 }
 // Payments: what is due at the academy and how many payments are on record.
 function renderMoney(){
@@ -519,7 +537,7 @@ function renderHome(){
  const name=String((savedProfile||{}).parentName||'').trim().split(/\s+/)[0];
  $('hello').textContent=name?'Hi, '+name:'Welcome';
  $('heroLede').textContent=todayLabel();
- const setUp=renderStart();renderNextUp(setUp);renderWeek();renderDoors();renderMoney();
+ const setUp=renderStart();renderNextUp(setUp);renderWeek();renderPrograms();renderDoors();renderMoney();
  // Families who saved before these details were required (issue #188) are asked to finish them. Nothing is blocked.
  const missing=savedProfile?missingDetails(savedProfile):[];$('finishDetails').hidden=!missing.length;
  if(missing.length)$('finishText').textContent='The academy now asks every family for a home address, an emergency contact, and each wrestler’s birth date and any allergies or medical notes, so coaches can look after your wrestler at practice. Still to add: '+missing.join(', ')+'.';

@@ -137,7 +137,7 @@ async function family({profile, updatedAt, cards = {}, waiver = {waiver: null, s
 // Saved details and a wrestler without a card; the academy has a waiver: step 2 is next and is the main action.
 {
   const profile = {parentName: 'Pat Example', phone: '555-0100', wrestlers: [{id: 'w-1', name: 'Sam Example', grade: 'K'}]};
-  const {el, ctx} = await family({profile, updatedAt: '2026-11-01T12:00:00Z', editorHidden: true, waiver: {waiver: {id: 'v1', title: 'Participation waiver'}, signatures: [], exceptions: {}}});
+  const {el, ctx, html} = await family({profile, updatedAt: '2026-11-01T12:00:00Z', editorHidden: true, waiver: {waiver: {id: 'v1', title: 'Participation waiver'}, signatures: [], exceptions: {}}});
   await settle();
   assert.equal(el('startCount').textContent, '1 of 4 done');
   const steps = el('startSteps').innerHTML;
@@ -156,8 +156,17 @@ async function family({profile, updatedAt, cards = {}, waiver = {waiver: null, s
   assert.match(details, /<ul class="status-lines"><li>Add the card number[\s\S]*Booking is blocked until this is fixed[\s\S]*<li><strong>Booking is blocked until it is signed\.<\/strong> <a href="\/waiver\?wrestler=w-1">Sign the waiver →<\/a><\/li><li>Not signed up for a membership yet/, 'what needs the family, as lines under the chips');
   assert.match(details, /href="\/pass\?wrestler=w-1">Entry pass[\s\S]*href="\/wrestler\?id=w-1">Sam’s page/);
   assert.equal(el('contacts').hidden, false); assert.match(el('contactRows').innerHTML, /<dt class="d">Parent<\/dt><dd class="t">Pat Example · 555-0100<\/dd>[\s\S]*<dt class="d">Address<\/dt><dd class="t"><span class="muted">Not added yet/);
-  assert.equal(el('book').hidden, false); assert.match(el('doors').innerHTML, /href="\/register\?plan=walkin"[\s\S]*Walk-in practice[\s\S]*href="\/lesson"[\s\S]*Private lesson[\s\S]*href="\/calendar#comingUp"[\s\S]*Camps &amp; events/, 'three doors');
+  assert.equal(el('book').hidden, false); assert.match(el('doors').innerHTML, /href="\/register\?plan=walkin"[\s\S]*Walk-in practice[\s\S]*href="\/lesson"[\s\S]*Private lesson[\s\S]*href="\/family\/calendar#comingUp"[\s\S]*Camps &amp; events/, 'three doors');
   assert.equal((el('doors').innerHTML.match(/primary/g) || []).length, 0, 'no red on the doors');
+  // Programs (#497): each published program with its grades and monthly price, and Register on that program.
+  assert.equal(el('programs').hidden, true, 'no programs card until the schedule lists programs');
+  vm.runInContext(`schedule={programs:[{id:'Elementary',name:'SWA Development',grades:'Grades K–6',monthlyCents:20000},{id:'Advanced',name:'SWA <Advanced>',grades:'Grades 7–12',monthlyCents:22500},{id:'Intermediate',name:'SWA Intermediate',grades:'Grades 7–12',monthlyCents:null}]};renderPrograms()`, ctx);
+  assert.equal(el('programs').hidden, false);
+  assert.equal(el('programRows').innerHTML,
+    '<li><div class="program-text"><strong>SWA Development</strong><small>Grades K–6 · $200.00 a month</small></div><a class="button" href="/register?program=Elementary&amp;plan=monthly" aria-label="Register for SWA Development">Register</a></li>'
+    + '<li><div class="program-text"><strong>SWA &lt;Advanced&gt;</strong><small>Grades 7–12 · $225.00 a month · Coach approval needed</small></div><a class="button" href="/register?program=Advanced&amp;plan=monthly" aria-label="Register for SWA &lt;Advanced&gt;">Register</a></li>'
+    + '<li><div class="program-text"><strong>SWA Intermediate</strong><small>Grades 7–12</small></div><a class="button" href="/register?program=Intermediate&amp;plan=monthly" aria-label="Register for SWA Intermediate">Register</a></li>');
+  assert.match(html, /<section id="programs" class="card" hidden aria-labelledby="programsHeading">[\s\S]*Members get every practice in their program, Friday Night Live free and 10% off camps and clinics\.<\/p><ul class="program-list" id="programRows"><\/ul><\/section>\n<section id="book"/, 'Programs sits just above Book');
   assert.equal(el('payments').hidden, false); assert.match(el('moneyLine').innerHTML, /\$0\.00<\/div><div class="lbl">due at the academy[\s\S]*>0<\/div><div class="lbl">payments on record/);
   vm.runInContext('startDetails()', ctx);
   assert.equal(el('editor').hidden, false); assert.equal(el('__focus').textContent, 'parentName');

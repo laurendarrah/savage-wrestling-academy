@@ -149,7 +149,7 @@ const today = new Date().toLocaleDateString('en-CA', {timeZone: 'America/New_Yor
   assert.equal(el('gone').hidden, false);
   assert.equal(el('goneText').textContent, 'This session is no longer available. Choose another one from the calendar.');
   assert.equal(el('status').textContent, '', 'not a lone line under the title');
-  assert.match(read('app/booking/screen.html'), /<section id="gone" hidden><div class="empty"><svg[\s\S]*?<p id="goneText"><\/p><a class="button" href="\/calendar">See the calendar<\/a><\/div><\/section>/);
+  assert.match(read('app/booking/screen.html'), /<section id="gone" hidden><div class="empty"><svg[\s\S]*?<p id="goneText"><\/p><a class="button" href="\/family\/calendar">See the calendar<\/a><\/div><\/section>/);
 }
 
 // ---------- Messages: an empty conversation is an empty state ----------
