@@ -77,7 +77,7 @@ assert.deepEqual(plain(pay.run('ahead([{coachEmail:"x",splitPct:null,lines:[{dat
   assert.deepEqual([el('pOwed').textContent, el('pOwedNote').textContent, el('pMonth').textContent, el('pMonthNote').textContent, el('pPaid').textContent, el('pPaidNote').textContent, el('pPending').textContent],
     ['$206.50', '$15.00 paid ahead to others', '$0.00', '', '$60.00', 'of $251.50 earned', '$60.00']);
   const rows = el('balances').innerHTML.split('</li>');
-  assert.equal(rows[0], '<li><div class="who"><b>Coach Dana</b><small>Earned $174.00 ($135.00 practice + $39.00 lessons) · Nothing paid yet</small><small>Not approved yet: $60.00 of practice pay</small></div><div class="due"><b>$174.00</b><small>still owed</small></div><button type="button" class="sm" data-pay="coach.dana@example.test" data-owed="17400">Record a payment</button>');
+  assert.equal(rows[0], '<li><div class="who"><b>Coach Dana</b><small>Earned $174.00 ($135.00 practice + $39.00 lessons) · Nothing paid yet</small><small>Not approved yet: $60.00 of practice pay</small></div><div class="due"><b>$174.00</b><small>still owed</small></div><button type="button" class="sm" data-pay="coach.dana@example.test" data-owed="17400">Pay this coach</button>');
   assert.match(rows[1], /<b>Coach Lee<\/b><small>Earned \$45\.00 in practice pay · Paid \$60\.00 in 1 payment, last on Oct 31, 2026<\/small><\/div><div class="due"><b>\$15\.00<\/b><small>paid ahead<\/small>/, 'paid more than earned so far reads paid ahead');
   assert.match(rows[2], /<b>Coach Sam <span class="pill neutral">No longer coaching<\/span><\/b><small>Earned \$32\.50 in lesson shares · Nothing paid yet<\/small><\/div><div class="due"><b>\$32\.50<\/b><small>still owed<\/small>/, 'a coach who left and is still owed stays on the list');
   assert.match(rows[3], /<b>Coach New<\/b><small>Earned \$0\.00 · Nothing paid yet<\/small>/);
@@ -86,7 +86,7 @@ assert.deepEqual(plain(pay.run('ahead([{coachEmail:"x",splitPct:null,lines:[{dat
   assert.deepEqual([el('payDate').value, el('payDate').max], ['2026-11-18', '2026-11-18'], 'the date starts as today and cannot be later');
   // Amounts typed the way people type them.
   assert.deepEqual(plain(run("['120','120.5','120.50','$1,200.00',' 75 ','0.01','12.345','abc','','-5','1e3','12345678'].map(toCents)")), [12000, 12050, 12050, 120000, 7500, 1, null, null, null, null, null, null]);
-  // "Record a payment" on a row fills the coach and what is still owed, for the owner to check and send.
+  // "Pay this coach" on a row fills the coach and what is still owed, for the owner to check and send.
   run("startPayment('coach.dana@example.test',17400)");
   assert.deepEqual([el('payCoach').value, el('payAmount').value], ['coach.dana@example.test', '174.00']);
   run("startPayment('coach.lee@example.test',0)"); assert.equal(el('payAmount').value, '174.00', 'nothing owed: the amount is left for the owner to type'); run("startPayment('coach.dana@example.test',17400)");
@@ -140,4 +140,13 @@ const done = page('app/timesheets/screen.html', async () => json(month([view.coa
 await settle(); await settle();
 assert.equal(done.el('tTotal').textContent, '$174.00'); assert.equal(done.el('tTotalNote').textContent, 'Practice and lesson shares');
 assert.match(read('app/timesheets/screen.html'), /Nothing is canceled\./); assert.doesNotMatch(read('app/timesheets/screen.html'), /cancelled/);
+// Issue #502: coach pay says "Pay a coach", not "Record a payment" (Payments' words for money families pay).
+{
+  const page = readFileSync('app/coach-pay/screen.html', 'utf8');
+  assert.match(page, /<h2 id="payH">Paying coaches<\/h2><p class="muted" id="payIntro">Money you pay your coaches \(money out\)\. What families pay you is on <a href="\/payments">Payments<\/a>\.<\/p>/);
+  assert.match(page, /<h3 id="payFormH">Pay a coach<\/h3>/);
+  assert.match(page, /<button class="primary" id="paySend">Save coach payment<\/button>/);
+  assert.match(page, /<h3>Payments to coaches<\/h3>/);
+  assert.doesNotMatch(page, />Record a payment<|>Record payment<|>Payments recorded</);
+}
 console.log('Passed: Coach pay shows each coach’s balance (earned, paid, still owed or paid ahead, not approved yet), records a payment in whole cents and deletes one; it has shortcuts for this month so far and the last 14 days, and marks lessons paid for but not taught yet with their share; Coach hours shows one total to pay per coach (final once approved, else so far) and overall.');
