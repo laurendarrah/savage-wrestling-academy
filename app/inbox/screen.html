@@ -38,9 +38,16 @@ summary.unread .subj{font-weight:700}
 #reply textarea{min-height:88px}
 #reply button{margin-top:10px;padding:0 20px}
 #status{font-weight:600;min-height:1.5em}
+/* Recent and older (issue #500; Justin: "a scrolling bar or recent message and old message so they dont just stay
+   forever and keep building on the screen"): the Notices lists and the conversation each scroll in their own box,
+   and read notices and announcements older than 30 days fold under a closed "Older …" line. Nothing is deleted. */
+.scrollbox{max-height:min(60vh,560px);overflow-y:auto;overscroll-behavior:contain;padding-right:6px;scrollbar-gutter:stable}
+html body details.older{border-top:1px solid var(--swa-line);margin-top:var(--swa-s-4)}
+html body details.older>summary{color:var(--swa-muted);font-weight:600;font-size:var(--swa-t-15)}
+html body details.older>details{margin-left:var(--swa-s-8)}
 [hidden]{display:none!important}</style></head><body><main><div class="top"><h1>Messages</h1><button type="button" class="quiet" id="markAll" hidden>Mark all as read</button></div><p id="status" role="status" aria-live="polite">Loading…</p>
-<div class="inbox-cols"><div class="card inbox"><h2 id="inboxHeading" class="swa-label">Notices</h2><section id="announcementsBox" aria-labelledby="announcementsHeading"><h3 id="announcementsHeading" class="swa-sr">Announcements</h3><div id="announcements"></div><div class="pager" id="announcementsMore" hidden><button type="button" data-more="announcements">Show older announcements</button></div></section><section id="noticesBox" hidden aria-labelledby="noticesHeading"><h3 id="noticesHeading" class="swa-sr">Notices</h3><div id="notices"></div><div class="pager" id="noticesMore" hidden><button type="button" data-more="notices">Show older notices</button></div></section></div>
-<section class="card" aria-labelledby="threadHeading"><h2 id="threadHeading" class="swa-label">Your conversation with the academy</h2><p id="threadMore" hidden><button type="button" class="link" data-more="thread">Show earlier messages</button></p><div id="thread"></div><form id="reply"><label>Message the academy<textarea id="body" maxlength="5000" required></textarea></label><button class="primary">Send</button></form></section></div></main><script>
+<div class="inbox-cols"><div class="card inbox"><h2 id="inboxHeading" class="swa-label">Notices</h2><div class="scrollbox" id="noticesScroll"><section id="announcementsBox" aria-labelledby="announcementsHeading"><h3 id="announcementsHeading" class="swa-sr">Announcements</h3><div id="announcements"></div><div class="pager" id="announcementsMore" hidden><button type="button" data-more="announcements">Show older announcements</button></div></section><section id="noticesBox" hidden aria-labelledby="noticesHeading"><h3 id="noticesHeading" class="swa-sr">Notices</h3><div id="notices"></div><div class="pager" id="noticesMore" hidden><button type="button" data-more="notices">Show older notices</button></div></section></div></div>
+<section class="card" aria-labelledby="threadHeading"><h2 id="threadHeading" class="swa-label">Your conversation with the academy</h2><p id="threadMore" hidden><button type="button" class="link" data-more="thread">Show earlier messages</button></p><div id="thread" class="scrollbox"></div><form id="reply"><label>Message the academy<textarea id="body" maxlength="5000" required></textarea></label><button class="primary">Send</button></form></section></div></main><script>
 const $=id=>document.getElementById(id),esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 // Short messages go to the shared toast (public/toast.js); without it (the tests' fake pages) they stay in #status.
 const toast=(text,kind)=>{if(typeof swaToast==='function'){swaToast(text,kind?{kind}:undefined);$('status').textContent=''}else $('status').textContent=text};
@@ -61,10 +68,15 @@ function showMarkAll(d){$('markAll').hidden=!(d&&d.unread>0);if(d&&typeof d.unre
 // The inbox shows the newest 50 notices and announcements and the latest 100 messages (issue #46); older ones load
 // on request. `box` holds everything loaded so far.
 let box={};
+// Recent: unread, or from the last 30 days. The rest folds under "Older notices (N)" or "Older announcements (N)".
+const RECENT_DAYS=30,isRecent=(read,at)=>!read||Date.now()-new Date(at).getTime()<RECENT_DAYS*864e5;
+function listHtml(items,kind,atKey,attr,label,openAt){const rows=items.map((x,i)=>({x,i})),fresh=rows.filter(r=>isRecent(r.x.read,r.x[atKey])),old=rows.filter(r=>!isRecent(r.x.read,r.x[atKey]));
+ const one=(r,canOpen)=>item(attr(r.x),label,r.x.subject,r.x[atKey],r.x.read,r.x.body,canOpen&&r.i===openAt);
+ return fresh.map(r=>one(r,true)).join('')+(old.length?'<details class="older"><summary>Older '+kind+' ('+old.length+')</summary>'+old.map(r=>one(r,!fresh.length)).join('')+'</details>':'')}
 const MORE={notices:['notices','noticesNext'],announcements:['announcements','announcementsNext'],thread:['thread','threadEarlier']};
 async function more(kind){const [list,next]=MORE[kind];try{const r=await fetch('/api/inbox?more='+kind+'&cursor='+encodeURIComponent(box[next]),{cache:'no-store'}),d=await r.json();if(!r.ok)throw Error((d.error||'Something went wrong.')+(d.requestId?' (reference '+String(d.requestId).slice(0,8)+')':''));
- box={...box,[list]:kind==='thread'?d[list].concat(box[list]):box[list].concat(d[list]),[next]:d[next]};render(box)}catch(e){$('status').textContent=e.message}}
-function render(d){
+ box={...box,[list]:kind==='thread'?d[list].concat(box[list]):box[list].concat(d[list]),[next]:d[next]};render(box,kind==='thread')}catch(e){$('status').textContent=e.message}}
+function render(d,earlier=false){
  box=d;
  if(typeof d.unread==='number'&&globalThis.InboxBadge)InboxBadge.set(d.unread);
  const notices=d.notices||[],announcements=d.announcements||[];
@@ -73,11 +85,12 @@ function render(d){
  $('noticesBox').hidden=!notices.length;
  // With no announcements, the notices lead the page instead of an empty Announcements box.
  $('announcementsBox').hidden=!announcements.length&&!!notices.length;
- $('notices').innerHTML=notices.map((n,i)=>item('data-notice="'+esc(n.id)+'"','Notice',n.subject,n.at,n.read,n.body,i===open.notice)).join('');
+ $('notices').innerHTML=listHtml(notices,'notices','at',n=>'data-notice="'+esc(n.id)+'"','Notice',open.notice);
  document.querySelectorAll('details[data-notice]').forEach(el=>{el.ontoggle=()=>markShown(el,{action:'read',noticeId:el.dataset.notice})});
- $('announcements').innerHTML=announcements.map((a,i)=>item('data-id="'+esc(a.id)+'"','Announcement',a.subject,a.sentAt,a.read,a.body,i===open.announcement)).join('')||'<div class="empty"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><p>No announcements yet. The academy’s news shows here.</p></div>';
+ $('announcements').innerHTML=listHtml(announcements,'announcements','sentAt',a=>'data-id="'+esc(a.id)+'"','Announcement',open.announcement)||'<div class="empty"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><p>No announcements yet. The academy’s news shows here.</p></div>';
  document.querySelectorAll('details[data-id]').forEach(el=>{el.ontoggle=()=>markShown(el,{action:'read',announcementId:el.dataset.id})});
  $('thread').innerHTML=(d.thread||[]).map(m=>`<div class="msg ${m.from}">${esc(m.body)}<small>${m.from==='you'?'You':'Savage Wrestling Academy'} · ${esc(when(m.at))}</small></div>`).join('')||'<div class="empty"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><p>No messages yet. Questions about schedules, payments or your wrestler? Write to the academy here.</p></div>';
+ const t=$('thread');t.scrollTop=earlier?0:t.scrollHeight;
  showMarkAll(d);
 }
 document.querySelectorAll('[data-more]').forEach(b=>b.onclick=()=>more(b.dataset.more));
