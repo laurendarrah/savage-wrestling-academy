@@ -179,10 +179,12 @@ export async function quoteBooking(userId: string, input: any, opts?: QuoteOptio
     const review = {
       type: 'live', title: session.name, wrestler: w.name, dates: [session.date], start: session.start, end: session.end,
       cents, memberEligible: member, memberCents: session.memberCents, nonMemberCents: session.nonMemberCents, includedInMembership: false, status: 'registration_review',
-      // No cash option online (#482): while online payment is closed, the family pays a coach at the door.
+      // No cash option online (#482): while online payment is closed, the family pays at the academy (the owner, #491).
       // Free for members (issue #476): book to save the spot; nothing to pay, online or at the door.
       message: cents === 0 ? (member ? 'Free for members: book to save your spot. There’s nothing to pay.' : 'This one is free: book to save your spot. There’s nothing to pay.')
-        : (member ? 'Your membership is active, so the member price applies to this extra practice.' : 'Extra practices are a separate purchase for every wrestler, including members. The non-member price applies.')
+        : (member ? 'Your membership is active, so the member price applies to this extra practice.'
+          : session.memberCents === 0 ? `${session.name} is free for members. ${w.name} doesn’t have an active membership, so the non-member price applies.`
+          : 'Members pay the member price. The non-member price applies.')
         + (opts?.checkoutKinds?.has('live') ? tail(opts, 'live') : ' Online payment isn’t open yet. Come to the academy and pay in cash.')
     };
     const charge: Charge | null = cents === null || cents === undefined ? null : {
