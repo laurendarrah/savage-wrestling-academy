@@ -1367,7 +1367,7 @@ await step('owner moves through the owner shell with the sidebar: dashboard, Pay
     await page.waitForFunction(() => document.querySelector('.os-nav [aria-current="page"]')?.getAttribute('href') === '/#programs');
     expect((await shellState(page)).crumb === 'Academy / Programs, schedules & events', `${tag}: /#events keeps its parent in the breadcrumb`);
     expect(await page.getAttribute('.os-tabs a[href="/#events"]', 'aria-current') === 'page', `${tag}: the section switch marks Camps & events`);
-    await open('/#practice-calendar', /\/#practice-calendar/, /^Practice calendar$/, 'Academy / Calendar & plans', true);
+    await open('/#practice-calendar', /\/#practice-calendar/, /^Practice calendar$/, 'Academy / Practice calendar & plans', true);
     // The calendar (issue #283): a month grid of bars on a desktop, the week list on a phone; a day opens its panel.
     if (phone) { expect(await page.locator('.week .wk-day').count() === 7, 'phones open on the week list'); await page.click('.view-switch button:has-text("Month")'); }
     await page.waitForSelector('.cal .day:not(.blank)');

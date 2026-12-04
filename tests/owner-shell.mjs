@@ -62,7 +62,7 @@ const count = (s, part) => s.split(part).length - 1;
 // ---------- Every owner route: one shell, the current item marked ----------
 // Issue #283 folded the sidebar: a page that merged into another item marks that item (the waiver pages mark Cards &
 // documents, scholarships and transfers mark Approvals & scholarships, the coach pages mark Coaches & lessons, coach pay
-// marks Money, curricula and the plan editor mark Calendar & plans) and gets the item's switch under its title row.
+// marks Money, curricula and the plan editor mark Practice calendar & plans) and gets the item's switch under its title row.
 const ownerRoutes = {
   '/': '/', '/roster': '/roster', '/payments': '/payments', '/memberships': '/memberships', '/messages': '/messages', '/cards': '/cards',
   '/accounts': '/accounts', '/account-setup': '/accounts', '/attendance': '/attendance', '/approvals': '/approvals', '/scholarships': '/approvals', '/waivers': '/cards',
@@ -180,7 +180,7 @@ function fakeShell(hash, pathname = '/') {
     for (const [href, text, top, sections] of items) links.push(el('a', {href, text, top, ...(sections ? {'data-os-sections': sections} : {})}, el('li', {}, ul)));
   };
   list('Today', [['/', 'Dashboard', 0]]);
-  list('Academy', [['/#practice-calendar', 'Calendar & plans', 300], ['/#programs', 'Programs, schedules & events', 900, '#schedules #events']]);
+  list('Academy', [['/#practice-calendar', 'Practice calendar & plans', 300], ['/#programs', 'Programs, schedules & events', 900, '#schedules #events']]);
   links[0].setAttribute('aria-current', 'page');
   el('span', {id: 'swa-os-crumb', text: 'Dashboard'});
   nav.querySelector = sel => { let m = sel.match(/^a\[href="([^"]+)"\]$/); if (m) return links.find(a => a.attrs.href === m[1]) || null;
