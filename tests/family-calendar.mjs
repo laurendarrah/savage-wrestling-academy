@@ -28,9 +28,9 @@ function run(pathname) {
   // Only the opening lines matter here: run up to the first use of the colors.
   const head = code.slice(0, code.indexOf('const color='));
   vm.runInNewContext(head, {URLSearchParams, String, location: {search: '', pathname}, document: {getElementById: el, querySelectorAll: sel => sel === 'a[href="/welcome#programs"]' ? links : []}});
-  return {join: el('join').hidden, programs: links[0].href};
+  return {join: el('join').hidden, doors: el('doors').hidden, programs: links[0].href};
 }
-assert.deepEqual(run('/family/calendar'), {join: true, programs: '/family#programs'}, 'inside the account');
-assert.deepEqual(run('/calendar'), {join: false, programs: '/welcome#programs'}, 'the public calendar is unchanged');
+assert.deepEqual(run('/family/calendar'), {join: true, doors: true, programs: '/family#programs'}, 'inside the account: no Join box and no row of buttons (#510)');
+assert.deepEqual(run('/calendar'), {join: false, doors: false, programs: '/welcome#programs'}, 'the public calendar is unchanged');
 
 console.log('Passed: the family’s Calendar opens inside the account (signed in only), every family page links there, and it has no Join box and sends Programs to the family home.');
