@@ -51,7 +51,7 @@ assert.equal(asked, 2, 'asks again when the page comes back into view'); assert.
 
 // ---------- The Messages page and the family home keep it current ----------
 const inboxPage = readFileSync('app/inbox/screen.html', 'utf8');
-assert.match(inboxPage, /function render\(d\)\{\n box=d;\n if\(typeof d\.unread==='number'&&globalThis\.InboxBadge\)InboxBadge\.set\(d\.unread\);/);
+assert.match(inboxPage, /function render\(d,earlier=false\)\{\n box=d;\n if\(typeof d\.unread==='number'&&globalThis\.InboxBadge\)InboxBadge\.set\(d\.unread\);/);
 assert.match(inboxPage, /function showMarkAll\(d\)\{[^\n]*InboxBadge\.set\(d\.unread\)\}/, 'opening a message or Mark all as read clears it at once');
 assert.match(readFileSync('app/family/screen.html', 'utf8'), /if\(r\.ok&&globalThis\.InboxBadge\)InboxBadge\.set\(d\.unread\)/);
 

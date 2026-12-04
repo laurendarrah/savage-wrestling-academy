@@ -161,7 +161,7 @@ const wrestlers = [{id: 'w1', name: 'Sam Example', grade: '8'}, {id: 'w2', name:
   assert.equal(p.el('announcements').innerHTML, '<details data-id="a1" open><summary class="unread"><span class="sum"><span class="kind">Announcement</span><span class="subj"><span class="dot" aria-label="Unread"></span>Practice moved</span><span class="muted when">Fri, Nov 6 · 2:13 PM</span></span></summary><div class="body">Starts at 6:30.</div></details>');
   assert.match(p.el('notices').innerHTML, /<span class="kind">Notice<\/span><span class="subj">Payment received<\/span>/);
   assert.match(p.html, /<div class="top"><h1>Messages<\/h1><button type="button" class="quiet" id="markAll" hidden>Mark all as read<\/button><\/div>/, 'the quiet action in the title row');
-  assert.match(p.html, /<div class="card inbox"><h2 id="inboxHeading" class="swa-label">Notices<\/h2><section id="announcementsBox"[\s\S]*<section id="noticesBox" hidden/, 'one card, titled Notices, holds both lists');
+  assert.match(p.html, /<div class="card inbox"><h2 id="inboxHeading" class="swa-label">Notices<\/h2><div class="scrollbox" id="noticesScroll"><section id="announcementsBox"[\s\S]*<section id="noticesBox" hidden/, 'one card, titled Notices, holds both lists');
   // Issue #478: Notices and the conversation side by side on a wide screen, stacked on a phone.
   assert.match(p.html, /<div class="inbox-cols"><div class="card inbox">[\s\S]*<section class="card" aria-labelledby="threadHeading">[\s\S]*<\/section><\/div><\/main>/);
   assert.match(p.html, /@media \(min-width:900px\)\{html body main\{max-width:var\(--swa-width-wide\)\}\.inbox-cols\{display:grid;grid-template-columns:minmax\(0,1fr\) minmax\(0,1fr\);/);
