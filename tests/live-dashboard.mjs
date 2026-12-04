@@ -131,7 +131,7 @@ assert.match(node('#needsNow').innerHTML, /<b>3 site errors in the last 24 hours
 assert.match(node('#todayTiles').innerHTML, /<span class="l">Families<\/span><span class="v">—<\/span>/, 'a figure that could not be loaded is a dash, never a wrong number');
 
 // Owner destinations with their own page open it (the names in lib/owner-nav.ts, issue #261).
-for (const [p, href] of [['Families', '/accounts'], ['Roster & check-in', '/roster'], ['Cards & documents', '/cards'], ['Messages', '/messages'], ['Approvals & scholarships', '/approvals'], ['Coaches & lessons', '/staff'], ['Money', '/financials']]) {
+for (const [p, href] of [['Families', '/accounts'], ['Roster & check-in', '/roster'], ['Cards & documents', '/cards'], ['Messages', '/messages'], ['Approvals & scholarships', '/approvals'], ['Coaches & lessons', '/staff'], ['Books & coach pay', '/financials']]) {
   location.href = ''; vm.runInContext(`go(${JSON.stringify(p)})`, ctx); assert.equal(location.href, href, p);
 }
 

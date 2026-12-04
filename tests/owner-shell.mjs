@@ -268,7 +268,7 @@ console.log('Owner shell start-up: deep links mark their section and breadcrumb;
   assert.equal(run('page'), 'Dashboard'); assert.ok(calls.includes('push /'), 'the address becomes / again'); assert.ok(calls.includes('mark') && calls.includes('focus'));
   // A launch checklist item names its section; a page name opens the page.
   calls.length = 0; run("go('Camps & events')"); assert.equal(location.hash, '#events'); assert.equal(run('page'), 'Camps & events');
-  run("go('Money')"); assert.equal(location.href, '/financials');
+  run("go('Books & coach pay')"); assert.equal(location.href, '/financials');
   assert.equal(run('closeOwnerTools()'), true, 'Refresh saved data closes the shell’s Account menu');
 }
 console.log('Dashboard deep links: /#programs, /#events, /#schedules and /#practice-calendar?month= open their section, on load and on change');
