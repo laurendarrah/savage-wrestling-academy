@@ -116,6 +116,41 @@ const contact = {address: '1 Mat Way, Melville, NY 11747', email: 'hello@swa.tes
   assert.match(el('status').textContent, /already told the academy about this today/); assert.equal(el('interestButton').disabled, false); assert.equal(el('interestDone').hidden, true);
 }
 
+// ---------- Register: a refused review says why right by the button (issue #496) ----------
+// Justin, Dec 4: "when i click review selection to register nothing happens". The reason was written only at the top of
+// the page, out of sight from the bar pinned to the bottom of the screen.
+{
+  const catalog = {today: '2026-11-07', now: '09:00', month: '2026-11', programs: [{id: 'Intermediate', name: 'SWA Intermediate', walkInCents: 4000, monthlyCents: 20000, grades: 'Grades 7–12'}, {id: 'Advanced', name: 'SWA Advanced', walkInCents: 4000, monthlyCents: 20000, grades: 'Grades 7–12'}], practices: []};
+  let refusal = 'This wrestler already has an active paid membership in this program. View it in your family account.';
+  const {el, ctx, html} = page('app/register/screen.html', {hidden: ['reviewNote', 'review'], fetch: async (url, o) => {
+    if (url === '/api/family') return json({data: {wrestlers: [{id: 'w-1', name: 'Jo Example', grade: '8'}]}});
+    if (url.startsWith('/api/registration') && o?.method !== 'POST') return json(catalog);
+    if (url === '/api/program-approvals') return json({approvals: []});
+    if (url === '/api/registration') return json({error: refusal}, false, 409);
+    return json({});
+  }});
+  await settle();
+  assert.match(html, /<div class="reviewbar"><p id="price" class="price"><\/p><button class="primary" id="reviewButton">Review selection →<\/button><p id="reviewNote" class="review-note" role="alert" hidden><\/p><\/div>/, 'the note sits in the bar, under the button');
+  el('wrestler').value = 'w-1'; el('program').value = 'Intermediate'; el('plan').value = 'monthly';
+  await el('selection').onsubmit({preventDefault() {}}); await settle();
+  assert.equal(el('review').hidden, true, 'no review');
+  assert.equal(el('reviewNote').hidden, false, 'the reason shows by the button');
+  assert.equal(el('reviewNote').innerHTML, 'This wrestler already has an active paid membership in this program. View it in your family account. <a href="/family#memberships">See the membership →</a>');
+  assert.equal(el('status').textContent, refusal, 'and at the top, as before');
+  // The card and waiver reasons link to what fixes them; the text is escaped.
+  refusal = 'Jo Example needs a current USA Wrestling card <b>before</b> booking.';
+  await el('selection').onsubmit({preventDefault() {}}); await settle();
+  assert.equal(el('reviewNote').innerHTML, 'Jo Example needs a current USA Wrestling card &lt;b&gt;before&lt;/b&gt; booking. <a href="/family#summary">Update the card →</a>');
+  refusal = 'Jo Example needs a signed Waiver before booking.';
+  await el('selection').onsubmit({preventDefault() {}}); await settle();
+  assert.match(el('reviewNote').innerHTML, / <a href="\/waiver">Sign the waiver →<\/a>$/);
+  // Changing the choice clears it; the same choice keeps it.
+  await el('selection').onsubmit({preventDefault() {}}); await settle();
+  assert.equal(el('reviewNote').hidden, false);
+  el('program').value = 'Advanced'; vm.runInContext('update()', ctx);
+  assert.equal(el('reviewNote').hidden, true, 'a new choice clears the old reason');
+}
+
 // ---------- Book: a camp can be paid cash at the academy; a lesson inquiry has the one action ----------
 {
   const d1 = '2026-11-20', d2 = '2026-11-21';
