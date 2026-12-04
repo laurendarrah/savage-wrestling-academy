@@ -310,6 +310,8 @@ reset();
 // Issue #468 makes each semester group a drop-down, so schedules was frozen again.
 // Issue #487 adds Members only to camps and events (the editor's checkbox and the saved event), so the event records were
 // frozen again.
+// Issue #494 adds a hint to the extra-practice editor (keep Friday Night Live's member price at $0), so
+// extraPracticeManager and schedules, which shows it, were frozen again.
 // Issue #363 (the owner renames programs) put the name field back in the programs editor and shows the owner's own
 // names in the page's copy of the programs, so ownerPrograms was frozen again.
 // Issue #341 (the design pass on the owner screens) redrew every section's markup on purpose: the shared title row, the
