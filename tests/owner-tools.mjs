@@ -27,8 +27,8 @@ assert.deepEqual(OWNER_NAV.map(g => g.label), ['Today', 'Families', 'Academy', '
 assert.deepEqual(OWNER_NAV.map(g => g.items.filter(i => !i.under).map(i => i.label)), [
   ['Dashboard', 'Roster & check-in', 'Payments', 'Memberships', 'Messages'],
   ['Families', 'Cards & documents', 'Attendance', 'Approvals & scholarships'],
-  ['Calendar & plans', 'Programs, schedules & events', 'Coaches & lessons', 'Books & coach pay'],
-  ['Coach view', 'Online payment setup', 'Backups', 'Site health', 'Request a site change', 'Data requests', 'Security activity', 'Owner guide'],
+  ['Practice calendar & plans', 'Programs, schedules & events', 'Coaches & lessons', 'Books & coach pay'],
+  ['Online payment setup', 'Backups', 'Site health', 'Request a site change', 'Data requests', 'Security activity', 'Owner guide'],
 ]);
 assert.equal(OWNER_NAV_SHOWN.filter(i => !OWNER_NAV.find(g => g.folded).items.includes(i) && !OWNER_NAV.find(g => g.folded).items.some(x => x.href === i.href)).length, 13, 'thirteen items before the fold (Memberships added in #413, Public website removed in #412, Attendance added in #437)');
 assert.ok(OWNER_NAV.find(g => g.folded).label === 'Settings & records', 'settings stay folded');

@@ -50,7 +50,7 @@ export const OWNER_NAV: OwnerNavGroup[] = [
     {href: '/approvals', label: 'Approvals & scholarships', also: ['/scholarships', '/transfers'], tabs: APPROVAL_TABS, blurb: 'SWA Advanced approvals, scholarships and program transfers.'},
   ]},
   {label: 'Academy', items: [
-    {href: '/#practice-calendar', label: 'Calendar & plans', section: 'Calendar', also: ['/practice-plans', '/curricula'], tabs: CALENDAR_TABS},
+    {href: '/#practice-calendar', label: 'Practice calendar & plans', section: 'Calendar', also: ['/practice-plans', '/curricula'], tabs: CALENDAR_TABS},
     {href: '/#programs', label: 'Programs, schedules & events', section: 'Programs & pricing', tabs: ACADEMY_TABS},
     {href: '/#schedules', label: 'Schedules', section: 'Schedules', under: '/#programs'},
     {href: '/#events', label: 'Camps & events', section: 'Camps & events', under: '/#programs'},
@@ -58,7 +58,6 @@ export const OWNER_NAV: OwnerNavGroup[] = [
     {href: '/financials', label: 'Books & coach pay', also: ['/coach-pay'], tabs: MONEY_TABS},
   ]},
   {label: 'Settings & records', folded: true, items: [
-    {href: '/coach', label: 'Coach view', leaves: true},
     {href: '/payment-setup', label: 'Online payment setup'},
     {href: '/backups', label: 'Backups'},
     {href: '/site-health', label: 'Site health'},
