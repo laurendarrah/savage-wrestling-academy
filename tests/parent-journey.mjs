@@ -179,7 +179,7 @@ const wrestlers = [{id: 'w1', name: 'Sam Example', grade: '8'}, {id: 'w2', name:
   const w = page('app/wrestler/screen.html', {search: '?id=w1', fetch: async () => json({id: 'w1', name: 'Sam Example', grade: '8', card: {state: 'verified'}, pass: 'SWA1:abc', upcoming, checkInsThisMonth: 2})});
   await settle();
   assert.equal((w.el('list').innerHTML.match(/<li>/g) || []).length, 10, 'Coming up stops at ten rows');
-  assert.match(w.el('list').innerHTML, /<a href="\/calendar">4 more in the next three weeks: see the calendar →<\/a>/);
+  assert.match(w.el('list').innerHTML, /<a href="\/family\/calendar">4 more in the next three weeks: see the calendar →<\/a>/);
   assert.match(w.el('list').innerHTML, /^<ul class="swa-rows"><li><div class="d">Mon, Jan 5<small>6:00 PM<\/small><\/div><div class="t">SWA Intermediate<small>Membership<\/small><\/div><div class="r">Practice<\/div><\/li>/);
 }
 
