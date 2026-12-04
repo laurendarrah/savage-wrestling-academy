@@ -42,7 +42,7 @@ const json = body => ({ok: true, status: 200, json: async () => body});
   assert.doesNotMatch(css, /#C4222C|#F4F5F7/i, 'red and the page ground come from tokens');
   // No pill floats beside the Memberships heading (issue #340): each membership says its own state on its card.
   assert.doesNotMatch(html, /paymentsPill/);
-  assert.match(html, /<h2 id="membershipsHeading" class="swa-label">Memberships<\/h2>/);
+  assert.match(html, /<h3 id="membershipsHeading">Memberships<\/h3>/);
 }
 // A membership's state is on its own card, and only for a membership (issue #231): a paid lesson is not one.
 {
