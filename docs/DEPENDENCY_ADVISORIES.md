@@ -3,7 +3,7 @@
 What `pnpm audit` reports, what was fixed, and why anything left over is acceptable. Update this file whenever an
 upgrade or override changes the picture.
 
-Last checked: December 1, 2026 (issue #431).
+Last checked: December 6, 2026 (issue #431).
 
 | | Low | Moderate | High | Total |
 |---|---|---|---|---|
@@ -14,7 +14,9 @@ Last checked: December 1, 2026 (issue #431).
 | `pnpm audit` after #357 | 0 | 3 | 1 | 4 |
 | `pnpm audit --prod` before #357 | 0 | 2 | 0 | 2 |
 | `pnpm audit --prod` after #357 | 0 | 0 | 0 | 0 |
-| `pnpm audit` on Dec 1, #431 | 0 | 3 | 1 | 5, with 1 critical (ignored until Dec 5, below) |
+| `pnpm audit` on Dec 1, #431 | 0 | 3 | 1 | 5, with 1 critical (skipped until fixed, below) |
+| `pnpm audit` after #431, Dec 6 | 0 | 5 | 1 | 6 |
+| `pnpm audit --prod`, Dec 6 | 0 | 0 | 0 | 0 |
 
 ## Read this first: `--prod` does not cover everything that ships
 
@@ -87,23 +89,28 @@ running `pnpm audit` without `--prod`.
   `react-server-dom-webpack` (see "Read this first" above). A critical advisory anywhere fails the checks; triage it
   the same day.
 
-## Ignored for now: cross-spawn (#431, December 1, 2026)
+## What #431 fixed (December 6, 2026)
 
-| Advisory | Package and path | Why it is acceptable for a few days | Ends |
-|---|---|---|---|
-| [GHSA-ghv9-86vm-4v8m](https://github.com/advisories/GHSA-ghv9-86vm-4v8m), **critical**: command injection on Windows when spawning batch files | cross-spawn 7.0.6 via eslint 9.39.5 (also through eslint-config-next) | Only the linter uses it, and lint is not part of CI or the build; `dist/server` has no cross-spawn code. The flaw needs Windows and a batch file spawned with arguments an attacker chooses. The fix (7.1.0 to 7.1.2) was published Nov 28–29, younger than `minimumReleaseAge` (7 days), so it can't be installed yet. | On or after Dec 5, 2026: override `cross-spawn@7` to the newest 7.1.x that is 7 days old, remove `GHSA-ghv9-86vm-4v8m` from `auditConfig.ignoreGhsas` in `pnpm-workspace.yaml`, rerun tests, build and audit. |
+| Change | How | Advisory fixed |
+|---|---|---|
+| cross-spawn 7.0.6 → 7.1.2 (via eslint 9.39.5 and eslint-config-next) | override `'cross-spawn@7': 7.1.2` in `pnpm-workspace.yaml`, once 7.1.2 had passed `minimumReleaseAge` (7 days) | [GHSA-ghv9-86vm-4v8m](https://github.com/advisories/GHSA-ghv9-86vm-4v8m), **critical**: command injection on Windows when spawning batch files |
 
-Justin approved this exception on December 1, 2026 (#431). `auditConfig.ignoreGhsas` skips only the advisories listed. Every other advisory still fails the checks. Each entry
-needs a row here with its reason and end date.
+- From December 1 to 6 the advisory was skipped with `auditConfig.ignoreGhsas`, which Justin approved (#431): only the
+  linter uses cross-spawn, lint is not part of CI or the build, and the fix was younger than `minimumReleaseAge`. The
+  skip and the `auditConfig` block are removed, so every advisory fails the checks again.
+- Remove the override once eslint itself requires cross-spawn 7.1.x or later.
+- Followed by `pnpm test`, `pnpm typecheck`, `pnpm build`, `pnpm audit --prod` and `pnpm audit --audit-level critical`.
 
-## What remains (3 moderate and 1 high, all dev-only)
+## What remains (5 moderate and 1 high, all dev-only; checked December 6, 2026)
 
 | Advisory | Package and path | Why it is acceptable | Fixed by |
 |---|---|---|---|
 | [GHSA-67mh-4wv8-2f99](https://github.com/advisories/GHSA-67mh-4wv8-2f99): any website can read responses from esbuild's development server | esbuild 0.18.20 via drizzle-kit 0.31.10 → @esbuild-kit/esm-loader → @esbuild-kit/core-utils | The flaw is in esbuild's `serve` API. @esbuild-kit only calls `transform`/`transformSync` to load the Drizzle config when someone runs `pnpm db:generate` locally. No server is started, and nothing from drizzle-kit is in the Worker. | Blocked. drizzle-kit 0.31.11, the newest stable release, still depends on @esbuild-kit. An override from 0.18 to 0.25 would cross breaking 0.x versions. |
 | [GHSA-g3hv-75wg-m249](https://github.com/advisories/GHSA-g3hv-75wg-m249): minimatch DoS through glob pattern amplification | minimatch 10.2.5 via eslint-config-next → typescript-eslint → @typescript-eslint/typescript-estree | Only the linter uses it, on glob patterns written in this repo. Lint is not part of CI or the build. | Blocked. The fix is minimatch 11 (a major), and the newest typescript-estree (8.72.1) still asks for `^10.2.2`. |
 | [GHSA-wx4j-mvgx-mqwp](https://github.com/advisories/GHSA-wx4j-mvgx-mqwp): Satori-generated SVG has improper escaping | satori 0.16.0 via vinext 1.0.0-beta.5 → @vercel/og 0.8.6 | Satori backs `next/og` (`ImageResponse`). The app never imports `next/og`, so satori is never loaded and is not in the Worker bundle. | A vinext upgrade (1.0.0-beta.13 and later use @vercel/og 1.0.3 with satori 0.33.5). An override from 0.16 to 0.33 would cross breaking 0.x versions. |
-| [GHSA-fc5q-39xc-vjpf](https://github.com/advisories/GHSA-fc5q-39xc-vjpf) (high): picomatch ReDoS through repeated extglobs | picomatch up to 4.0.7 via vite (under @cloudflare/vite-plugin, @vitejs/plugin-react, @vitejs/plugin-rsc, vinext) and other build tooling | Build and dev tooling only: it matches file globs written in this repo and its dependencies' configs, never text from a visitor. It is not in `pnpm audit --prod` and not in the Worker bundle (`dist/server` has no picomatch code). | No fixed release yet (checked Nov 17). Upgrade when one is published. |
+| [GHSA-37g9-w4hg-h9qr](https://github.com/advisories/GHSA-37g9-w4hg-h9qr) (high): ws memory exhaustion through unbounded automatic pong responses | ws 8.21.0 and 8.22.0 via miniflare and @cloudflare/vite-plugin (wrangler, `pnpm dev`) | Only the local development server and wrangler use ws; the Worker that ships has no ws code (`dist/server` checked Dec 6). An attacker would need to reach a developer's local server. | wrangler and @cloudflare/vite-plugin moving to ws 8.23 or later; upgrade them one at a time when they do |
+| [GHSA-c859-jr93-m5j4](https://github.com/advisories/GHSA-c859-jr93-m5j4): minimatch.escape() output can match more or less than the literal | minimatch via eslint-config-next → eslint-plugin-import (lint only) | Only the linter uses it, and lint is not part of CI or the build. | eslint-config-next moving to a fixed minimatch |
+| [GHSA-6jpm-p5cq-9q44](https://github.com/advisories/GHSA-6jpm-p5cq-9q44): terser can leak input sourcemap sourcesContent | terser 5.47.1 via webpack's terser-webpack-plugin (react-server-dom-webpack, @vitejs/plugin-rsc) and vite's optional minifier | The build does not use terser (no `minify: 'terser'`; `dist/server` has no terser output), and the code is public in this repository anyway. | vite and webpack moving to terser 5.51.3 or later |
 
 ## Other follow-ups noticed
 
