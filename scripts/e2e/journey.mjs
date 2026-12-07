@@ -478,7 +478,7 @@ await step('a walk-in offers no cash option online; the owner takes $40 with Rec
   await at(owner, '#rows', /Sam Example[\s\S]*SWA Intermediate walk-in[\s\S]*Cash[\s\S]*\$40\.00/);
   await at(owner, '#cashSummary', /Nothing is waiting to be paid at the academy/);
   await owner.goto(BASE + '/security-log'); const log = await owner.content();
-  expect(log.includes('Cash received at the academy') && log.includes('Sam Example'), 'the security log has the cash received');
+  expect(log.includes('Offline payment recorded') && log.includes('Sam Example'), 'the security log has the payment recorded (#525)');
 });
 
 // ---------- No year paid upfront; a membership paid upfront earlier still counts; roster, check-in and QR ----------
