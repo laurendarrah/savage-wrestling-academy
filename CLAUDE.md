@@ -55,6 +55,7 @@ Known issues and priorities are in `docs/ISSUES.md` and `docs/LAUNCH_PLAN.md`.
 - Every Stripe event id is stored once in `stripe_events`. Keep webhook handling idempotent and safe for late or out-of-order events.
 - Checkout opens per purchase type with `CHECKOUT_KINDS`. Do not open a type whose terms or refund policy is undecided.
 - Live charging requires `STRIPE_MODE=live`, a live webhook secret, and a restricted `rk_live_` key saved on the owner Payment setup page. Never weaken the separation between test and live keys or secrets.
+- Once `STRIPE_MODE=live`, test-mode card payments stop counting (#523, Justin Dec 7): `lib/test-orders.ts` retires them (canceled, `pricing.testRetired`) at Worker start and daily, and the webhook ignores test-mode events. Never let a test-mode payment give access in live mode.
 
 ## Sign-in
 

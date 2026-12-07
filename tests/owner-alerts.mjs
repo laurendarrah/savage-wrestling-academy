@@ -35,6 +35,7 @@ function load(file) {
         if (name.endsWith('/reminder-watch') && file.endsWith('worker.ts')) return {reminderWatch: async () => 'early'};
         if (name.endsWith('/usaw-check') && file.endsWith('worker.ts')) return {purgeStaleLookups: async () => 0};
         if (name.endsWith('/siblings') && file.endsWith('worker.ts')) return {reviewSiblingDiscounts: async () => ({ended: [], failed: []})};
+        if (name.endsWith('/test-orders') && file.endsWith('worker.ts')) return {retireTestOrdersOnce: async () => {}};
         if (name.startsWith('.')) return load(path.resolve(path.dirname(file), name + '.ts'));
         throw Error('unexpected import ' + name);
       }});

@@ -28,7 +28,7 @@ Follow the steps in order. The old Sites site keeps running until the domain is 
 | `STRIPE_CONFIG_ENCRYPTION_KEY` | A new random 64-character hex value. The Stripe key is re-entered on `/payment-setup` after the move; saved keys are never moved |
 | `STRIPE_TEST_WEBHOOK_SECRET` | From the new Stripe webhook (step 6) |
 | `CHECKOUT_KINDS` | **Leave empty.** Online payment opens per purchase type after its terms are decided |
-| `STRIPE_MODE` | Leave unset (test) until live-mode day (#26) |
+| `STRIPE_MODE` | Leave unset (test) until live-mode day (#26). On the switch to `live`, every card payment made in test mode stops counting (#523): it is marked as a test and canceled, with its subscription, so no test membership gives free Friday Night Live, a roster place or "already a member". Families who paid in test mode sign up again for real |
 | `STRIPE_ACCOUNT_ID` | **Optional; usually leave unset.** The first test key saved on `/payment-setup` tells the site the academy's Stripe account (step 6). Set it to the account id (`acct_…`) only to pin the account from the start; then every test and live key must belong to it, and the owner can't switch accounts from the page |
 | `EMAIL_API_KEY`, `MAIL_FROM` | Leave unset until the email decision (#87). They come from Justin's own Resend account, which he sets up himself (Lauren helps only if asked). Once set, families get emails and the owner gets problem alerts from the site, at most one an hour (#47) |
 | `SITE_REQUESTS_TO` | The one email address the owner's **Request a site change** page sends to: the person who maintains the site (#361). Save it as a **Secret**; it is never committed and never shown on a page. Unset, requests are saved on the page but not emailed. |

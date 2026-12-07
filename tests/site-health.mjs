@@ -60,6 +60,7 @@ const worker = (() => {
         if (name.endsWith('/reminder-watch')) return {reminderWatch: async () => { watches++; return 'early'; }};
         if (name.endsWith('/usaw-check')) return {purgeStaleLookups: async () => 0};
         if (name.endsWith('/siblings')) return {reviewSiblingDiscounts: async () => ({ended: [], failed: []})};
+        if (name.endsWith('/test-orders')) return {retireTestOrdersOnce: async () => {}};
         if (name.endsWith('/api')) return {RECORDED_HEADER: 'X-SWA-Error-Recorded'};
         if (name.endsWith('/coach-retention')) return {cleanupRemovedCoaches: async () => { cleanups++; if (cleanupFails) throw Error('D1 busy'); return {}; }};
         if (name.endsWith('/stripe-fees')) return {recordStripeFees: async () => { feeRuns++; return feeRun; }};
