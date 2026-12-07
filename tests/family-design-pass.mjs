@@ -41,7 +41,8 @@ const today = new Date().toLocaleDateString('en-CA', {timeZone: 'America/New_Yor
   const html = read('app/family/screen.html');
   // One order on a phone and a desk: next up and each wrestler's status, then what is due, the week, booking, contacts.
   // Payments, Memberships and Purchases are one card, Payments & memberships (issue #506).
-  const order = ['id="start"', 'id="nextUp"', 'id="summary"', 'id="week"', 'id="programs"', 'id="contacts"', 'id="money"'].map(s => html.indexOf('<section ' + s));
+  // The Family card sits under the wrestler card in the left column (issue #515, Justin Dec 7).
+  const order = ['id="start"', 'id="nextUp"', 'id="summary"', 'id="contacts"', 'id="week"', 'id="programs"', 'id="money"'].map(s => html.indexOf('<section ' + s));
   assert.match(html, /<section id="money" class="card" aria-labelledby="moneyHeading"><h2 id="moneyHeading" class="swa-label">Payments &amp; memberships<\/h2><div id="payments" class="money-part" hidden><div class="money" id="moneyLine"><\/div><\/div><div id="memberships" class="money-part"><h3 id="membershipsHeading">Memberships<\/h3>[\s\S]*?<div id="purchases" class="money-part"><h3 id="purchaseHeading">Purchase history<\/h3>/, 'one card: what is due, the memberships, the purchase history');
   assert.equal((html.match(/<section id="(payments|memberships|purchases)"/g) || []).length, 0, 'no separate money cards');
   assert.ok(order.every(i => i > 0), 'every section is there');
