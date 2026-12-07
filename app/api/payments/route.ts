@@ -2,6 +2,7 @@
 // the walk-ins and extra practices booked to pay cash at the academy that are still unpaid (issue #248).
 import {ownerIdentity, accountReply, sameOrigin} from '../../../lib/account-auth';
 import {allPayments, listPayments, paymentsCsv, previewOffline, recordOffline, voidOffline} from '../../../lib/offline-payments';
+import {checkInRecorded} from '../../../lib/door-cash';
 import {rateLimited} from '../../../lib/rate-limit';
 import {findFamilies} from '../../../lib/family-search';
 import {pageSize} from '../../../lib/paging';
@@ -71,7 +72,12 @@ export const POST = withApi(POST_); async function POST_(request: Request) {
   }
   if (input?.action === 'record') {
     const r = await recordOffline(input, auth.owner.userId);
-    return r.status === 200 ? reply({ok: true, orderId: r.orderId}) : reply({error: r.error}, r.status);
+    if (r.status !== 200) return reply({error: r.error}, r.status);
+    // Check in now (issue #519): a walk-in or extra practice paid for today checks the wrestler in, as on the roster.
+    // The payment stands either way; a check-in the roster refuses (card, forms) comes back as checkInError.
+    if (input.checkIn !== true) return reply({ok: true, orderId: r.orderId});
+    const c: any = await checkInRecorded(input, {role: 'owner'}, auth.owner.userId);
+    return reply({ok: true, orderId: r.orderId, checkedIn: c.status === 200, checkInError: c.status === 200 ? null : c.error});
   }
   if (input?.action === 'void') {
     if (typeof input.orderId !== 'string') return reply({error: 'Choose a payment.'}, 400);

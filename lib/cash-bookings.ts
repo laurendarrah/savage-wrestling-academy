@@ -25,6 +25,7 @@ import {dayTime, academyDayStart} from './datetime';
 import {type Scope} from './roster';
 import {seatHolders} from './capacity';
 import {collectorNameSql, type Collector} from './collectors';
+import {METHOD_NAMES, type RecordMethod} from './offline-payments';
 export type {Collector} from './collectors';
 
 export const CASH_KINDS = ['walkin', 'live', 'event'] as const;
@@ -177,7 +178,8 @@ export async function cancelByOwner(ownerId: string, bookingId: unknown, reason:
 // booking. The order, the link and the security log entry are one transaction, and the order dedupe key makes a second
 // tap, a second device or an earlier payment for the same session fail instead of counting twice. Who collected it is
 // kept on the payment (lib/collectors.ts).
-export async function receiveCash(bookingId: unknown, by: Collector, scope: Scope, today = academyToday()): Promise<Result> {
+// method (issue #519): Record a payment on the roster takes any way the family paid at the academy; Cash received stays cash.
+export async function receiveCash(bookingId: unknown, by: Collector, scope: Scope, today = academyToday(), method: RecordMethod = 'cash'): Promise<Result> {
   if (typeof bookingId !== 'string') return {status: 400, error: 'Choose a booking.'};
   const b = await env.DB!.prepare('SELECT * FROM cash_bookings WHERE id=?').bind(bookingId).first<CashRow>();
   if (!b) return {status: 404, error: 'Booking not found.'};
@@ -187,7 +189,7 @@ export async function receiveCash(bookingId: unknown, by: Collector, scope: Scop
   if (b.status === 'canceled') return {status: 409, error: 'This booking was canceled, so there is nothing to collect.'};
   if (isFree(b)) return {status: 409, error: 'This booking is free, so there is nothing to collect.'};
   const id = crypto.randomUUID(), at = now();
-  const pricing = {...JSON.parse(b.pricing || '{}'), method: 'cash', note: 'Paid at the academy', recordedBy: by.id, collectedBy: by.name, collectedByEmail: by.email, collectedAt: at,
+  const pricing = {...JSON.parse(b.pricing || '{}'), method, note: method === 'cash' ? 'Paid at the academy' : `Paid by ${METHOD_NAMES[method]} at the academy`, recordedBy: by.id, collectedBy: by.name, collectedByEmail: by.email, collectedAt: at,
     listedCents: b.amount_cents, cashBookingId: b.id};
   let res;
   try {

@@ -77,7 +77,7 @@ export const POST = withApi(POST_); async function POST_(request: Request) {
     return r.status === 200 ? reply({ok: true, options: r.options}) : reply({error: r.error}, r.status);
   }
   if (input?.action === 'door-cash') {
-    const r: any = await recordDoorCash({userId: input.userId, wrestlerId: input.wrestlerId, sessionKey: input.sessionKey}, await s.collector!(), s.scope, s.actor);
+    const r: any = await recordDoorCash({userId: input.userId, wrestlerId: input.wrestlerId, sessionKey: input.sessionKey, method: input.method, checkIn: input.checkIn}, await s.collector!(), s.scope, s.actor);
     if (r.status !== 200) return reply({error: r.error}, r.status);
     const {status, ...result} = r;
     return reply({ok: true, doorCash: result, sessions: await rosterFor(academyToday(), s.scope)});
