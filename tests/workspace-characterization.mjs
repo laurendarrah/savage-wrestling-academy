@@ -312,6 +312,8 @@ reset();
 // frozen again.
 // Issue #494 adds a hint to the extra-practice editor (keep Friday Night Live's member price at $0), so
 // extraPracticeManager and schedules, which shows it, were frozen again.
+// Issue #521 shows Free for members for a $0 member price in the extra-practice list and rewords its intro (no longer
+// "not included in monthly memberships"), so extraPracticeManager and schedules were frozen again.
 // Issue #363 (the owner renames programs) put the name field back in the programs editor and shows the owner's own
 // names in the page's copy of the programs, so ownerPrograms was frozen again.
 // Issue #341 (the design pass on the owner screens) redrew every section's markup on purpose: the shared title row, the

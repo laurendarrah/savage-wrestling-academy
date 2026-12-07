@@ -185,7 +185,7 @@ assert.equal(element('finishDetails').hidden, true, 'the prompt goes away once t
 // The Family card holds the contacts as rows (#282); the wrestler card carries the birth date and the notes.
 let summary = element('contactRows').innerHTML;
 assert.match(summary, /Address<\/dt><dd class="t">12 Mill Street, Huntington, NY 11746/);
-assert.match(summary, /Emergency<\/dt><dd class="t">Jordan · 631-555-0199/);
+assert.match(summary, /Emergency<\/dt><dd class="t">Jordan · \(631\) 555-0199/);
 assert.match(element('savedDetails').innerHTML, /<p class="kid-safety quiet">Born Apr 18, 2012 · No allergies or medical notes<\/p>/);
 // Editing again: "None" shows as the ticked box; a real note shows in the box.
 nodes.delete('none0'); nodes.delete('allergies0');

@@ -237,9 +237,11 @@ function missingDetails(p){const t=v=>String(v??'').trim(),out=[],add=(v,label)=
 function startSafety(){if($('editor').hidden)editProfile();const k=DETAILS.find(k=>!String(profile[k]||'').trim()),i=profile.wrestlers.findIndex(w=>!w.birthDate||!String(w.allergies||'').trim()),w=profile.wrestlers[i];
  const field=$(k?k:w&&!w.birthDate?'birth'+i:'allergies'+i);if(field){field.focus();field.scrollIntoView({behavior:'smooth',block:'center'})}$('status').textContent='Add the missing details, then choose Save family profile.'}
 // The family card: parent, emergency contact and address as rows, with Edit beside the label.
-function contactRows(){const place=[profile.homeCity,[profile.homeState,profile.homeZip].filter(Boolean).join(' ')].filter(Boolean).join(', '),address=[profile.homeAddress,place].filter(Boolean).map(esc).join(', '),emergency=[profile.emergencyContactName,profile.emergencyContactPhone].filter(Boolean).map(esc).join(' · '),none='<span class="muted">Not added yet</span>';
+// Phone numbers read (570) 709-9105 when they are 10-digit US numbers (issue #521, as lib/phone.ts); otherwise as typed.
+const phoneText=v=>{const raw=String(v||'').trim(),d=raw.replace(/\D/g,''),t=d.length===11&&d[0]==='1'?d.slice(1):d;return t.length===10?'('+t.slice(0,3)+') '+t.slice(3,6)+'-'+t.slice(6):raw};
+function contactRows(){const place=[profile.homeCity,[profile.homeState,profile.homeZip].filter(Boolean).join(' ')].filter(Boolean).join(', '),address=[profile.homeAddress,place].filter(Boolean).map(esc).join(', '),emergency=[profile.emergencyContactName,phoneText(profile.emergencyContactPhone)].filter(Boolean).map(esc).join(' · '),none='<span class="muted">Not added yet</span>';
  const row=(k,v)=>'<div><dt class="d">'+k+'</dt><dd class="t">'+(v||none)+'</dd></div>';
- return '<dl class="swa-rows">'+row('Parent',[profile.parentName,profile.phone].filter(Boolean).map(esc).join(' · '))+row('Emergency',emergency)+row('Address',address)+'</dl>'}
+ return '<dl class="swa-rows">'+row('Parent',[profile.parentName,phoneText(profile.phone)].filter(Boolean).map(esc).join(' · '))+row('Emergency',emergency)+row('Address',address)+'</dl>'}
 // One card per wrestler (issue #132, redesigned in #282): avatar, name, grade and membership, the card, waiver and
 // consent chips, anything that needs attention as a line, the allergy line, and the pass and the wrestler's page.
 function kidCard(w){
