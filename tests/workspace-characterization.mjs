@@ -315,7 +315,7 @@ reset();
 // Issue #521 shows Free for members for a $0 member price in the extra-practice list and rewords its intro (no longer
 // "not included in monthly memberships"), so extraPracticeManager and schedules were frozen again.
 // Issue #527 (SWA Advanced registers right away; a coach confirms the fit at the first practice) changed the starter
-// grades line and description, so the program records were frozen again.
+// grades line and description ("experienced varsity wrestlers"), so the program records were frozen again.
 // Issue #363 (the owner renames programs) put the name field back in the programs editor and shows the owner's own
 // names in the page's copy of the programs, so ownerPrograms was frozen again.
 // Issue #341 (the design pass on the owner screens) redrew every section's markup on purpose: the shared title row, the

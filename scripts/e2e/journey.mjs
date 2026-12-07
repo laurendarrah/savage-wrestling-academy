@@ -389,7 +389,7 @@ await step('a signed-out visitor lands on the welcome page with programs, steps 
   await visitor.goto(BASE + '/'); expect(new URL(visitor.url()).pathname === '/welcome', 'signed-out home should be /welcome, got ' + visitor.url());
   await waitText(visitor, '#programs', /SWA Development[\s\S]*SWA Intermediate[\s\S]*SWA Advanced/);
   await waitText(visitor, '#programs', /\$200 a month[\s\S]*\$40 for a single walk-in practice/);
-  await waitText(visitor, '#programs', /SWA Advanced is for experienced wrestlers: a coach confirms the fit at the first practice/);
+  await waitText(visitor, '#programs', /SWA Advanced is for experienced varsity wrestlers: a coach confirms the fit at the first practice/);
   await waitText(visitor, '#week', /practice/);
   expect(!/\d{4}-\d{2}-\d{2}|\d{2}:\d{2}(?! [AP]M)/.test(await visitor.locator('#week').innerText()), 'coming up reads like "Mon, Nov 9 · 6:00 PM"');
   expect(await visitor.getAttribute('a:has-text("Join the academy")', 'href') === '/login?mode=signup', 'join link');
@@ -1690,7 +1690,7 @@ await step('owner renames a program; the new name shows on public and owner page
     const pageText = page => page.evaluate(() => document.querySelector('main').textContent);
     await visitor.goto(BASE + '/welcome'); await visitor.waitForFunction(() => /Black Program \(7-12\) & Up/.test(document.querySelector('#programs')?.textContent ?? ''));
     const welcome = await pageText(visitor);
-    expect(!/SWA Advanced/.test(welcome) && /Black Program \(7-12\) & Up is for experienced wrestlers/.test(welcome), 'the welcome page says the new name everywhere, in its own sentences too');
+    expect(!/SWA Advanced/.test(welcome) && /Black Program \(7-12\) & Up is for experienced varsity wrestlers/.test(welcome), 'the welcome page says the new name everywhere, in its own sentences too');
     const schedule = await (await visitor.request.get(BASE + '/api/public-schedule')).json();
     expect(schedule.programs.map(p => p.name).join('|') === 'SWA Development|SWA Intermediate|' + NEW, 'the public schedule names the programs ' + schedule.programs.map(p => p.name).join('|'));
     expect(schedule.programs[2].id === 'Advanced', 'the program id is unchanged');

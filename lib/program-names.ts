@@ -2,7 +2,7 @@
 export const programDetails:Record<string,{name:string;grades:string;description:string}>={
  Elementary:{name:'SWA Development',grades:'Grades K–6',description:'For new and returning younger wrestlers. Build fundamentals, confidence, and wrestling skills, with practice partners grouped by experience and readiness.'},
  Intermediate:{name:'SWA Intermediate',grades:'Grades 7–12',description:'For beginners and intermediate wrestlers. Build sound technique, purposeful drilling habits, and confidence applying skills in live wrestling.'},
- Advanced:{name:'SWA Advanced',grades:'Grades 7–12',description:'For experienced wrestlers ready for faster drilling, demanding situations, and competitive live wrestling. Placement considers technique, size, maturity, focus, and readiness to train safely. A coach confirms the fit at the first practice.'},
+ Advanced:{name:'SWA Advanced',grades:'Grades 7–12',description:'For experienced varsity wrestlers ready for faster drilling, demanding situations, and competitive live wrestling. Placement considers technique, size, maturity, focus, and readiness to train safely. A coach confirms the fit at the first practice.'},
  Womens:{name:'SWA Red',grades:'Grades 7–12 · Girls',description:'Women’s freestyle for girls in grades 7–12. Technique, drilling and live wrestling in women’s freestyle, with partners matched by size and experience.'}
 };
 // The one list of built-in program names (issue #355). Everything inside the site names a program with these: the

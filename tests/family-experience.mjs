@@ -56,7 +56,7 @@ function page(file, {fetch, search = '', hidden = []}) {
   assert.match(cards, /SWA Advanced<\/h3><span class="times">Tue · 3:00–4:30 PM<\/span>/, 'next month\'s practices count too');
   assert.match(cards, /\$225\.50 a month/, 'cents shown when the price has them');
   // SWA Advanced (#527): no approval before joining; a note says a coach confirms the fit at the first practice.
-  assert.equal((cards.match(/SWA Advanced is for experienced wrestlers: a coach confirms the fit at the first practice\./g) || []).length, 1, 'only SWA Advanced has the note');
+  assert.equal((cards.match(/SWA Advanced is for experienced varsity wrestlers: a coach confirms the fit at the first practice\./g) || []).length, 1, 'only SWA Advanced has the note');
   assert.doesNotMatch(cards, /needs coach approval/);
   assert.match(cards, /">Grades 7–12<\/span><h3>SWA Advanced<\/h3>/);
   // Coming up is one row in the hero (#282): the soonest session, with sessions at the same time sharing it.
