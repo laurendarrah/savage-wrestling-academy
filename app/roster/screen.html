@@ -159,6 +159,8 @@ body[data-swa-page="/roster"]:not([data-swa-shell]) .skeleton{background-image:l
 body[data-swa-page="/roster"] .dock{position:fixed;left:0;right:0;bottom:0;z-index:30;padding:12px 16px max(12px,env(safe-area-inset-bottom,0px));background:linear-gradient(180deg,rgba(13,13,15,0),var(--m-ground) 40%)}
 body[data-swa-page][data-swa-shell] .dock{background:linear-gradient(180deg,rgba(243,244,246,0),var(--m-ground) 40%)}
 body[data-swa-page="/roster"] .dock__in{max-width:1120px;margin:0 auto;display:flex;gap:8px}
+/* With QR passes off (issue #517) the dock can be empty: then it isn't shown. */
+.dock:not(:has(button:not([hidden]))){display:none}
 body[data-swa-page="/roster"] .dock button{flex:1}
 html body[data-swa-page="/roster"] #swa-toast{bottom:calc(92px + env(safe-area-inset-bottom,0px))}
 
@@ -192,7 +194,7 @@ html body[data-swa-page="/roster"] #swa-toast{bottom:calc(92px + env(safe-area-i
 @media (min-width:901px){body[data-swa-page][data-swa-shell] .os-work>main{padding-left:32px;padding-right:32px}}
 @media print{body[data-swa-page="/roster"]{background:#fff;color:#000}.mat-bar,.sessions,.tools,.dock,#scanner,button,.swa-bar{display:none!important}body[data-swa-page="/roster"] .session{display:block!important;break-inside:avoid}body[data-swa-page="/roster"] .row{border:1px solid #ccc;background:#fff;color:#000}body[data-swa-page="/roster"] .row .name,body[data-swa-page="/roster"] .row .state>*{color:#000}}
 </style><script src="/jsqr-1.4.0.js" defer></script><link rel="stylesheet" href="/responsive.css"></head><body><main>
-<div class="mat-bar"><div class="mat-bar__in"><a id="home" class="swa-back" href="/">← Back</a><h1>Check-in</h1><button type="button" id="scanStart" class="scan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 12h10"/></svg>Scan</button><button type="button" id="doorCashStart" class="scan" hidden>Cash at door</button></div></div>
+<div class="mat-bar"><div class="mat-bar__in"><a id="home" class="swa-back" href="/">← Back</a><h1>Check-in</h1><button type="button" id="scanStart" class="scan" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 12h10"/></svg>Scan</button><button type="button" id="doorCashStart" class="scan" hidden>Cash at door</button></div></div>
 <div class="sessions" id="sessionBar"><div id="switcher"><div class="sessions__in" aria-hidden="true"><span class="skeleton"></span><span class="skeleton"></span></div></div></div>
 <section id="scanner" hidden><div class="session-head"><h2>Scan entry passes</h2><button type="button" id="scanStop">Stop camera</button></div><p class="muted">Point the camera at a family's QR pass. Each wrestler is checked in once, into the session closest to now.</p><video id="video" playsinline muted></video><div id="scanResult" role="status" aria-live="assertive"></div></section>
 <section id="doorCash" hidden aria-labelledby="dcTitle"><div class="session-head"><h2 id="dcTitle">Paid cash at the door</h2><button type="button" id="dcClose">Close</button></div><p class="muted">A wrestler paying cash today: find them, choose the practice, and take the cash. It's recorded under your name and they're checked in. Families pay online; cash is only taken here.</p><input id="dcFind" type="search" autocomplete="off" placeholder="Wrestler's name" aria-label="Find a wrestler by name"><ul class="dc-list" id="dcMatches" aria-live="polite"></ul><ul class="dc-list" id="dcOptions" aria-live="polite"></ul><p id="dcResult" role="status" aria-live="polite"></p></section>
@@ -201,8 +203,11 @@ html body[data-swa-page="/roster"] #swa-toast{bottom:calc(92px + env(safe-area-i
 <div id="sessions"><div class="list" aria-hidden="true"><span class="skeleton row"></span><span class="skeleton row"></span><span class="skeleton row"></span></div></div>
 <details class="how"><summary>How this works</summary><p>Wrestlers listed here have a paid membership, a paid walk-in or registration, or an active scholarship for the session, or booked to pay cash at the academy before that option was taken off the site (shown with the amount due: tap Cash received when they pay). A wrestler paying cash today without a booking: tap Cash at door, find them, choose the practice and take the cash. A wrestler can be checked in only with a USA Wrestling card the academy has verified and that is current that day, unless the owner allowed an exception. Times are New York time.</p></details>
 </main>
-<div class="dock"><div class="dock__in"><button type="button" id="scanDock" class="primary big">Scan a pass</button><button type="button" id="doorCashDock" class="big" hidden>Paid cash at the door</button></div></div>
+<div class="dock"><div class="dock__in"><button type="button" id="scanDock" class="primary big" hidden>Scan a pass</button><button type="button" id="doorCashDock" class="big" hidden>Paid cash at the door</button></div></div>
 <script src="/program-color.js"></script><script>
+// QR entry passes are off for now (issue #517, Justin Dec 7): wrestlers check in on the door iPad or by hand here.
+const SCAN_PASSES=false;
+
 // Each session in its program's color (issue #439, public/program-color.js and savage.css).
 const progCls=x=>globalThis.ProgramColor?ProgramColor.cls({type:x.type,program:x.program}):'';
 const cardBad=e=>['missing','expired','invalid','recheck','current'].includes(e.card)||e.waiverSigned===false||e.consentSigned===false;
@@ -264,7 +269,7 @@ const rowKey=e=>e.userId+'|'+e.wrestlerId;
 function render(changed){
  if(!data)return;
  const q=$('search').value.trim().toLowerCase(),filtered=s=>s.entries.filter(e=>!q||e.name.toLowerCase().includes(q));
- const none=!data.sessions.length;$('sessionBar').hidden=none;$('scanStart').hidden=none;$('scanDock').hidden=none;$('doorCashStart').hidden=$('doorCashDock').hidden=none||data.date!==data.today||data.role!=='owner';$('searchBox').hidden=none;
+ const none=!data.sessions.length;$('sessionBar').hidden=none;$('scanStart').hidden=none||!SCAN_PASSES;$('scanDock').hidden=none||!SCAN_PASSES;$('doorCashStart').hidden=$('doorCashDock').hidden=none||data.date!==data.today||data.role!=='owner';$('searchBox').hidden=none;
  if(none){$('switcher').innerHTML='';$('sessions').innerHTML='<div class="empty">'+EMPTY+'<p>'+(data.role==='owner'?'No practices, camps or sessions are scheduled for this date.':'Nothing is on the mat for your programs today.')+'</p></div>';return}
  const phases=phase(data.sessions);
  if(selected>=data.sessions.length)selected=0;

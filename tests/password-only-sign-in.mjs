@@ -52,9 +52,11 @@ for (const setting of [undefined, 'on', 'off']) {
 
   // A family: the family home, the waiver and consent pages, the family APIs.
   for (const [file, path] of [['app/family/route.ts', '/family'], ['app/waiver/route.ts', '/waiver'], ['app/consent/route.ts', '/consent'], ['app/register/route.ts', '/register'], ['app/booking/route.ts', '/booking'],
-    ['app/lesson/route.ts', '/lesson'], ['app/pass/route.ts', '/pass'], ['app/inbox/route.ts', '/inbox'], ['app/security/route.ts', '/security']])
+    ['app/lesson/route.ts', '/lesson'], ['app/inbox/route.ts', '/inbox'], ['app/security/route.ts', '/security']])
     assert.deepEqual(await page(file, path, 'pat'), [200, null], path + ' ' + why);
   assert.deepEqual(await page('app/route.ts', '/', 'pat'), [303, '/family'], why);
+  // QR entry passes are off for now (issue #517): /pass goes to the family home.
+  assert.deepEqual(await page('app/pass/route.ts', '/pass', 'pat'), [303, '/family'], '/pass ' + why);
   for (const [file, path] of [['app/api/family/route.ts', '/api/family'], ['app/api/orders/route.ts', '/api/orders'], ['app/api/inbox/route.ts', '/api/inbox'], ['app/api/passes/route.ts', '/api/passes']])
     assert.equal(await api(file, path, 'pat'), 200, path + ' ' + why);
   assert.equal(await api('app/api/roster/route.ts', '/api/roster', 'pat'), 403, 'a family is still not staff');

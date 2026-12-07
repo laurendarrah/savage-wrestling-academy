@@ -17,6 +17,10 @@ export function shouldDecorate(url: URL, contentType: string | null, ownerShell 
 // The family's pages (issue #282): the top bar carries the family's links on a desk, and a phone gets the tab bar
 // (familyTabs) instead of the bar's links. Their Calendar is /family/calendar (issue #497), so the family's header and
 // tabs stay while they look at it; the public /calendar keeps the public bar. Every page here is a family's own; the owner and coaches never open them.
+// QR entry passes are off for now (issue #517, Justin Dec 7): wrestlers check in on the door iPad by name, or by hand on
+// the roster. Pass, Entry pass and Scan a pass are hidden while this is false; the pass tokens and the scan API stay, so
+// turning it back on (with the pages' own SHOW_PASS / SCAN_PASSES switches) brings them back.
+export const ENTRY_PASSES = false;
 const FAMILY_PAGES = new Set(['/family', '/family/calendar', '/register', '/booking', '/lesson', '/inbox', '/pass', '/wrestler', '/waiver', '/consent', '/scholarship']);
 export function familyPage(pathname: string) { return FAMILY_PAGES.has(pathname); }
 const current = (pathname: string, href: string) => (href === pathname || (href === '/' && HOMES.has(pathname)) ? ' aria-current="page"' : '');
@@ -24,7 +28,7 @@ const current = (pathname: string, href: string) => (href === pathname || (href 
 export function topBar(pathname: string) {
   const family = familyPage(pathname), at = (href: string) => current(pathname, href);
   const links = family
-    ? `<a href="/"${at('/')}>Home</a><a href="/family/calendar"${at('/family/calendar')}>Calendar</a><a href="/pass"${at('/pass')}>Pass</a><a href="/inbox"${at('/inbox')}>Messages<span class="swa-bar__badge" data-inbox-badge hidden></span></a>`
+    ? `<a href="/"${at('/')}>Home</a><a href="/family/calendar"${at('/family/calendar')}>Calendar</a>${ENTRY_PASSES ? `<a href="/pass"${at('/pass')}>Pass</a>` : ''}<a href="/inbox"${at('/inbox')}>Messages<span class="swa-bar__badge" data-inbox-badge hidden></span></a>`
     : `<a href="/calendar"${at('/calendar')}>Calendar</a><a href="/"${at('/')}>Home</a>`;
   return `<header class="swa-bar${family ? ' swa-bar--family' : ''}"><div class="swa-bar__inner">`
     + '<a class="swa-bar__home" href="/" aria-label="Savage Wrestling Academy home"><img src="/brand/savage-logo-128.png" alt="" width="40" height="40"><span class="swa-bar__word">SAVAGE</span></a>'
@@ -48,7 +52,7 @@ export function familyTabs(pathname: string) {
   const icon = (name: string) => `<svg viewBox="0 0 24 24" aria-hidden="true">${TAB_ICONS[name]}</svg>`;
   const tab = (href: string, name: string, label: string, extra = '') => `<a href="${href}"${current(pathname, href)}${extra}>${icon(name)}${label}</a>`;
   return '<nav class="swa-tabs" aria-label="Family">'
-    + tab('/', 'home', 'Home') + tab('/family/calendar', 'calendar', 'Calendar') + tab('/pass', 'pass', 'Pass')
+    + tab('/', 'home', 'Home') + tab('/family/calendar', 'calendar', 'Calendar') + (ENTRY_PASSES ? tab('/pass', 'pass', 'Pass') : '')
     + tab('/inbox', 'messages', 'Messages<span class="swa-tabs__badge" id="inboxBadge" data-inbox-badge hidden></span>', ' id="inboxLink"')
     + tab('/family#account', 'account', 'Account')
     + '</nav>';

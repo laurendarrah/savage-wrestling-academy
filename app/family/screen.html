@@ -213,7 +213,7 @@ const $=id=>document.getElementById(id),esc=v=>String(v??'').replace(/[&<>"']/g,
 // Short messages go to the shared toast (public/toast.js); without it (the tests' fake pages) they stay in #status.
 const toast=(text,kind)=>{if(typeof swaToast==='function'){swaToast(text,kind?{kind}:undefined);$('status').textContent=''}else $('status').textContent=text};
 // A paid checkout (issue #184): a clear green confirmation at the top, not a plain status line.
-function showPaid(o){const box=$('paid');box.innerHTML='<p class="paid-title">Payment confirmed</p><p><strong>'+esc(o.item_label)+'</strong> for '+esc(o.wrestler_name)+' is paid and booked.</p><p class="muted">Your receipt is under Purchases. Show your wrestler’s entry pass at the door.</p>';box.hidden=false;$('status').textContent='';box.scrollIntoView({block:'start'})}
+function showPaid(o){const box=$('paid');box.innerHTML='<p class="paid-title">Payment confirmed</p><p><strong>'+esc(o.item_label)+'</strong> for '+esc(o.wrestler_name)+' is paid and booked.</p><p class="muted">Your receipt is under Purchases. At the academy, your wrestler checks in on the iPad at the door by typing their name.</p>';box.hidden=false;$('status').textContent='';box.scrollIntoView({block:'start'})}
 let profile={parentName:'',phone:'',wrestlers:[]},revision=0,ready=false,savedProfile=null,savedAt=null;
 const gradeLabel=g=>g==='Adult'?'Adult':g==='K'?'Kindergarten':'Grade '+g;
 const firstName=n=>String(n||'').trim().split(/\s+/)[0]||'';
@@ -251,7 +251,7 @@ function kidCard(w){
  const more=fine.length||quiet?'<details class="kid-more"><summary>Details</summary>'+(fine.length?'<ul class="status-lines">'+fine.map(item).join('')+'</ul>':'')+(quiet?safety:'')+'</details>':'';
  return '<article class="kid" data-wrestler="'+esc(w.id)+'"><div class="kid-top"><div class="swa-avatar" aria-hidden="true">'+esc(initials(w.name))+'</div><div><h3>'+esc(w.name)+'</h3><p class="kid-sub">'+esc(gradeLabel(w.grade))+' · '+member.short+'</p></div></div>'
   +'<div class="chips">'+chips+'</div>'+(lines?'<ul class="status-lines">'+lines+'</ul>':'')+(quiet?'':safety)+more
-  +'<div class="kid-links"><a class="button" href="/pass?wrestler='+encodeURIComponent(w.id)+'">Entry pass</a><a class="button" href="/wrestler?id='+encodeURIComponent(w.id)+'">'+esc(firstName(w.name))+'’s page</a></div></article>';
+  +'<div class="kid-links"><a class="button" href="/wrestler?id='+encodeURIComponent(w.id)+'">'+esc(firstName(w.name))+'’s page</a></div></article>';
 }
 function showSummary(focus=false){
  $('editor').hidden=true;$('summary').hidden=false;
@@ -470,7 +470,7 @@ let progressShow=false;
 async function loadProgress(){try{const r=await fetch('/api/family?progress=1',{cache:'no-store'}),d=await r.json();if(r.ok){progressShow=!!d.show;refreshHome()}}catch{}}
 function startDetails(){if($('editor').hidden)editProfile();$('familyForm').elements.parentName.focus();$('editor').scrollIntoView({behavior:'smooth',block:'start'});$('status').textContent='Add your name and phone number, then choose Save family profile.'}
 function startWrestler(){if($('editor').hidden)editProfile();if(!profile.wrestlers.length)addWrestler();const i=Math.max(0,profile.wrestlers.findIndex(w=>!['current','verified'].includes(cardState(w).state)));const field=document.getElementById(profile.wrestlers[i]&&profile.wrestlers[i].name?'usaw'+i:'name'+i);if(field){field.focus();field.scrollIntoView({behavior:'smooth',block:'center'})}$('status').textContent='Add the wrestler’s name, grade and USA Wrestling card, then choose Save family profile.'}
-// Next up: the soonest booked session across the family's wrestlers, with their entry pass.
+// Next up: the soonest booked session across the family's wrestlers.
 let upcoming=[],upcomingLoaded=false;
 async function loadNextUp(){
  // Every wrestler (a profile holds at most 20, lib/family-records.ts), so none is left out of Next up (issue #46).
@@ -496,7 +496,8 @@ function renderNextUp(setUp){
  if(!next){$('nextUpBody').innerHTML='<div class="empty"><p>Nothing is booked for the next three weeks.</p><a class="button" href="/family/calendar">See the calendar</a></div>';return}
  const same=upcoming.filter(s=>s.date===next.date&&s.start===next.start&&s.title===next.title).map(s=>s.wrestler),day=dayName(next.date);
  $('nextUpBody').innerHTML='<p class="swa-day">'+(day==='Today'?'<b class="today">Today</b>':esc(day))+'</p><div class="swa-practice'+(globalThis.ProgramColor?ProgramColor.cls(next):'')+'"><p class="swa-practice__name">'+esc(sessionName(next))+'</p><p class="swa-practice__time">'+esc(clock(next.start)||'All day')+'</p></div><p class="next-meta">'+esc([[...new Set(same)].join(', '),dueText(next)||why[next.why]||next.why||''].filter(Boolean).join(' · '))+(next.end?' · ends '+esc(clock(next.end)):'')+'</p>'
-  +'<div class="next-actions"><a class="button primary" href="/pass?wrestler='+encodeURIComponent(next.wrestlerId)+'">Show entry pass</a>'+directions()+'</div>';
+  // No "Show entry pass" while QR passes are off (issue #517): check-in is the door iPad, by name.
+  +'<div class="next-actions">'+directions()+'</div>';
 }
 // This week: the next four sessions after the one in Next up, within seven days, and a link to the rest.
 function renderWeek(){
