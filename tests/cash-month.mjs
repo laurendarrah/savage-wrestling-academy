@@ -152,7 +152,7 @@ const payments = readFileSync('app/payments/screen.html', 'utf8');
 assert.match(payments, /<option value="walkin">Walk-in practice<\/option><option value="monthly">Monthly membership<\/option>/);
 assert.match(payments, /\$\('programLabel'\)\.hidden=k!=='walkin'&&k!=='monthly';/);
 assert.match(payments, /A month of membership paid here covers a month from the day received, or from the end of the month already paid\./);
-assert.match(payments, /function coversText\(c\)\{return c\?' · covers '\+esc\(longDate\(c\.from\)\)\+' through '\+esc\(longDate\(c\.to\)\)\+\(c\.after\?', after the month already paid':''\):''\}/);
+assert.match(payments, /function coversText\(c\)\{return c\?' · covers '\+esc\(rpLongDate\(c\.from\)\)\+' through '\+esc\(rpLongDate\(c\.to\)\)\+\(c\.after\?', after the month already paid':''\):''\}/);
 assert.match(payments, /\$\('paidOn'\)\.onchange=\(\)=>\{recheckCovers\(\)\};/, 'changing the date received rechecks the month');
 const memberships = readFileSync('app/memberships/screen.html', 'utf8');
 assert.match(memberships, /esc\(m\.due\?'Due '\+shortDate\(m\.paidThrough\):STATE\[m\.state\]\|\|m\.state\)/);

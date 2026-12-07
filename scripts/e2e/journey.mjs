@@ -142,6 +142,12 @@ const openRecord = async page => {
   await page.waitForFunction(() => document.activeElement?.id === 'familySearch', null, {timeout: 5000}).catch(() => {});
   expect(await page.evaluate(() => document.activeElement?.id) === 'familySearch', 'the record panel opens on the family search');
 };
+// Record a payment starts with Find a wrestler (#525): type the name, tap the wrestler (of this parent, when given).
+const pickWrestler = async (page, wrestler, parent) => {
+  await page.fill('#familySearch', wrestler);
+  const match = page.locator('#rpMatches [data-rp-user]', {hasText: wrestler}).filter(parent ? {hasText: parent} : {});
+  await match.first().waitFor(); await match.first().click(); await page.waitForSelector('#rpChosen:not([hidden])');
+};
 // /financials keeps its entry form in a sheet (issue #283): Add an expense in the title row opens it on the amount
 // field. Typing starts only once that focus has landed; a focus that arrived later took the typing from the note
 // field, and the form refused the amount (issue #292).
@@ -449,12 +455,17 @@ await step('a walk-in offers no cash option online; the owner takes $40 with Rec
   expect(await coach.isHidden('#doorCashStart') && await coach.isHidden('#doorCashDock'), 'no Record a payment on the roster for a coach');
   expect((await api(coach, '/api/roster', {action: 'door-find', q: 'Sam'})).status === 403, 'the server refuses a coach');
   // At the door, the owner finds Sam, chooses today's SWA Intermediate practice and takes the cash.
+  // Record a payment on the roster is the same slide-out as on Payments (#525), set to the session on screen.
   await owner.goto(BASE + '/roster'); await owner.waitForFunction(() => document.getElementById('doorCashStart') && !document.getElementById('doorCashStart').hidden);
-  await owner.locator('#doorCashStart:visible, #doorCashDock:visible').first().click();
-  await owner.fill('#dcFind', 'Sam Ex'); await owner.locator('[data-dc-user]', {hasText: 'Sam Example'}).first().click();
-  await owner.locator('#dcOptions li', {hasText: 'SWA Intermediate'}).locator('[data-dc-session]').click();
-  await toast(owner, /Cash received: \$40\.00 for Sam Example\. Sam Example is checked in/);
-  await at(owner, '#dcResult', /Sam Example is checked in · SWA Intermediate/);
+  await pickSession(owner, /SWA Intermediate/);
+  await owner.locator('#doorCashStart:visible, #doorCashDock:visible').first().click(); await owner.waitForSelector('#recordSheet:not([hidden])');
+  await at(owner, '#rpFor', /For SWA Intermediate .* today/);
+  await pickWrestler(owner, 'Sam Example');
+  await owner.waitForSelector('#previewBox:not([hidden])'); await at(owner, '#previewText', /\$40\.00/);
+  expect(await owner.isChecked('#checkInNow'), 'Check in now is ticked for today');
+  await owner.selectOption('#method', 'cash'); await owner.click('#record');
+  await toast(owner, /Payment recorded, and the wrestler is checked in/);
+  await at(owner, '#sessions', /Sam Example[\s\S]*Checked in/);
   await shot(owner, 'roster-cash-at-door');
   // Later steps check Sam in themselves: undo today's check-in (the cash stays recorded).
   const practiceKey = (await api(owner, '/api/roster')).body.sessions.find(s => s.type === 'practice' && s.program === 'Intermediate').key;
@@ -618,8 +629,8 @@ await step('coach adds an opening; owner sets prices; family reviews a lesson; o
   expect(await family.isVisible('#notOpen'), 'lesson payment should say not open yet');
   const body = await family.content(); expect(!body.includes('coach.dana@example.test'), 'coach email leaked to family page');
   await shot(family, 'lesson-review');
-  await openPayments(owner); await openRecord(owner); await owner.waitForFunction(() => [...document.querySelectorAll('#family option')].some(o => /Pat Example/.test(o.textContent)));
-  await owner.selectOption('#family', {label: 'Pat Example · family.a@example.test'}); await owner.selectOption('#kind', 'lesson');
+  await openPayments(owner); await openRecord(owner); await pickWrestler(owner, 'Sam Example', 'Pat Example');
+  await owner.selectOption('#kind', 'lesson');
   await owner.waitForFunction(() => [...document.querySelectorAll('#opening option')].some(o => o.value));
   await owner.click('#preview'); await owner.waitForSelector('#previewBox:not([hidden])'); await owner.click('#record');
   await waitText(owner, '#status', /recorded/i);
@@ -690,8 +701,8 @@ await step('camp fills; family 2 sees it is full, with no waitlist to join', asy
   await owner.locator('[data-exc-until]').first().fill(ny(30)); await owner.locator('[data-exc-reason]').first().fill('Paper waiver at the door');
   await owner.locator('[data-exc-grant]').first().click(); await waitText(owner, '#status', /Exception saved/);
   // Sam takes the only camp seat.
-  await openPayments(owner); await openRecord(owner); await owner.waitForFunction(() => [...document.querySelectorAll('#family option')].some(o => /Pat Example/.test(o.textContent)));
-  await owner.selectOption('#family', {label: 'Pat Example · family.a@example.test'}); await owner.selectOption('#kind', 'event');
+  await openPayments(owner); await openRecord(owner); await pickWrestler(owner, 'Sam Example', 'Pat Example');
+  await owner.selectOption('#kind', 'event');
   await owner.waitForFunction(() => [...document.querySelectorAll('#event option')].some(o => o.value === 'winter-camp'));
   await owner.click('#preview'); await owner.waitForSelector('#previewBox:not([hidden])'); await owner.click('#record'); await waitText(owner, '#status', /recorded/i);
   await family2.goto(BASE + '/booking?type=event&id=winter-camp'); await family2.waitForSelector('#wrestlerChips [data-wrestler]');
@@ -801,9 +812,7 @@ await step('a wrestler whose card is not verified can\'t be checked in; the rost
 // ---------- Partner and small-group lessons (issue #177) ----------
 // The owner records a lesson payment for a family's wrestler in the lesson whose label matches.
 async function recordLesson(familyLabel, wrestler, lesson) {
-  await openPayments(owner); await openRecord(owner); await owner.waitForFunction(l => [...document.querySelectorAll('#family option')].some(o => o.textContent === l), familyLabel);
-  await owner.selectOption('#family', {label: familyLabel});
-  await owner.selectOption('#wrestler', {label: (await owner.$$eval('#wrestler option', (os, w) => os.map(o => o.textContent).find(t => t.startsWith(w)), wrestler))});
+  await openPayments(owner); await openRecord(owner); await pickWrestler(owner, wrestler, familyLabel.split(' · ')[0]);
   await owner.selectOption('#kind', 'lesson');
   await owner.waitForFunction(re => [...document.querySelectorAll('#opening option')].some(o => new RegExp(re).test(o.textContent)), lesson.source);
   const value = await owner.$$eval('#opening option', (os, re) => os.find(o => new RegExp(re).test(o.textContent)).value, lesson.source);

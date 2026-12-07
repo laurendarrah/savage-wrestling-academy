@@ -137,13 +137,11 @@ body[data-swa-page="/roster"] .safety strong{color:inherit}
 body[data-swa-page="/roster"] .safety .medical+br{display:none}
 
 /* The pass scanner: the camera and its result, in a card on the ground. */
-/* Record a payment (issue #519; Paid cash at the door before, #482): the same card as the scanner. */
-body[data-swa-page="/roster"] #doorCash{margin:16px 0 0;padding:16px;border-radius:var(--swa-r-card);background:var(--m-surface);border:1px solid var(--m-line);box-shadow:none}
-#doorCash .muted{color:var(--m-muted);font-size:var(--swa-t-15);margin:0 0 12px}#doorCash #dcFind{width:100%;min-height:48px}
-.dc-list{list-style:none;padding:0;margin:10px 0 0;display:grid;gap:8px}
-/* Record a payment (issue #519): how they paid and Check in now, in one row above the list. */
-.dc-how{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;margin:8px 0}.dc-how label{display:inline-flex;align-items:center;gap:6px;min-height:44px;font-weight:600}.dc-list li{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
-.dc-list button[data-dc-user]{width:100%;display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-height:56px;text-align:left}.dc-list small{display:block;color:var(--m-muted)}
+
+
+
+
+
 body[data-swa-page="/roster"] #scanner{margin:16px 0 0;padding:16px;border-radius:var(--swa-r-card);background:var(--m-surface);border:1px solid var(--m-line);box-shadow:none}
 body[data-swa-page="/roster"] #scanner .session-head{margin-bottom:8px}
 body[data-swa-page="/roster"] #scanner h2{margin:0;color:var(--m-strong)}
@@ -195,15 +193,50 @@ html body[data-swa-page="/roster"] #swa-toast{bottom:calc(92px + env(safe-area-i
 }
 @media (min-width:901px){body[data-swa-page][data-swa-shell] .os-work>main{padding-left:32px;padding-right:32px}}
 @media print{body[data-swa-page="/roster"]{background:#fff;color:#000}.mat-bar,.sessions,.tools,.dock,#scanner,button,.swa-bar{display:none!important}body[data-swa-page="/roster"] .session{display:block!important;break-inside:avoid}body[data-swa-page="/roster"] .row{border:1px solid #ccc;background:#fff;color:#000}body[data-swa-page="/roster"] .row .name,body[data-swa-page="/roster"] .row .state>*{color:#000}}
+/* record-payment:start (issue #525: the Record a payment slide-out, the same on Payments and the roster) */
+.sheet-back{position:fixed;inset:0;z-index:80;background:rgba(10,10,12,.45);display:flex;justify-content:flex-end;animation:fade .18s ease-out}
+.sheet-back[hidden]{display:none}
+.sheet{background:var(--swa-surface,#fff);color:var(--swa-ink,#111);width:min(480px,100%);height:100%;overflow:auto;padding:24px;box-shadow:-12px 0 40px rgba(0,0,0,.25);animation:slide-in .2s ease-out;text-align:left}
+.sheet-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:0 0 16px}
+.sheet-head h2{margin:0}
+html body .sheet-close{min-height:40px;width:40px;padding:0;font-size:var(--swa-t-24);line-height:1}
+.sheet .rp-grid{display:grid;grid-template-columns:1fr;gap:14px}
+.sheet label{display:flex;flex-direction:column;gap:4px;font-size:var(--swa-t-15)}
+.sheet label[hidden]{display:none}
+.sheet .rp-row{display:flex;gap:10px;flex-wrap:wrap;align-items:end;margin-top:16px}
+.sheet .preview{background:var(--swa-surface-2,#F8F9FA);border-radius:8px;padding:12px;margin-top:16px}
+.sheet .check-now{flex-direction:row;align-items:center;gap:8px;min-height:44px;font-weight:600;margin-top:8px}
+.sheet .check-now[hidden]{display:none}
+.rp-for{margin:0 0 12px;font-weight:600}
+.rp-matches{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:6px}
+.rp-matches:empty{display:none}
+html body .rp-matches button{width:100%;display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:10px 12px;min-height:44px;text-align:left;background:var(--swa-surface,#fff);color:var(--swa-ink,#111);border:1px solid var(--swa-line,#ddd);border-radius:8px}
+.rp-matches small{color:var(--swa-muted,#666);font-weight:400}
+.rp-chosen{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0;padding:10px 12px;border:1px solid var(--swa-line,#ddd);border-radius:8px;font-weight:600}
+.rp-chosen[hidden]{display:none}
+.rp-status{margin:8px 0 0;font-size:var(--swa-t-15)}
+.rp-status:empty{display:none}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+@keyframes slide-in{from{transform:translateX(24px);opacity:0}to{transform:none;opacity:1}}
+@keyframes slide-up{from{transform:translateY(24px);opacity:0}to{transform:none;opacity:1}}
+@media(max-width:640px){.sheet-back{align-items:flex-end}.sheet{width:100%;height:auto;max-height:92vh;border-radius:16px 16px 0 0;padding:16px;padding-bottom:max(16px,env(safe-area-inset-bottom,0px));box-shadow:0 -12px 40px rgba(0,0,0,.25);animation-name:slide-up}}
+@media(prefers-reduced-motion:reduce){.sheet-back,.sheet{animation:none}}
+/* record-payment:end */
 </style><script src="/jsqr-1.4.0.js" defer></script><link rel="stylesheet" href="/responsive.css"></head><body><main>
 <div class="mat-bar"><div class="mat-bar__in"><a id="home" class="swa-back" href="/">← Back</a><h1>Check-in</h1><button type="button" id="scanStart" class="scan" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 12h10"/></svg>Scan</button><button type="button" id="doorCashStart" class="scan" hidden>Record a payment</button></div></div>
 <div class="sessions" id="sessionBar"><div id="switcher"><div class="sessions__in" aria-hidden="true"><span class="skeleton"></span><span class="skeleton"></span></div></div></div>
 <section id="scanner" hidden><div class="session-head"><h2>Scan entry passes</h2><button type="button" id="scanStop">Stop camera</button></div><p class="muted">Point the camera at a family's QR pass. Each wrestler is checked in once, into the session closest to now.</p><video id="video" playsinline muted></video><div id="scanResult" role="status" aria-live="assertive"></div></section>
-<section id="doorCash" hidden aria-labelledby="dcTitle"><div class="session-head"><h2 id="dcTitle">Record a payment</h2><button type="button" id="dcClose">Close</button></div><p class="muted">A wrestler paying at the academy today: find them, choose the practice and record it. It's recorded under your name. Families pay online; cash and Venmo are only taken here.</p><div class="dc-how"><label>Paid by<select id="dcMethod"><option value="cash">Cash</option><option value="venmo">Venmo</option><option value="zelle">Zelle</option><option value="check">Check</option><option value="card-in-person">Card in person</option><option value="other">Other</option></select></label><label><input type="checkbox" id="dcCheckIn" checked> Check in now</label></div><input id="dcFind" type="search" autocomplete="off" placeholder="Wrestler's name" aria-label="Find a wrestler by name"><ul class="dc-list" id="dcMatches" aria-live="polite"></ul><ul class="dc-list" id="dcOptions" aria-live="polite"></ul><p id="dcResult" role="status" aria-live="polite"></p></section>
 <div class="tools"><label id="dateLabel" class="date" hidden>Date<input type="date" id="date"></label><label class="search" id="searchBox"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input type="search" id="search" placeholder="Find a wrestler" aria-label="Find a wrestler" autocomplete="off"></label><details class="more"><summary aria-label="More actions">⋯</summary><div class="menu"><button id="refresh" type="button" class="quiet">Refresh</button><button type="button" id="printRoster" class="quiet">Print</button><a href="/door" id="doorLink" class="quiet" hidden>Door check-in iPad</a></div></details></div>
 <p id="status" role="status" aria-live="polite">Loading roster…</p>
 <div id="sessions"><div class="list" aria-hidden="true"><span class="skeleton row"></span><span class="skeleton row"></span><span class="skeleton row"></span></div></div>
 <details class="how"><summary>How this works</summary><p>Wrestlers listed here have a paid membership, a paid walk-in or registration, or an active scholarship for the session, or booked to pay cash at the academy before that option was taken off the site (shown with the amount due: tap Cash received when they pay). A wrestler paying cash or Venmo today: tap Record a payment, find them, choose the practice and record it; Check in now checks them in. A wrestler can be checked in only with a USA Wrestling card the academy has verified and that is current that day, unless the owner allowed an exception. Times are New York time.</p></details>
+<!-- record-payment:start (issue #525: one Record a payment slide-out, the same on Payments and the roster) -->
+<div class="sheet-back" id="recordSheet" hidden><section class="sheet" role="dialog" aria-modal="true" aria-labelledby="recordTitle"><div class="sheet-head"><h2 id="recordTitle">Record a payment</h2><button type="button" class="sheet-close" id="closeRecord" aria-label="Close">×</button></div><p class="muted">For payments taken outside the website: cash, Venmo, Zelle, check, card in person or other. Online payments appear on Payments on their own. A month of membership paid here covers a month from the day received, or from the end of the month already paid.</p><p class="rp-for" id="rpFor" hidden></p>
+<div class="rp-grid"><div id="rpFind"><label>Find a wrestler<input id="familySearch" type="search" placeholder="Wrestler or parent name, or email" autocomplete="off"></label><ul class="rp-matches" id="rpMatches" aria-live="polite"></ul><p class="muted" id="rpMore" hidden>Type more of the name to narrow the list.</p></div><p class="rp-chosen" id="rpChosen" hidden><span id="rpChosenText"></span><button type="button" class="quiet" id="rpChange">Change</button></p><input type="hidden" id="family"><input type="hidden" id="wrestler"><label>Paid for<select id="kind"><option value="walkin">Walk-in practice</option><option value="monthly">Monthly membership</option><option value="event">Camp, clinic or event</option><option value="live">Friday Night Live</option><option value="lesson">Private lesson</option></select></label>
+<label id="programLabel">Program<select id="program"></select></label><label id="rpDateLabel">Practice date<input id="rpDate" type="date"></label><label id="practiceLabel">Practice<select id="practice"></select></label><label id="eventLabel">Event<select id="event"></select></label><label id="optionLabel">Days<select id="option"></select></label><label id="liveLabel">Session<select id="live"></select></label><label id="openingLabel">Lesson or group<select id="opening"></select></label><label id="formatLabel">Lesson type<select id="format"></select></label></div>
+<div class="rp-row"><button id="preview" type="button">Check price</button></div><p id="rpStatus" class="rp-status" role="status" aria-live="polite"></p>
+<div id="previewBox" class="preview" hidden><p id="previewText"></p><div class="rp-grid"><label>Amount received ($)<input id="amount" type="number" min="0" step="0.01" inputmode="decimal"></label><label>Paid by<select id="method"><option value="cash">Cash</option><option value="venmo">Venmo</option><option value="zelle">Zelle</option><option value="check">Check</option><option value="card-in-person">Card in person</option><option value="other">Other</option></select></label><label>Date received<input id="paidOn" type="date"></label><label>Note (optional)<input id="note" maxlength="500" placeholder="Check number, who took it, etc."></label></div><label class="check-now" id="checkInRow" hidden><input type="checkbox" id="checkInNow" checked> Check in now</label><div class="rp-row"><button id="record" class="primary" type="button">Record payment</button></div></div></section></div>
+<!-- record-payment:end -->
 </main>
 <div class="dock"><div class="dock__in"><button type="button" id="scanDock" class="primary big" hidden>Scan a pass</button><button type="button" id="doorCashDock" class="big" hidden>Record a payment</button></div></div>
 <script src="/program-color.js"></script><script>
@@ -344,28 +377,95 @@ async function startScan(){
  catch(e){stopScan();say(e?.name==='NotAllowedError'?'Camera permission was denied. Allow it in browser settings, or check in from the list.':'Camera unavailable. Check wrestlers in from the list.','bad')}
 }
 $('scanStart').onclick=startScan;$('scanDock').onclick=startScan;
-// Record a payment (issue #519; Paid cash at the door before, #482): the same name as on the dashboard and Payments. Find a
-// wrestler in any family account, choose how they paid (any method, Dec 7) and one of today's sessions (priced on the server): it is recorded
-// under the owner's name like Cash received, and with Check in now ticked the wrestler is checked in.
-let dcPick=null,dcTimer=null,dcTicket=0;
-function openDoorCash(){$('doorCash').hidden=false;$('dcMethod').value='cash';$('dcCheckIn').checked=true;$('dcFind').value='';$('dcMatches').innerHTML='';$('dcOptions').innerHTML='';$('dcResult').textContent='';dcPick=null;$('doorCash').scrollIntoView?.({block:'nearest'});$('dcFind').focus()}
-$('doorCashStart').onclick=openDoorCash;$('doorCashDock').onclick=openDoorCash;$('dcClose').onclick=()=>{$('doorCash').hidden=true};
-$('dcFind').oninput=()=>{clearTimeout(dcTimer);dcPick=null;$('dcOptions').innerHTML='';const q=$('dcFind').value.trim();if(q.length<2){$('dcMatches').innerHTML='';return}
- dcTimer=setTimeout(async()=>{const t=++dcTicket;try{const d=await call('/api/roster',{action:'door-find',q});if(t!==dcTicket)return;
-  $('dcMatches').innerHTML=d.matches.length?d.matches.map(m=>'<li><button type="button" data-dc-user="'+esc(m.userId)+'" data-dc-wrestler="'+esc(m.wrestlerId)+'" data-dc-name="'+esc(m.name)+'"><strong>'+esc(m.name)+'</strong><small>'+esc([m.grade,m.parent?'Parent: '+m.parent:''].filter(Boolean).join(' · '))+'</small></button></li>').join(''):'<li class="muted">No wrestler by that name. They need a family account with the wrestler added first.</li>'}
-  catch(e){if(t===dcTicket)$('dcMatches').innerHTML='<li class="muted">'+esc(e.message)+'</li>'}},250)};
-async function dcOptions(pick){dcPick=pick;$('dcMatches').innerHTML='';$('dcFind').value=pick.name;$('dcResult').textContent='';$('dcOptions').innerHTML='<li class="muted">Loading today’s practices…</li>';
- try{const d=await call('/api/roster',{action:'door-options',userId:pick.userId,wrestlerId:pick.wrestlerId});
-  $('dcOptions').innerHTML=d.options.length?d.options.map(o=>'<li><span><strong>'+esc(o.title)+'</strong>'+(o.note?'<small>'+esc(o.note)+'</small>':'')+'</span>'+(o.cents!==null&&!o.note?'<button type="button" class="primary" data-dc-session="'+esc(o.key)+'">'+(o.cents===0?'Free: book':'Record '+esc(money(o.cents)))+'</button>':'')+'</li>').join(''):'<li class="muted">No practice today that you can take cash for.</li>'}
- catch(e){$('dcOptions').innerHTML='<li class="muted">'+esc(e.message)+'</li>'}}
-async function dcRecord(b){if(!dcPick)return;b.disabled=true;
- try{const d=await call('/api/roster',{action:'door-cash',userId:dcPick.userId,wrestlerId:dcPick.wrestlerId,sessionKey:b.dataset.dcSession,method:$('dcMethod').value||'cash',checkIn:$('dcCheckIn').checked!==false}),r=d.doorCash;
-  if(data.date===data.today){data.sessions=d.sessions;render()}
-  const text=(r.free?r.wrestler+' is booked free. ':(({cash:'Cash',venmo:'Venmo',zelle:'Zelle',check:'Check','card-in-person':'Card in person',other:'Payment'})[r.method]||'Payment')+' received: '+money(r.cents)+' for '+r.wrestler+'. ')+(r.checkedIn?r.wrestler+' is checked in · '+r.session+'.':r.checkInError?'Not checked in yet: '+r.checkInError:'Not checked in.');
-  $('dcResult').textContent=text;say(text,r.checkedIn||!r.checkInError?'ok':'bad');$('dcOptions').innerHTML='';$('dcFind').value='';dcPick=null}
- catch(e){$('dcResult').textContent=e.message;b.disabled=false}}
-if(typeof document.addEventListener==='function')document.addEventListener('click',e=>{const t=e.target&&e.target.closest?e.target.closest('[data-dc-user],[data-dc-session]'):null;if(!t)return;
- if(t.dataset.dcUser)dcOptions({userId:t.dataset.dcUser,wrestlerId:t.dataset.dcWrestler,name:t.dataset.dcName});else dcRecord(t)});
+
 $('scanStop').onclick=stopScan;window.addEventListener('pagehide',stopScan);
 $('printRoster').onclick=()=>window.print();
+
+// record-payment:start (issue #525; Justin, Dec 7: one Record a payment slide-out on the roster, the dashboard and
+// Payments). This block is the same on Payments (where the dashboard's button opens it) and the roster
+// (tests/record-payment-sheet.mjs checks). It uses the page's $, call, say, money and clock, and two optional hooks
+// the page may define: recordPaymentPrefill() (the roster: today's session on screen) and recordPaymentDone(result)
+// (reload the page). Both pages define the same esc(). Prices come from the server's preview; the browser never sends
+// one it made up.
+const rpToday=()=>new Date().toLocaleDateString('en-CA',{timeZone:'America/New_York'});
+const rpLongDate=d=>d?new Date(d+'T12:00:00Z').toLocaleDateString('en-US',{timeZone:'UTC',month:'short',day:'numeric',year:'numeric'}):'';
+const rpGrade=g=>g==='K'?'Kindergarten':g==='Adult'?'Adult':g?'Grade '+g:'';
+function rpOpts(el,items,keep){const old=el.value;el.innerHTML=items.map(([v,t])=>`<option value="${esc(v)}">${esc(t)}</option>`).join('');if(keep&&items.some(([v])=>v===old))el.value=old}
+let families=[],schedule=null,scheduleMonth='',quoted=null,rpBusy=false,typing,findTicket=0,itemTicket=0,coverTicket=0,openedFrom=null,rpPrefill=null,rpReady=false;
+function rpSay(t){$('rpStatus').textContent=t||''}
+// Find a wrestler: the server searches every family by wrestler, parent, email or phone (issue #46) and sends the first
+// 50 families; each matching wrestler is one button (all of a family's wrestlers when the parent or email matched).
+async function findWrestlers(){const ticket=++findTicket,q=$('familySearch').value.trim();if(q.length<2){$('rpMatches').innerHTML='';$('rpMore').hidden=true;return}
+ const d=await call('/api/payments?families=1&q='+encodeURIComponent(q));if(ticket!==findTicket)return;families=d.families;
+ const words=q.toLowerCase().split(/\s+/).filter(Boolean),hit=w=>words.every(x=>String(w.name).toLowerCase().includes(x)),rows=[];
+ for(const f of families){const ws=f.wrestlers.filter(hit);for(const w of (ws.length?ws:f.wrestlers))rows.push([f,w])}
+ $('rpMatches').innerHTML=rows.length?rows.slice(0,20).map(([f,w])=>'<li><button type="button" data-rp-user="'+esc(f.userId)+'" data-rp-wrestler="'+esc(w.id)+'"><strong>'+esc(w.name)+'</strong><small>'+esc([rpGrade(w.grade),'Parent: '+(f.parentName||f.email)].filter(Boolean).join(' · '))+'</small></button></li>').join(''):'<li class="muted">No wrestler by that name. They need a family account with the wrestler added first.</li>';$('rpMore').hidden=!(d.more||rows.length>20)}
+// Choosing a wrestler fills the form; from the roster it is already set to the session on screen, and the price is checked.
+async function chooseWrestler(userId,wrestlerId){const f=families.find(f=>f.userId===userId),w=f&&f.wrestlers.find(w=>w.id===wrestlerId);if(!w)return;
+ $('family').value=userId;$('wrestler').value=wrestlerId;$('rpMatches').innerHTML='';$('rpMore').hidden=true;$('familySearch').value='';$('rpFind').hidden=true;$('rpChosen').hidden=false;
+ $('rpChosenText').textContent=w.name+(rpGrade(w.grade)?' · '+rpGrade(w.grade):'')+' · Parent: '+(f.parentName||f.email);
+ if(rpPrefill){$('kind').value=rpPrefill.kind;$('rpDate').value=rpPrefill.date;if(rpPrefill.program)$('program').value=rpPrefill.program;await renderItemFields();
+  if(rpPrefill.program&&$('program').value!==rpPrefill.program){$('program').value=rpPrefill.program;await renderItemFields()}
+  if(rpPrefill.practiceId)$('practice').value=rpPrefill.practiceId;if(rpPrefill.liveId)$('live').value=rpPrefill.liveId;await checkPrice()}
+ else await renderItemFields()}
+function changeWrestler(){$('family').value='';$('wrestler').value='';$('rpChosen').hidden=true;$('rpFind').hidden=false;resetPreview();rpSay('');if($('familySearch').focus)$('familySearch').focus()}
+async function loadSchedule(month){if(scheduleMonth===month&&schedule)return schedule;schedule=await call('/api/public-schedule?month='+month);scheduleMonth=month;return schedule}
+// Each change reloads the choices in the background (issue #220). Check price waits until the latest load is in, and a
+// load that finishes after a newer one is ignored, so a price is never checked, or a checked price hidden, by an older
+// load (for example the first time's lesson type after the owner picked a partner lesson).
+async function renderItemFields(){const ticket=++itemTicket;resetPreview();$('preview').disabled=true;try{await fillItemFields(ticket)}finally{if(ticket===itemTicket)$('preview').disabled=false}}
+async function fillItemFields(ticket){
+ const k=$('kind').value;
+ $('programLabel').hidden=k!=='walkin'&&k!=='monthly';$('rpDateLabel').hidden=!(k==='walkin'||k==='live');$('practiceLabel').hidden=k!=='walkin';$('eventLabel').hidden=k!=='event';$('optionLabel').hidden=k!=='event';$('liveLabel').hidden=k!=='live';$('formatLabel').hidden=$('openingLabel').hidden=k!=='lesson';
+ const date=$('rpDate').value||rpToday(),s=await loadSchedule(date.slice(0,7));
+ if(ticket!==itemTicket)return;rpOpts($('program'),s.programs.map(p=>[p.id,p.name]),true);
+ if(k==='walkin'){const list=s.practices.filter(p=>p.date===date&&p.program===$('program').value);rpOpts($('practice'),list.length?list.map(p=>[p.id||p.program+':'+p.date+':'+p.start,clock(p.start)+'–'+clock(p.end)]):[['','No practice that day']],true)}
+ if(k==='event'){rpOpts($('event'),s.events.length?s.events.map(e=>[e.id,e.name+' · '+e.dates.map(rpLongDate).join(', ')]):[['','No events']],true);const e=s.events.find(e=>e.id===$('event').value);rpOpts($('option'),e?[['full','All days'],...(e.type==='Camp'&&e.dayCents!==null?e.dates.map(d=>[d,rpLongDate(d)+' only']):[])]:[],true)}
+ if(k==='live'){const list=(s.liveClasses||[]).filter(l=>l.date===date);rpOpts($('live'),list.length?list.map(l=>[l.id,l.name+' · '+clock(l.start)]):[['','No session that day']],true)}
+ // Lessons (issue #177): pick the time or group, then the wrestler's spot is recorded at the price per wrestler. A group's
+ // lesson type is fixed; an open time is a one-on-one. Groups show their spots left, and private groups who asked for them.
+ if(k==='lesson'){const l=await call('/api/lessons');if(ticket!==itemTicket)return;const name=id=>(l.formats.find(f=>f.id===id)||{}).name||'Lesson';
+  rpOpts($('opening'),l.openings.length?l.openings.map(o=>[o.id,rpLongDate(o.date)+' '+clock(o.start)+' · '+o.coach+(o.capacity>1?' · '+name(o.format)+(o.closed?', private group of '+(o.organizer||'a family'):'')+' · '+o.spotsLeft+' of '+o.capacity+' spots left'+(o.kept?', '+o.kept+' kept for their wrestlers':''):o.format?' · '+name(o.format):' · open time')]):[['','No open lesson times']],true);
+  const o=l.openings.find(o=>o.id===$('opening').value),allowed=l.formats.filter(f=>f.cents!==null&&f.id===((o&&o.format)||'one-on-one'));
+  rpOpts($('format'),allowed.length?allowed.map(f=>[f.id,f.name+' · '+money(f.cents)+' per wrestler']):[['','Set this lesson price first']],true)}
+ resetPreview();
+}
+function payload(){const k=$('kind').value;return {userId:$('family').value,wrestlerId:$('wrestler').value,kind:k,program:$('program').value,date:$('rpDate').value||rpToday(),practiceId:$('practice').value,eventId:$('event').value,option:$('option').value,liveId:$('live').value,format:$('format').value,openingId:$('opening').value}}
+function resetPreview(){quoted=null;$('previewBox').hidden=true}
+// A month of membership (issue #451): the month it covers, from the date received or after the month already paid.
+function coversText(c){return c?' · covers '+esc(rpLongDate(c.from))+' through '+esc(rpLongDate(c.to))+(c.after?', after the month already paid':''):''}
+async function recheckCovers(){if(!quoted||quoted.kind!=='monthly'||!$('paidOn').value)return;const t=++coverTicket;
+ try{const d=await call('/api/payments',{action:'preview',...quoted,paidOn:$('paidOn').value});if(t===coverTicket&&$('covers'))$('covers').innerHTML=coversText(d.covers)}catch(e){rpSay(e.message)}}
+// Check price: the server's preview (the same rules as checkout). Check in now shows, ticked, for today's walk-in or extra
+// practice (issue #519).
+async function checkPrice(){if(!$('wrestler').value){rpSay('Find the wrestler first.');return}try{const p=payload();const d=await call('/api/payments',{action:'preview',...p,paidOn:rpToday()});quoted=p;
+ $('previewText').innerHTML=`<b>${esc(d.item)}</b> for <b>${esc(d.wrestler)}</b>${d.dates.length?' · '+d.dates.map(rpLongDate).map(esc).join(', '):''}<span id="covers">${coversText(d.covers)}</span><br>Listed price ${money(d.listCents)}${d.suggestedCents!==d.listCents?' · with eligible discounts '+money(d.suggestedCents):''}`;
+ $('amount').value=(d.suggestedCents/100).toFixed(2);$('amount').max=(d.listCents/100).toFixed(2);$('paidOn').value=rpToday();$('paidOn').max=rpToday();
+ const todays=(p.kind==='walkin'||p.kind==='live')&&p.date===rpToday();$('checkInRow').hidden=!todays;$('checkInNow').checked=todays;$('previewBox').hidden=false;rpSay('Check the amount and how they paid, then record it.')}
+ catch(e){resetPreview();rpSay(e.message)}}
+async function recordPayment(){if(!quoted||rpBusy)return;rpBusy=true;$('record').disabled=true;try{const amountCents=Math.round(Number($('amount').value)*100);const checkIn=!$('checkInRow').hidden&&$('checkInNow').checked;const d=await call('/api/payments',{action:'record',...quoted,amountCents,method:$('method').value,paidOn:$('paidOn').value,note:$('note').value,checkIn});
+ say(d.checkedIn?'Payment recorded, and the wrestler is checked in.':d.checkInError?'Payment recorded. Not checked in yet: '+d.checkInError:'Payment recorded. The wrestler now appears on the roster for what they paid for.',d.checkInError?'bad':'ok');$('note').value='';resetPreview();closeRecord();if(typeof recordPaymentDone==='function')await recordPaymentDone(d)}catch(e){rpSay(e.message)}finally{rpBusy=false;$('record').disabled=false}}
+// Opening it: a fresh form, Find a wrestler first. From the roster, prefill says which of today's sessions it is for.
+function openRecord(prefill){const sheet=$('recordSheet');if(!sheet||!sheet.hidden)return;openedFrom=document.activeElement;
+ rpPrefill=prefill===undefined?(typeof recordPaymentPrefill==='function'?recordPaymentPrefill():null):prefill;
+ $('rpFor').hidden=!rpPrefill;$('rpFor').textContent=rpPrefill?'For '+rpPrefill.title+' today':'';
+ changeWrestler();$('kind').value=rpPrefill?rpPrefill.kind:'walkin';$('rpDate').value=rpPrefill?rpPrefill.date:rpToday();
+ if(!rpReady||rpPrefill){rpReady=true;renderItemFields().catch(e=>rpSay(e.message))}
+ sheet.hidden=false;setTimeout(()=>{const first=$('familySearch');if(first&&first.focus)first.focus()},20)}
+function closeRecord(){const sheet=$('recordSheet');if(!sheet||sheet.hidden)return;sheet.hidden=true;if(openedFrom&&openedFrom.focus)openedFrom.focus();openedFrom=null;if(typeof location!=='undefined'&&location.hash==='#record'&&typeof history!=='undefined')history.replaceState(null,'',location.pathname+location.search)}
+$('closeRecord').onclick=closeRecord;$('recordSheet').onclick=e=>{if(e.target===$('recordSheet'))closeRecord()};
+if(document.addEventListener)document.addEventListener('keydown',e=>{if(e.key==='Escape')closeRecord()});
+$('familySearch').oninput=()=>{clearTimeout(typing);typing=setTimeout(()=>findWrestlers().catch(e=>rpSay(e.message)),250)};
+$('rpMatches').onclick=e=>{const b=e.target&&e.target.closest?e.target.closest('[data-rp-user]'):null;if(b)chooseWrestler(b.dataset.rpUser,b.dataset.rpWrestler).catch(er=>rpSay(er.message))};
+$('rpChange').onclick=changeWrestler;$('wrestler').onchange=resetPreview;
+['kind','program','rpDate','event','option','practice','live','format','opening'].forEach(id=>$(id).onchange=()=>renderItemFields().catch(e=>rpSay(e.message)));
+$('paidOn').onchange=()=>{recheckCovers()};$('preview').onclick=checkPrice;$('record').onclick=recordPayment;
+// record-payment:end
+// Record a payment on the roster (issue #525): the shared slide-out below, owner only (#491). Opened from today's roster
+// it is set to the session on screen, so the door stays quick: find the wrestler, check, Record. Afterwards the roster reloads.
+function recordPaymentPrefill(){const s=data&&data.date===data.today&&data.sessions&&data.sessions[selected];if(!s)return null;const p=String(s.key).split(':'),title=s.title+(s.start?' '+clock(s.start):'');
+ if(p[0]==='practice')return {kind:'walkin',date:data.today,program:p[1],practiceId:p.slice(1).join(':'),title};
+ if(p[0]==='live')return {kind:'live',date:data.today,liveId:p[1],title};return null}
+async function recordPaymentDone(){await load(data?.date)}
+$('doorCashStart').onclick=$('doorCashDock').onclick=()=>openRecord();
 </script></body></html>

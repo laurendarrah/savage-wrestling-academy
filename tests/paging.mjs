@@ -160,7 +160,7 @@ console.log('Passed: cards and waivers count every wrestler and page through all
   assert.equal(fam.families.length, 50); assert.equal(fam.more, true, 'the picker says there are more');
   fam = (await call(payApi, '/api/payments?families=1&q=blair%20013')).body;
   assert.deepEqual(fam.families.map(f => f.email), ['fam013@example.test']); assert.equal(fam.more, false);
-  assert.match(readFileSync('app/payments/screen.html', 'utf8'), /Showing the first '\+families\.length\+' families\. Type more of a name or email to narrow the list\./);
+  assert.match(readFileSync('app/payments/screen.html', 'utf8'), /<p class="muted" id="rpMore" hidden>Type more of the name to narrow the list\.<\/p>/);
 }
 console.log('Passed: payments page through every row with filters, totals and the spreadsheet cover every payment, the family picker says when there are more.');
 
