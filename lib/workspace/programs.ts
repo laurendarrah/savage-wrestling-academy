@@ -1,6 +1,6 @@
 // Programs and grades in the owner workspace (issue #45). The server's rules in lib/program-approval.ts are the source
-// of truth: SWA Development is grades K to 6, SWA Intermediate 7 to 12, SWA Advanced 7 to 12 and every wrestler needs
-// coach approval; SWA Red (women's freestyle, issue #450) is grades 7 to 12, for girls. tests/workspace-modules.mjs
+// of truth: SWA Development is grades K to 6, SWA Intermediate 7 to 12, SWA Advanced 7 to 12 (a coach confirms the fit at
+// the first practice, issue #527; no approval before registering); SWA Red (women's freestyle, issue #450) is grades 7 to 12, for girls. tests/workspace-modules.mjs
 // checks that these rules and the server agree for every grade.
 import {programDetails} from '../program-names';
 import type {Program} from './types';
@@ -15,18 +15,18 @@ const grades = (from: string, through: string) => GRADES.slice(GRADES.indexOf(fr
 export const PROGRAM_RULES: Record<ProgramId, {grades: readonly string[]; coachApproval: boolean; girls?: boolean}> = {
   Elementary: {grades: grades('K', '6'), coachApproval: false},
   Intermediate: {grades: grades('7', '12'), coachApproval: false},
-  Advanced: {grades: grades('7', '12'), coachApproval: true},
+  Advanced: {grades: grades('7', '12'), coachApproval: false},
   Womens: {grades: grades('7', '12'), coachApproval: false, girls: true},
 };
 
 const rules = (program: string) => (PROGRAM_IDS as readonly string[]).includes(program) ? PROGRAM_RULES[program as ProgramId] : null;
 
-// Whether a wrestler in this grade may join the program (SWA Advanced also needs coach approval).
+// Whether a wrestler in this grade may join the program.
 export function gradeAllowed(program: string, grade: string): boolean {
   return !!rules(program)?.grades.includes(grade);
 }
 
-// Whether this wrestler needs the coach's approval first: every SWA Advanced wrestler in its grades.
+// Whether this wrestler needs the coach's approval first: no program since issue #527 (SWA Advanced registers right away).
 export function needsCoachApproval(program: string, grade: string): boolean {
   return !!rules(program)?.coachApproval && gradeAllowed(program, grade);
 }

@@ -65,7 +65,7 @@ assert.equal(fams.length, 2); assert.equal(fams[0].wrestlers[0].name, 'Wrestler 
 const walk = {kind: 'walkin', program: 'Intermediate', date: today, practiceId: `Intermediate:${today}:18:00`};
 let r = await post({action: 'preview', userId: 'p1', wrestlerId: 'w-p1', ...walk});
 assert.equal(r.status, 200); assert.equal(r.body.listCents, 4000); assert.equal(r.body.suggestedCents, 4000);
-assert.equal((await post({action: 'preview', userId: 'p1', wrestlerId: 'w-p1', ...walk, program: 'Advanced'})).status, 403, 'Advanced still needs approval');
+{ const adv = await post({action: 'preview', userId: 'p1', wrestlerId: 'w-p1', ...walk, program: 'Advanced'}); assert.equal(adv.status, 409, 'SWA Advanced needs no approval (#527): refused only because no such practice is scheduled'); assert.doesNotMatch(adv.body.error, /approv|Contact Justin/i); }
 assert.equal((await post({action: 'preview', userId: 'nobody', wrestlerId: 'w-p1', ...walk})).status, 404);
 
 // --- Validation ---

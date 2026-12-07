@@ -525,7 +525,7 @@ function renderPrograms(){
  // the programs part only while the schedule lists programs; the doors always.
  $('programs').hidden=!savedProfile;$('programPart').hidden=!list.length;
  if($('programs').hidden)return;
- $('programRows').innerHTML=list.map(p=>'<li><div class="program-text"><strong>'+esc(p.name)+'</strong><small>'+esc([p.grades,typeof p.monthlyCents==='number'?dollars(p.monthlyCents)+' a month':'',p.id==='Advanced'&&!/approval/i.test(p.grades||'')?'Coach approval needed':''].filter(Boolean).join(' · '))+'</small></div>'
+ $('programRows').innerHTML=list.map(p=>'<li><div class="program-text"><strong>'+esc(p.name)+'</strong><small>'+esc([p.grades,typeof p.monthlyCents==='number'?dollars(p.monthlyCents)+' a month':'',p.id==='Advanced'&&!/approval|confirms/i.test(p.grades||'')?'Coach confirms the fit':''].filter(Boolean).join(' · '))+'</small></div>'
   +'<a class="button" href="/register?program='+encodeURIComponent(p.id)+'&amp;plan=monthly" aria-label="Register for '+esc(p.name)+'">Register</a></li>').join('');
 }
 function renderDoors(){

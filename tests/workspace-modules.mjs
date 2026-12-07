@@ -38,7 +38,7 @@ for (const program of [...programs.PROGRAM_IDS, 'Other']) {
     approval = 'approved';
     const allowed = await server.checkCompetitionAccess('u1', program, w) === null;
     assert.equal(programs.gradeAllowed(program, grade), allowed, `${program} grade ${JSON.stringify(grade)}: allowed`);
-    assert.equal(programs.needsCoachApproval(program, grade), server.requiresApproval(program, w), `${program} grade ${JSON.stringify(grade)}: coach approval`);
+    assert.equal(programs.needsCoachApproval(program, grade), false, `${program} grade ${JSON.stringify(grade)}: no approval before joining (#527)`);
     approval = 'pending';
     const withoutApproval = await server.checkCompetitionAccess('u1', program, w) === null;
     assert.equal(programs.gradeAllowed(program, grade) && !programs.needsCoachApproval(program, grade), withoutApproval, `${program} grade ${JSON.stringify(grade)}: before approval`);

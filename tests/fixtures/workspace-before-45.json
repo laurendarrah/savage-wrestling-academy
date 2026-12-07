@@ -1,23 +1,23 @@
 {
  "programs.defaults": {
-  "sha256": "4c30a1a429a2784d02401b1124cc08f1e3c2da1fb5e166538546c59baecc7e75",
-  "length": 575
+  "sha256": "2ac18e60bf19cee4dc964942d13b8d93f78b03abbccb3f8f2cad02f31531dc4b",
+  "length": 549
  },
  "hydrate.new": {
-  "sha256": "aba48be8f1fd92c83e60e0f59e9c316ce7077a250bb8fe0bcb43cebb514bbab9",
-  "length": 3217
+  "sha256": "64a958395d3fa93ad5f785f70bd896fc644b0805eac5bdfe615b4ecec5a90fcb",
+  "length": 3159
  },
  "hydrate.oldNames": {
-  "sha256": "5c8dc2d05789fa21c8837ecdbbb1913b45f0e823250a538dfc47180becde38a0",
-  "length": 2757
+  "sha256": "0bbf6e60a7b024e1594d4704d9d23b86e2de798b2882ec69e36168e4b9b546b8",
+  "length": 2699
  },
  "hydrate.saved": {
   "sha256": "0a7b8102f4bec292192502e2214bcbe5808905921c9a9cdb0ea0d6c4a3b177c5",
   "length": 1473
  },
  "hydrate.fromPage": {
-  "sha256": "dc16f09db7f3f324281fc6448809096fa49d126f69f719596f9cb6de642e8dba",
-  "length": 2735
+  "sha256": "f27f3bc0e147015042c9bb51c7ec5cad4827f1100cd4f0e999a4906756a14c43",
+  "length": 2677
  },
  "hydrate.unknownId": {
   "sha256": "858a78c235a702e9f5d7505ec4f740c7903d5f9254707d3a78438b514ccc7501",
@@ -743,12 +743,12 @@
   "10000.00"
  ],
  "ownerPrograms": {
-  "sha256": "924a9407660f18083bf5be572a80ea668c2c7e4d11f4589ed8e68eee38075faf",
-  "length": 10491
+  "sha256": "f7ccad851d662161ffd9b1e60a5c1a4d893cb447ad832e97784db85184ddd4a3",
+  "length": 10436
  },
  "ownerPrograms.unpublished": {
-  "sha256": "68fd5b9514cb59faf45cb1163284b763fce6cd5756bec124ddb186de6fdcef57",
-  "length": 10829
+  "sha256": "e982e939b8c07dd443ab7dbf0cb5c448825b5fb887bc589a5593a517e08122ff",
+  "length": 10774
  },
  "saveProgram.ok": {
   "sha256": "6724e7c80d9e9c83601db26748870d7bdf6fa92844b9463af5640b2fa5b11af7",

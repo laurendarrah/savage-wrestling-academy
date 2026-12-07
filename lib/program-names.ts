@@ -2,7 +2,7 @@
 export const programDetails:Record<string,{name:string;grades:string;description:string}>={
  Elementary:{name:'SWA Development',grades:'Grades K–6',description:'For new and returning younger wrestlers. Build fundamentals, confidence, and wrestling skills, with practice partners grouped by experience and readiness.'},
  Intermediate:{name:'SWA Intermediate',grades:'Grades 7–12',description:'For beginners and intermediate wrestlers. Build sound technique, purposeful drilling habits, and confidence applying skills in live wrestling.'},
- Advanced:{name:'SWA Advanced',grades:'Grades 7–12 · Coach approval required',description:'For experienced wrestlers ready for faster drilling, demanding situations, and competitive live wrestling. Placement considers technique, size, maturity, focus, and readiness to train safely. All SWA Advanced wrestlers require coach approval.'},
+ Advanced:{name:'SWA Advanced',grades:'Grades 7–12',description:'For experienced wrestlers ready for faster drilling, demanding situations, and competitive live wrestling. Placement considers technique, size, maturity, focus, and readiness to train safely. A coach confirms the fit at the first practice.'},
  Womens:{name:'SWA Red',grades:'Grades 7–12 · Girls',description:'Women’s freestyle for girls in grades 7–12. Technique, drilling and live wrestling in women’s freestyle, with partners matched by size and experience.'}
 };
 // The one list of built-in program names (issue #355). Everything inside the site names a program with these: the
@@ -75,12 +75,17 @@ export function applyProgramNames(text:string,names:Record<string,string>):strin
 // description that is still exactly the standard text with the old name is shown with the new one; a description the
 // owner has edited is theirs and is left alone. This is the only place the old name may appear.
 const EARLIER_NAME=/SWA Advance(?!d)/g;
-const standardDescription=(id:string,description:unknown)=>typeof description==='string'&&description!==programDetails[id].description&&description.replace(EARLIER_NAME,'SWA Advanced')===programDetails[id].description;
-export function standardProgramNames<T extends {id?:string;name?:string;description?:string}>(programs:readonly T[]):T[]{
+// Starter text that changed (issue #527, Justin Dec 7: SWA Advanced no longer needs approval before joining; a coach
+// confirms the fit at the first practice). A saved description or grades line that is still exactly the earlier starter
+// text, never edited, is shown with the current one; anything the owner wrote stays theirs.
+const EARLIER_TEXT:Record<string,{description:string[];grades:string[]}>={Advanced:{description:['For experienced wrestlers ready for faster drilling, demanding situations, and competitive live wrestling. Placement considers technique, size, maturity, focus, and readiness to train safely. All SWA Advanced wrestlers require coach approval.'],grades:['Grades 7–12 · Coach approval required']}};
+const standardDescription=(id:string,description:unknown)=>typeof description==='string'&&description!==programDetails[id].description&&(description.replace(EARLIER_NAME,'SWA Advanced')===programDetails[id].description||!!EARLIER_TEXT[id]?.description.includes(description.replace(EARLIER_NAME,'SWA Advanced')));
+const standardGrades=(id:string,grades:unknown)=>typeof grades==='string'&&!!EARLIER_TEXT[id]?.grades.includes(grades);
+export function standardProgramNames<T extends {id?:string;name?:string;description?:string;grades?:string}>(programs:readonly T[]):T[]{
  return programs.map(p=>{
   if(!p||typeof p.id!=='string'||!programDetails[p.id])return p;
-  const name=p.name!==programDetails[p.id].name,words=standardDescription(p.id,p.description);
-  return name||words?{...p,name:programDetails[p.id].name,...(words?{description:programDetails[p.id].description}:{})}:p;
+  const name=p.name!==programDetails[p.id].name,words=standardDescription(p.id,p.description),grades=standardGrades(p.id,p.grades);
+  return name||words||grades?{...p,name:programDetails[p.id].name,...(words?{description:programDetails[p.id].description}:{}),...(grades?{grades:programDetails[p.id].grades}:{})}:p;
  });
 }
 export function upgradeProgramNames(state:any){

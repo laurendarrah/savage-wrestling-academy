@@ -8,7 +8,7 @@ assert.match(body, /<div class="swa-head"><p class="eyebrow">Savage Wrestling Ac
 assert.deepEqual([...body.matchAll(/<span class="num" aria-hidden="true">(\d)<\/span>/g)].map(m => m[1]), ['1', '2', '3'], 'three numbered steps');
 
 // While choosing, the only red button is Review selection. The approval request only shows for SWA Advanced.
-const form = body.match(/<form id="selection" class="reg">[\s\S]*?<\/form>/)[0], gate = form.match(/<div id="approvalGate" hidden>[\s\S]*?<\/div><div id="monthly">/)[0];
+const form = body.match(/<form id="selection" class="reg">[\s\S]*?<\/form>/)[0], gate = form.match(/<div id="approvalGate" hidden>[\s\S]*?<\/div>(?:<p class="notice" id="advancedNote" hidden>[\s\S]*?<\/p>)?<div id="monthly">/)[0];
 assert.deepEqual([...form.replace(gate, '').matchAll(/<button[^>]*class="primary"[^>]*id="(\w+)"/g)].map(m => m[1]), ['reviewButton']);
 assert.match(form, /<div class="reviewbar"><p id="price" class="price"><\/p><button class="primary" id="reviewButton">/, 'price and Review selection sit together');
 // Phase 2 (#282): the wrestler is a chip row over a hidden value, the plan a two-way segmented control over a hidden

@@ -22,8 +22,9 @@ sqlite.prepare('INSERT INTO family_accounts VALUES (?,?,?,?,?)').run('alice-uuid
 const month=new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York'}).format(new Date()).slice(0,7);
 const state={programs:[{id:'Advanced',name:'Competition Training',priceCents:20000,walkInPriceCents:4000}],seasons:[]};sqlite.prepare('INSERT INTO academy_state VALUES (?,?,?,?,?)').run('academy',JSON.stringify(state),1,'owner','2026-10-16');
 const review=(kid,extra={})=>registration.POST(req('/api/registration','POST',{wrestlerId:kid,program:'Advanced',plan:'monthly',...extra}));
-assert.equal((await review('kid-7',{approved:true,grade:'9',userId:'owner-uuid'})).status,403);
-assert.equal((await review('kid-8')).status,403);assert.equal((await review('kid-6')).status,403);assert.equal((await review('kid-9')).status,403);
+// SWA Advanced (#527): grades 7–12 register right away; no approval needed, and a browser's own flags change nothing.
+assert.equal((await review('kid-7',{approved:true,grade:'9',userId:'owner-uuid'})).status,200);
+assert.equal((await review('kid-8')).status,200);assert.equal((await review('kid-6')).status,403);assert.equal((await review('kid-9')).status,200);
 assert.equal((await review('foreign-kid')).status,404);
 assert.equal((await requests.POST(req('/api/program-approvals','POST',{action:'request',wrestlerId:'kid-7',status:'approved'}))).status,200);
 let data=await (await requests.GET(req('/api/program-approvals'))).json();assert.equal(data.approvals[0].status,'pending');const id=data.approvals[0].id;
@@ -42,12 +43,12 @@ assert.equal((await decisions.POST(req('/api/owner-approvals','POST',{id,status:
 assert.equal((await decisions.POST(req('/api/owner-approvals','POST',{id,status:'approved',updatedAt:row.updated_at},'owner'))).status,200);
 assert.equal((await decisions.POST(req('/api/owner-approvals','POST',{id,status:'declined',updatedAt:row.updated_at},'owner'))).status,409);
 assert.equal((await review('kid-7')).status,200);
-assert.equal((await review('kid-8')).status,403);
+assert.equal((await review('kid-8')).status,200);
 // A parent cannot overwrite an approval decision by resubmitting.
 await requests.POST(req('/api/program-approvals','POST',{action:'request',wrestlerId:'kid-7'}));assert.equal((await review('kid-7')).status,200);
 row=sqlite.prepare('SELECT * FROM program_approvals WHERE id=?').get(id);
-assert.equal((await decisions.POST(req('/api/owner-approvals','POST',{id,status:'declined',updatedAt:row.updated_at},'owner'))).status,200);assert.equal((await review('kid-7')).status,403);
-await requests.POST(req('/api/program-approvals','POST',{action:'request',wrestlerId:'kid-7'}));assert.equal((await review('kid-7')).status,403);
+assert.equal((await decisions.POST(req('/api/owner-approvals','POST',{id,status:'declined',updatedAt:row.updated_at},'owner'))).status,200);assert.equal((await review('kid-7')).status,200,'a declined request no longer blocks (#527)');
+await requests.POST(req('/api/program-approvals','POST',{action:'request',wrestlerId:'kid-7'}));assert.equal((await review('kid-7')).status,200);
 // Decisions are the owner's alone, and a chat belongs to its own family and the owner.
 assert.equal((await decisions.GET(req('/api/owner-approvals','GET',null,'bob'))).status,403);assert.equal((await chat.GET(req('/api/approval-chat?requestId='+id,'GET',null,'bob'))).status,404);
 profile.wrestlers[0].name='Different Wrestler';sqlite.prepare('UPDATE family_accounts SET payload=? WHERE user_id=?').run(JSON.stringify(profile),'alice-uuid');
@@ -56,7 +57,7 @@ assert.equal((await decisions.POST(req('/api/owner-approvals','POST',{id,status:
 assert.equal((await chat.POST(req('/api/approval-chat','POST',{requestId:id,message:'x'.repeat(2001)}))).status,400);
 assert.equal((await chat.POST(req('/api/approval-chat','POST',{requestId:id,message:'bad origin'},'alice','https://evil.test'))).status,403);
 // High-school wrestlers also require a saved coach decision for both plans.
-assert.equal((await review('kid-9')).status,403);assert.equal((await review('kid-9',{plan:'walkin'})).status,403);
+assert.equal((await review('kid-9')).status,200);assert.equal((await review('kid-9',{plan:'walkin'})).status,400,'a walk-in needs a practice');
 assert.equal((await requests.POST(req('/api/program-approvals','POST',{action:'request',wrestlerId:'kid-9'}))).status,200);
 {const approval=sqlite.prepare('SELECT * FROM program_approvals WHERE wrestler_id=?').get('kid-9');
  assert.equal((await decisions.POST(req('/api/owner-approvals','POST',{id:approval.id,status:'approved',updatedAt:approval.updated_at},'owner'))).status,200);}
@@ -85,7 +86,7 @@ assert.equal((await review('kid-7',{program:'Intermediate',plan:'walkin',date,pr
 assert.equal((await review('kid-7',{program:'Intermediate',plan:'walkin',date,practiceId:'Intermediate:'+date+':18:00'})).status,200);
 state.seasons.push({...state.seasons[0],program:'Advanced'});sqlite.prepare('UPDATE academy_state SET payload=?').run(JSON.stringify(state));
 const advancedWalkIn={plan:'walkin',date,practiceId:'Advanced:'+date+':18:00'};
-assert.equal((await review('kid-8',{...advancedWalkIn,approved:true})).status,403);
+assert.equal((await review('kid-8',{...advancedWalkIn,approved:true})).status,200,'an SWA Advanced walk-in needs no approval (#527)');
 const approvedWalkIn=await review('kid-9',advancedWalkIn);assert.equal(approvedWalkIn.status,200);
 const advanceReview=await approvedWalkIn.json();assert.equal(advanceReview.review.cents,4000);assert.equal(advanceReview.review.practice.date,date);assert.equal(advanceReview.paymentsEnabled,false);
 
@@ -131,7 +132,7 @@ assert.equal(installments.paymentsEnabled,false);
 const upfront=await review('kid-7',{program:'Intermediate',plan:'annual',cents:240000});
 assert.equal(upfront.status,400);
 assert.match((await upfront.json()).error,/Paying for a full year upfront is no longer offered\. Choose the monthly membership/);
-assert.equal((await review('kid-7',{program:'Advanced',plan:'monthly',approved:true})).status,403);
+assert.equal((await review('kid-7',{program:'Advanced',plan:'monthly',approved:true})).status,200,'SWA Advanced monthly: no approval needed (#527)');
 assert.equal((await review('kid-7',{program:'Intermediate',plan:'month-to-month'})).status,400);
 assert.equal((await review('foreign-kid',{program:'Intermediate',plan:'monthly'})).status,404);
 console.log('Passed: 12 installment total, term/renewal controls, forged-price rejection, draft/payment gate, no upfront year, and approval/account isolation.');
