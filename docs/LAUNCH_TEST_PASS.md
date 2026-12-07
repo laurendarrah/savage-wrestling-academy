@@ -14,7 +14,7 @@ Write problems in the Notes column at the end of each section, then post the res
 - [ ] Online steps need their purchase type open in `CHECKOUT_KINDS` on the Worker. Each type opens only once its refund policy is decided (#3; memberships #2) and Justin approves it (`docs/GO_LIVE.md`, "Opening online payment later"). Steps marked **Online** run only for types that are open; do the rest now and the online ones when they open. The pass isn't finished until every online step for an open type has passed.
 - [ ] A coach account that has accepted its invite (**Coaches**), for the practice steps.
 - [ ] Today has an SWA Intermediate practice (or a practice in the test wrestler's program), Friday Night Live has a date, and a camp is on **Camps & events**.
-- [ ] Two browsers or devices: one for the owner, one (or a private window) for the test family. A phone helps for the entry pass.
+- [ ] Two browsers or devices: one for the owner, one (or a private window) for the test family. An iPad or phone helps for the door check-in screen (`/door`).
 - [ ] A test email address you can read that isn't the owner's, for example a plus address like `yourname+swatest@gmail.com`.
 
 Stripe test cards (Stripe's public test numbers; no real money moves): **4242 4242 4242 4242** pays, **4000 0000 0000 0002** is declined. Any future expiry date, any 3-digit CVC, any ZIP.
@@ -55,16 +55,14 @@ Each purchase should show under **Purchases** on the family page, on **Payments*
 - [ ] Tick the terms box, **Continue to secure checkout**, and pay with **4000 0000 0000 0002**. *Stripe declines it and nothing is charged.* Then choose the back arrow on Stripe's page. *The family page says "Checkout canceled. Nothing was charged."*
 - [ ] **Must pass.** Book it again and pay with **4242 4242 4242 4242**. *Back on the family page: "Payment confirmed", then the walk-in shows as paid under **Purchases**. The owner sees it on **Payments** as paid online, and the wrestler is on that practice's roster.*
 
-**Walk-in, cash at the academy** (for today's practice, used again in section 4)
-- [ ] **Must pass.** `/register` → **Walk-in** → today's practice → **Review selection →** → **Book and pay cash at the academy**. *You should see "Pay at the academy: $40.00 due". It shows on the family page and under **Cash due at the academy** on Payments.*
-- [ ] The "Booked: …" email arrives.
+**Walk-in, paid at the academy** (today's practice; recorded in section 4)
+- [ ] **Must pass.** `/register` → **Walk-in** → today's practice → **Review selection →**. *Families get no cash option online (#482): the review offers online payment only, and says to pay at the academy otherwise.* Don't pay: the owner records it at the door in section 4.
 
 **Friday Night Live**
-- [ ] From `/calendar` → **Extra practices** (or the family page's **Book an extra practice, such as Friday Night Live →**), choose the date → **Review selection →**. **Online: live** — pay with 4242…; otherwise **Book and pay cash at the academy**. *It shows on the family page, and on that day's roster.*
+- [ ] From `/calendar` → **Extra practices** (or the family page's **Book an extra practice, such as Friday Night Live →**), choose the date → **Review selection →**. A member books it free with **Book** (#476); a non-member pays online (**Online: live**, 4242…) or pays at the academy, where the owner records it. *It shows on the family page, and on that day's roster.*
 
 **A camp**
-- [ ] `/calendar` → **Coming up** or **Camps & clinics** → the camp → **Review selection →**. **Online: event** — pay with 4242…. Otherwise **Pay cash at the academy** → **Book and pay cash at the academy**. *You should see "Pay at the academy: $… due" with the camp's days; it shows on the family page, the camp's seats go down by one, and it is under **Cash due at the academy** on Payments. The owner taps **Cash received** there (coaches can't take camp cash). The family gets "Payment received: …" and sees it under Purchases.*
-- [ ] Cancel a cash camp booking from the family page before the camp starts. *"Booking canceled: …" arrives under Messages, and the seat is free again.*
+- [ ] `/calendar` → **Coming up** or **Camps & clinics** → the camp → **Review selection →**. **Online: event** — pay with 4242…. Or the family pays at the academy and the owner records it: **Record a payment** (dashboard or Payments) → the family, the camp → **Paid by** → **Record payment**. *It shows on the family page, the camp's seats go down by one, and the family gets "Payment received: …" and sees it under Purchases.*
 
 **A private lesson**
 - [ ] The coach (on coach home, `/coach`) or the owner (**Coaches → Lesson openings**) adds an open time, and the owner has a price on **Private lesson prices**.
@@ -78,14 +76,13 @@ Notes: ____________________________________________________________
 
 ## 4. At practice
 
-Today, with the test wrestler booked to pay cash (section 3):
+Today, with the test wrestler's walk-in from section 3 not yet paid. Only the owner records payments (#491); QR entry passes are off for now (#517).
 
-- [ ] **Must pass.** The coach signs in with their password and opens **Roster & check-in** (`/roster`). *They see today's practices for their programs only, plus extra practices, with the test wrestler, their allergies or medical notes and emergency contact, and "$40.00 cash due". No family email addresses.*
+- [ ] **Must pass.** The owner, on **Roster & check-in** (`/roster`): **Record a payment** → find the test wrestler → **Paid by** Cash → keep **Check in now** ticked → **Record $40.00** beside today's practice. *It says "Cash received: $40.00 for … is checked in". The wrestler is on the roster, checked in; **Payments** lists it with **Collected by** the owner. The family gets "Payment received: …".*
+- [ ] **Must pass.** The coach signs in with their password and opens **Roster & check-in**. *They see today's practices for their programs only, plus extra practices, with the test wrestler, their allergies or medical notes and emergency contact. No family email addresses, and no **Record a payment**.*
 - [ ] **Must pass.** The owner marks the test card **Not valid** on `/cards` (note: "Launch test"). On the coach's roster (choose **Refresh**): *the wrestler shows **Can't check in** with "can't be checked in: the academy marked the USA Wrestling card not valid (Launch test). Ask the family to update the card, or the owner to allow an exception."* The family also gets a "Please check … USA Wrestling card" email; that's expected. Then the owner chooses **Verified** on `/cards` again.
-- [ ] **Must pass.** The coach chooses **Check in** for the wrestler. *It says they're checked in.* Try **Undo**, then **Check in** again.
-- [ ] **Must pass.** The coach taps **Cash received** and confirms. *The row says "Received by <coach name> · <time>", and "Only the owner can undo cash". The owner sees it on **Payments** with **Collected by** the coach, and **Cash due at the academy** no longer lists it.*
-- [ ] The "Payment received: …" email arrives for the family.
-- [ ] The entry pass: the family opens **Entry pass** on the family page on a phone; the owner chooses **Scan a pass** on the roster and scans it. *It says already checked in.*
+- [ ] **Must pass.** The coach chooses **Undo** on the wrestler's check-in, then **Check in** again. *It says they're checked in.*
+- [ ] **Must pass.** The door iPad: the owner sets it up on `/door` (Roster ⋯ → **Door check-in iPad**). The wrestler types their name and taps it. *It says already checked in.*
 
 Notes: ____________________________________________________________
 
@@ -93,7 +90,7 @@ Notes: ____________________________________________________________
 
 - [ ] **Must pass.** In Stripe (test mode on) → **Payments** → the online walk-in → **Refund** → full amount. Within a minute or so, *Payments on the site shows it **Refunded**, the wrestler is off that practice's roster, and **Income and expenses** (`/financials`) shows the refund as money out.* Nothing changes? `docs/RUNBOOK.md`, "Stripe's notices aren't reaching the site".
 - [ ] **Must pass.** **Income and expenses** → **Get fees from Stripe now**. *"Card processing fees" appears for the online payments. If it keeps saying payments are waiting for their fee, the restricted key needs Balance (read): `docs/RUNBOOK.md`, "Card fees are missing".*
-- [ ] Payments → **Download spreadsheet** opens with the test payments, including **Collected by** for the cash one.
+- [ ] Payments → **Download spreadsheet** opens with the test payments, including **Collected by** for the one recorded at the academy.
 
 Notes: ____________________________________________________________
 
@@ -110,7 +107,7 @@ Notes: ____________________________________________________________
 - [ ] **Must pass.** **Backups** (`/backups`) → a passphrase twice → **Encrypt & download backup**. *A `savage-backup-<date>.savage` file downloads.* Keep it and its passphrase for the restore drill (`docs/RESTORE_DRILL.md`, #25). It includes the test family; that's fine.
 - [ ] **Must pass.** **Site health** (`/site-health`): **Right now** says the site and database are answering, and **Site errors in the last 7 days** has nothing from today you can't explain.
 - [ ] The owner alert email: **Site health → Alerts and email** → **Send a test alert**. *The page says "Sent to savagewrestlingclub@gmail.com", and an email with the subject "Test alert: no action needed" and a link to Site health arrives in that inbox (check spam).* If the page says "Email isn't set up yet", email isn't set up (#35). Steps and failure reasons: `docs/RUNBOOK.md`, "Check that alert emails arrive" (#47).
-- [ ] **Security activity** (`/security-log`) lists today's steps: the cash received, card reviews, the backup.
+- [ ] **Security activity** (`/security-log`) lists today's steps: the payment recorded at the academy, card reviews, the backup.
 
 Notes: ____________________________________________________________
 

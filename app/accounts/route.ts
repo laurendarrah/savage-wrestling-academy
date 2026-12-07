@@ -10,6 +10,7 @@ import { PROGRAM_ON } from '../../lib/transfers';
 import { beforeKey, keysetPage, type SortCol } from '../../lib/paging';
 import { familyMatch } from '../../lib/family-search';
 import { familyLabel, DELETE_SCRIPT } from '../../lib/family-deletion';
+import { displayPhone } from '../../lib/phone';
 export const dynamic='force-dynamic';
 const escape=(v:unknown)=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]!));
 const gradeLabel=(g:string)=>g==='Adult'?'Adult':g==='K'?'Kindergarten':'Grade '+g;
@@ -36,7 +37,7 @@ const field=(label:string,value:string)=>`<div><dt>${label}</dt><dd>${value||'<s
 // Contact and safety details (issue #188), folded away so the list stays short and medical notes are not on screen
 // by default. Only the owner can open this page; coaches see allergies and emergency contacts on the roster.
 function details(family:FamilyProfile,today:string){
- const address=addressLines(family).map(escape).join('<br>'),emergency=[family.emergencyContactName,family.emergencyContactPhone].filter(Boolean).map(escape).join(' · ');
+ const address=addressLines(family).map(escape).join('<br>'),emergency=[family.emergencyContactName,displayPhone(family.emergencyContactPhone)].filter(Boolean).map(escape).join(' · ');
  const kids=(family.wrestlers??[]).map((w:Wrestler)=>`<div class="kid"><h3>${escape(w.name)}</h3><dl>${field('Birth date',w.birthDate?birthLabel(w.birthDate,today):'')}${field('Allergies or medical notes',w.allergies?`<span class="notes">${escape(w.allergies)}</span>`:'')}</dl></div>`).join('');
  return `<details class="family-details"><summary>Contact and safety details</summary><dl>${field('Home address',address)}${field('Emergency contact',emergency)}</dl>${kids}</details>`;
 }
@@ -92,7 +93,7 @@ export async function GET(request:Request){
    // Approvals and transfers act on a wrestler, so each row links to them (issue #283).
    return `<li><span>${escape(w.name)} · ${escape(gradeLabel(w.grade))}</span>${tags}<span class="kid-links"><a href="/approvals">Approvals</a><a href="/transfers">Transfer</a></span></li>`;
   }).join('');
-  return `<article class="card" data-programs="${programs.size?[...programs].join(' '):'none'}"><h2>${escape(family.parentName||row.email)}</h2>${missingDetails(family).length?'<p><span class="pill warn">Details missing</span></p>':''}<p>${escape(row.email)}${family.phone?' · '+escape(family.phone):''}</p>${lines?`<ul class="kids">${lines}</ul>`:'<p>No wrestlers added yet.</p>'}${details(family,today)}${deleteForm(row,n)}<small>Profile last saved ${escape(when(row.updated_at))}</small></article>`;
+  return `<article class="card" data-programs="${programs.size?[...programs].join(' '):'none'}"><h2>${escape(family.parentName||row.email)}</h2>${missingDetails(family).length?'<p><span class="pill warn">Details missing</span></p>':''}<p>${escape(row.email)}${family.phone?' · '+escape(displayPhone(family.phone)):''}</p>${lines?`<ul class="kids">${lines}</ul>`:'<p>No wrestlers added yet.</p>'}${details(family,today)}${deleteForm(row,n)}<small>Profile last saved ${escape(when(row.updated_at))}</small></article>`;
  }).join(''),count=list.families,kids=list.wrestlers,filtered=!!(f.q||f.program);
  const opt=(v:string,label:string)=>`<option value="${v}"${f.program===v?' selected':''}>${escape(label)}</option>`;
  const options=opt('','All programs')+PROGRAMS.map(p=>opt(p,programDetails[p].name)).join('')+opt('none','No current program');
