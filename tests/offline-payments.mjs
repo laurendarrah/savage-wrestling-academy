@@ -151,7 +151,7 @@ assert.match(readFileSync('app/roster/screen.html', 'utf8'), /const confirm=prom
   // Check in now (#519): shown, ticked, for today's walk-in or extra practice; sent with the payment.
   const pay = readFileSync('app/payments/screen.html', 'utf8');
   assert.match(pay, /<label class="check-now" id="checkInRow" hidden><input type="checkbox" id="checkInNow" checked> Check in now<\/label>/);
-  assert.match(pay, /const todays=\(p\.kind==='walkin'\|\|p\.kind==='live'\)&&p\.date===today\(\);\$\('checkInRow'\)\.hidden=!todays;\$\('checkInNow'\)\.checked=todays;/);
+  assert.match(pay, /const todays=\(p\.kind==='walkin'\|\|p\.kind==='live'\)&&p\.date===rpToday\(\);\$\('checkInRow'\)\.hidden=!todays;\$\('checkInNow'\)\.checked=todays;/);
   assert.match(pay, /const checkIn=!\$\('checkInRow'\)\.hidden&&\$\('checkInNow'\)\.checked;const d=await call\('\/api\/payments',\{action:'record',\.\.\.quoted,amountCents,method:\$\('method'\)\.value,paidOn:\$\('paidOn'\)\.value,note:\$\('note'\)\.value,checkIn\}\);/);
 }
 console.log('Passed: owner-only; preview uses checkout pricing and eligibility; validation; offline memberships, walk-ins, Friday Night Live and camps reach the roster, member pricing and duplicate checks; seat limits; comped spots; totals, filters and safe CSV; voiding removes access and allows re-recording; online payments are not voidable here.');

@@ -129,7 +129,7 @@ for (const [path, current] of Object.entries(ownerRoutes)) {
 {
   const {html} = await open('/payments');
   // The page's one red button, Record a payment, opens the page beside the title (issue #283); the rest of the intro folds away.
-  assert.match(html, /<main id="swa-main"><div class="swa-title"><div class="swa-title__text"><h1>Payments<\/h1><p class="muted">Every payment, online and offline\.<\/p><\/div><div class="swa-title__actions"><a href="#record" class="button primary" id="openRecord">Record a payment<\/a><\/div><\/div><details class="how"><summary>How this works<\/summary><p>Offline payments count/);
+  assert.match(html, /<main id="swa-main"><div class="swa-title"><div class="swa-title__text"><h1>Payments<\/h1><p class="muted">Every payment, online and offline\.<\/p><\/div><div class="swa-title__actions"><a href="#record" class="button" id="openRecord">Record a payment<\/a><\/div><\/div><details class="how"><summary>How this works<\/summary><p>Offline payments count/);
   for (const path of Object.keys(ownerRoutes)) assert.doesNotMatch((await open(path)).html, /class="swa-head"/, path + ' has no band');
   assert.match(html, /href="\/savage\.css"><style>@media \(prefers-reduced-motion:no-preference\)\{@view-transition\{navigation:auto\}\}<\/style><link rel="stylesheet" href="\/owner-shell\.css">/, 'the shell styles load after savage.css, with the View Transition opt-in ahead of them');
 }

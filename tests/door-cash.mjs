@@ -128,10 +128,13 @@ assert.equal(r.status, 409); assert.equal(r.body.error, 'Pay online to book this
 const page = readFileSync('app/roster/screen.html', 'utf8');
 assert.match(page, /<button type="button" id="doorCashStart" class="scan" hidden>Record a payment<\/button>/, "hidden until the roster says the owner is signed in, so a coach never sees it");
 // One name everywhere (#519): Record a payment, with how they paid and Check in now (ticked).
-assert.match(page, /<section id="doorCash" hidden aria-labelledby="dcTitle"><div class="session-head"><h2 id="dcTitle">Record a payment<\/h2>/);
-assert.match(page, /<div class="dc-how"><label>Paid by<select id="dcMethod"><option value="cash">Cash<\/option><option value="venmo">Venmo<\/option><option value="zelle">Zelle<\/option><option value="check">Check<\/option><option value="card-in-person">Card in person<\/option><option value="other">Other<\/option><\/select><\/label><label><input type="checkbox" id="dcCheckIn" checked> Check in now<\/label><\/div>/);
-assert.doesNotMatch(page, />Cash at door<|>Paid cash at the door</);
+// One Record a payment slide-out (#525): the roster's buttons open the same slide-out as Payments, set to the session on screen.
+assert.match(page, /<div class="sheet-back" id="recordSheet" hidden><section class="sheet" role="dialog" aria-modal="true" aria-labelledby="recordTitle"><div class="sheet-head"><h2 id="recordTitle">Record a payment<\/h2>/);
+assert.doesNotMatch(page, /id="doorCash"|id="dcFind"|>Cash at door<|>Paid cash at the door</);
+assert.match(page, /\$\('doorCashStart'\)\.onclick=\$\('doorCashDock'\)\.onclick=\(\)=>openRecord\(\);/);
+assert.match(page, /if\(p\[0\]==='practice'\)return \{kind:'walkin',date:data\.today,program:p\[1\],practiceId:p\.slice\(1\)\.join\(':'\),title\};/, 'a practice: today\'s walk-in at that practice');
+assert.match(page, /if\(p\[0\]==='live'\)return \{kind:'live',date:data\.today,liveId:p\[1\],title\};return null\}/, 'an extra practice');
+assert.match(page, /async function recordPaymentDone\(\)\{await load\(data\?\.date\)\}/, 'the roster reloads after recording');
 assert.match(page, /\$\('doorCashStart'\)\.hidden=\$\('doorCashDock'\)\.hidden=none\|\|data\.date!==data\.today\|\|data\.role!=='owner';/, 'today only, owner only');
-assert.match(page, /call\('\/api\/roster',\{action:'door-cash',userId:dcPick\.userId,wrestlerId:dcPick\.wrestlerId,sessionKey:b\.dataset\.dcSession,method:\$\('dcMethod'\)\.value\|\|'cash',checkIn:\$\('dcCheckIn'\)\.checked!==false\}\)/, 'the price is never sent');
 
 console.log('Passed: Record a payment at the door: the owner finds a wrestler, sees today’s sessions with the server’s price, records the payment by any method and checks them in (or not); coaches can’t take cash; families get no cash option online.');

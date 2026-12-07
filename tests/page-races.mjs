@@ -118,6 +118,8 @@ const submit = form => form.onsubmit({preventDefault() {}});
     return {payments: [], next: null, matched: 0, totals: {collectedCents: 0, onlineCents: 0, offlineCents: 0, refundedCents: 0, count: 0}};
   });
   const {el} = page('app/payments/screen.html', net.fetch);
+  // Record a payment starts with Find a wrestler (#525); the wrestler is chosen.
+  el('family').value = 'u1'; el('wrestler').value = 'w1';
   el('kind').value = 'annual';
   await settle();
   assert.equal(el('preview').disabled, false, 'Check price is ready once the page has loaded');

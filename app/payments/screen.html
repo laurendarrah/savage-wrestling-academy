@@ -30,15 +30,15 @@ html body button.void{min-height:36px;padding:0 8px;font-size:var(--swa-t-15)}
 .policy{margin:12px 0 0}
 @media(max-width:640px){.cash-actions{justify-content:flex-start}.sec-head{flex-direction:column;align-items:flex-start}}
 /* The record panel: beside the page on a desktop, a sheet from the bottom on a phone. Only transform and opacity move. */
-.sheet-back{position:fixed;inset:0;z-index:80;background:rgba(10,10,12,.45);display:flex;justify-content:flex-end;animation:fade .18s ease-out}
-.sheet{background:var(--swa-surface,#fff);width:min(480px,100%);height:100%;overflow:auto;padding:24px;box-shadow:-12px 0 40px rgba(0,0,0,.25);animation:slide-in .2s ease-out}
-.sheet-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:0 0 16px}.sheet-head h2{margin:0}
-html body .sheet-close{min-height:40px;width:40px;padding:0;font-size:var(--swa-t-24);line-height:1}
-.sheet .grid{display:grid;grid-template-columns:1fr;gap:14px}.sheet label{display:flex;flex-direction:column;gap:4px;font-size:var(--swa-t-15)}
-.sheet .row{display:flex;gap:10px;flex-wrap:wrap;align-items:end;margin-top:16px}.preview{background:var(--swa-surface-2,#F8F9FA);border-radius:8px;padding:12px;margin-top:16px}
-@keyframes fade{from{opacity:0}to{opacity:1}}@keyframes slide-in{from{transform:translateX(24px);opacity:0}to{transform:none;opacity:1}}
-@media(max-width:640px){.sheet-back{align-items:flex-end}.sheet{width:100%;height:auto;max-height:92vh;border-radius:16px 16px 0 0;padding:16px;padding-bottom:max(16px,env(safe-area-inset-bottom,0px));box-shadow:0 -12px 40px rgba(0,0,0,.25);animation-name:slide-up}@keyframes slide-up{from{transform:translateY(24px);opacity:0}to{transform:none;opacity:1}}}
-@media(prefers-reduced-motion:reduce){.sheet-back,.sheet{animation:none}}
+
+
+
+
+
+
+
+
+
 /* Issue #341. Nothing owed at the door is one sentence (the summary beside the heading), not that sentence and an
    empty table under it. On a phone a payment's first line is the wrestler with the amount on the right; Void and
    Cancel membership move to the row's last line. */
@@ -53,9 +53,37 @@ html body .sheet-close{min-height:40px;width:40px;padding:0;font-size:var(--swa-
  #rows td:first-child b{white-space:normal}
 }
 
-/* Check in now (issue #519): for today's walk-in or extra practice, as on the roster's Record a payment. */
-.check-now{display:flex;align-items:center;gap:8px;min-height:44px;font-weight:600;margin-top:8px}.check-now[hidden]{display:none}
-</style><link rel="stylesheet" href="/responsive.css"></head><body><main><h1>Payments</h1><p><a href="#record" class="button primary" id="openRecord">Record a payment</a></p><p class="muted">Every payment, online and offline. Offline payments count exactly like online ones for rosters, member pricing and family accounts. A refund is taken off the payment it belongs to here, on the payment’s own date; <a href="/financials">Income and expenses</a> books it on the day it was refunded, so the two can differ when a refund crosses a month. Cash due at the door lists walk-ins, extra practices and camps that families booked to pay at the academy: coaches tap Cash received on the roster for practices, camp cash is recorded here, and an unpaid camp booking holds its seat until you cancel it.</p><p id="status" role="status" aria-live="polite">Loading…</p>
+
+/* record-payment:start (issue #525: the Record a payment slide-out, the same on Payments and the roster) */
+.sheet-back{position:fixed;inset:0;z-index:80;background:rgba(10,10,12,.45);display:flex;justify-content:flex-end;animation:fade .18s ease-out}
+.sheet-back[hidden]{display:none}
+.sheet{background:var(--swa-surface,#fff);color:var(--swa-ink,#111);width:min(480px,100%);height:100%;overflow:auto;padding:24px;box-shadow:-12px 0 40px rgba(0,0,0,.25);animation:slide-in .2s ease-out;text-align:left}
+.sheet-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:0 0 16px}
+.sheet-head h2{margin:0}
+html body .sheet-close{min-height:40px;width:40px;padding:0;font-size:var(--swa-t-24);line-height:1}
+.sheet .rp-grid{display:grid;grid-template-columns:1fr;gap:14px}
+.sheet label{display:flex;flex-direction:column;gap:4px;font-size:var(--swa-t-15)}
+.sheet label[hidden]{display:none}
+.sheet .rp-row{display:flex;gap:10px;flex-wrap:wrap;align-items:end;margin-top:16px}
+.sheet .preview{background:var(--swa-surface-2,#F8F9FA);border-radius:8px;padding:12px;margin-top:16px}
+.sheet .check-now{flex-direction:row;align-items:center;gap:8px;min-height:44px;font-weight:600;margin-top:8px}
+.sheet .check-now[hidden]{display:none}
+.rp-for{margin:0 0 12px;font-weight:600}
+.rp-matches{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:6px}
+.rp-matches:empty{display:none}
+html body .rp-matches button{width:100%;display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:10px 12px;min-height:44px;text-align:left;background:var(--swa-surface,#fff);color:var(--swa-ink,#111);border:1px solid var(--swa-line,#ddd);border-radius:8px}
+.rp-matches small{color:var(--swa-muted,#666);font-weight:400}
+.rp-chosen{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0;padding:10px 12px;border:1px solid var(--swa-line,#ddd);border-radius:8px;font-weight:600}
+.rp-chosen[hidden]{display:none}
+.rp-status{margin:8px 0 0;font-size:var(--swa-t-15)}
+.rp-status:empty{display:none}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+@keyframes slide-in{from{transform:translateX(24px);opacity:0}to{transform:none;opacity:1}}
+@keyframes slide-up{from{transform:translateY(24px);opacity:0}to{transform:none;opacity:1}}
+@media(max-width:640px){.sheet-back{align-items:flex-end}.sheet{width:100%;height:auto;max-height:92vh;border-radius:16px 16px 0 0;padding:16px;padding-bottom:max(16px,env(safe-area-inset-bottom,0px));box-shadow:0 -12px 40px rgba(0,0,0,.25);animation-name:slide-up}}
+@media(prefers-reduced-motion:reduce){.sheet-back,.sheet{animation:none}}
+/* record-payment:end */
+</style><link rel="stylesheet" href="/responsive.css"></head><body><main><h1>Payments</h1><p><a href="#record" class="button" id="openRecord">Record a payment</a></p><p class="muted">Every payment, online and offline. Offline payments count exactly like online ones for rosters, member pricing and family accounts. A refund is taken off the payment it belongs to here, on the payment’s own date; <a href="/financials">Income and expenses</a> books it on the day it was refunded, so the two can differ when a refund crosses a month. Cash due at the door lists walk-ins, extra practices and camps that families booked to pay at the academy: coaches tap Cash received on the roster for practices, camp cash is recorded here, and an unpaid camp booking holds its seat until you cancel it.</p><p id="status" role="status" aria-live="polite">Loading…</p>
 <div class="tiles"><div class="tile" id="tCollectedTile">Collected<b id="tCollected">–</b><small><span id="tCount">–</span> payments · online <span id="tOnline">–</span> · offline <span id="tOffline">–</span></small><small id="tSeason"></small></div><div class="tile" id="tCashTile">Cash due now<b id="tCashDue">–</b><small id="tCashNote"></small></div><div class="tile">Refunded<b id="tRefunded">–</b></div><div class="tile">Card fees<b id="tFees">–</b><small>Stripe, read once a day</small></div></div>
 <section id="attention" aria-labelledby="attentionHeading" hidden><h2 id="attentionHeading">Payment needs attention</h2><p class="muted">Monthly memberships whose latest payment failed at Stripe. Stripe retries the card by itself and the family has been told. The wrestler stays on the roster for <span id="graceDays">7</span> days after the paid-through day; if Stripe gives up, the membership ends on the paid-through day. To settle it by hand, take a payment in Stripe or talk to the family.</p><p id="attentionSummary" role="status" aria-live="polite"></p>
 <div class="table" role="region" aria-label="Payment needs attention" tabindex="0"><table class="swa-table"><thead><tr><th>Wrestler</th><th>Membership</th><th>Failed</th><th>Paid through</th><th>On the roster through</th></tr></thead><tbody id="attentionRows"></tbody></table></div></section>
@@ -71,11 +99,13 @@ html body .sheet-close{min-height:40px;width:40px;padding:0;font-size:var(--swa-
 <p class="swa-caption policy">A refund is taken off the payment it belongs to here, on the payment’s own date; <a href="/financials">Income and expenses</a> books it on the day it was refunded. Void an offline payment entered by mistake; online payments are refunded in Stripe and update here on their own.</p></section>
 <section id="attempts" aria-labelledby="attemptsHeading"><div class="attempts-head"><h2 id="attemptsHeading">Payment attempts</h2><label>Find a family<input id="attemptsQ" type="search" placeholder="Wrestler, parent or email" autocomplete="off"></label></div><p class="muted">Every online checkout a family started in the last 90 days, newest first, with the last thing Stripe said about it. An open or expired attempt means nothing was charged and they can try again; a refused message says why and what to do. The session id is what to search for in your Stripe dashboard.</p><p id="attemptsSummary" role="status" aria-live="polite">Loading…</p>
 <div class="table" role="region" aria-label="Payment attempts" tabindex="0"><table class="swa-table"><thead><tr><th>Started</th><th>Family</th><th>For</th><th class="right">Amount</th><th>Stripe session</th><th>What happened</th></tr></thead><tbody id="attemptRows"></tbody></table></div></section>
-<div class="sheet-back" id="recordSheet" hidden><section class="sheet" role="dialog" aria-modal="true" aria-labelledby="recordTitle"><div class="sheet-head"><h2 id="recordTitle">Record a payment</h2><button type="button" class="sheet-close" id="closeRecord" aria-label="Close">×</button></div><p class="muted">For cash, check, Venmo or other payments taken outside the website. Online payments appear here on their own. A month of membership paid here covers a month from the day received, or from the end of the month already paid.</p>
-<div class="grid"><label>Family<input id="familySearch" type="search" placeholder="Search name or email" autocomplete="off" aria-label="Find a family by name or email"><select id="family" aria-label="Family"></select><small id="familyMore" class="muted" hidden></small></label><label>Wrestler<select id="wrestler"></select></label><label>Paid for<select id="kind"><option value="walkin">Walk-in practice</option><option value="monthly">Monthly membership</option><option value="event">Camp, clinic or event</option><option value="live">Friday Night Live</option><option value="lesson">Private lesson</option></select></label>
-<label id="programLabel">Program<select id="program"></select></label><label id="dateLabel">Practice date<input id="date" type="date"></label><label id="practiceLabel">Practice<select id="practice"></select></label><label id="eventLabel">Event<select id="event"></select></label><label id="optionLabel">Days<select id="option"></select></label><label id="liveLabel">Session<select id="live"></select></label><label id="openingLabel">Lesson or group<select id="opening"></select></label><label id="formatLabel">Lesson type<select id="format"></select></label></div>
-<div class="row"><button id="preview" type="button">Check price</button></div>
-<div id="previewBox" class="preview" hidden><p id="previewText"></p><div class="grid"><label>Amount received ($)<input id="amount" type="number" min="0" step="0.01" inputmode="decimal"></label><label>Paid by<select id="method"><option value="cash">Cash</option><option value="venmo">Venmo</option><option value="zelle">Zelle</option><option value="check">Check</option><option value="card-in-person">Card in person</option><option value="other">Other</option></select></label><label>Date received<input id="paidOn" type="date"></label><label>Note (optional)<input id="note" maxlength="500" placeholder="Check number, who took it, etc."></label></div><label class="check-now" id="checkInRow" hidden><input type="checkbox" id="checkInNow" checked> Check in now</label><div class="row"><button id="record" class="primary" type="button">Record payment</button></div></div></section></div></main><script src="/delete-confirm.js"></script><script>
+<!-- record-payment:start (issue #525: one Record a payment slide-out, the same on Payments and the roster) -->
+<div class="sheet-back" id="recordSheet" hidden><section class="sheet" role="dialog" aria-modal="true" aria-labelledby="recordTitle"><div class="sheet-head"><h2 id="recordTitle">Record a payment</h2><button type="button" class="sheet-close" id="closeRecord" aria-label="Close">×</button></div><p class="muted">For payments taken outside the website: cash, Venmo, Zelle, check, card in person or other. Online payments appear on Payments on their own. A month of membership paid here covers a month from the day received, or from the end of the month already paid.</p><p class="rp-for" id="rpFor" hidden></p>
+<div class="rp-grid"><div id="rpFind"><label>Find a wrestler<input id="familySearch" type="search" placeholder="Wrestler or parent name, or email" autocomplete="off"></label><ul class="rp-matches" id="rpMatches" aria-live="polite"></ul><p class="muted" id="rpMore" hidden>Type more of the name to narrow the list.</p></div><p class="rp-chosen" id="rpChosen" hidden><span id="rpChosenText"></span><button type="button" class="quiet" id="rpChange">Change</button></p><input type="hidden" id="family"><input type="hidden" id="wrestler"><label>Paid for<select id="kind"><option value="walkin">Walk-in practice</option><option value="monthly">Monthly membership</option><option value="event">Camp, clinic or event</option><option value="live">Friday Night Live</option><option value="lesson">Private lesson</option></select></label>
+<label id="programLabel">Program<select id="program"></select></label><label id="rpDateLabel">Practice date<input id="rpDate" type="date"></label><label id="practiceLabel">Practice<select id="practice"></select></label><label id="eventLabel">Event<select id="event"></select></label><label id="optionLabel">Days<select id="option"></select></label><label id="liveLabel">Session<select id="live"></select></label><label id="openingLabel">Lesson or group<select id="opening"></select></label><label id="formatLabel">Lesson type<select id="format"></select></label></div>
+<div class="rp-row"><button id="preview" type="button">Check price</button></div><p id="rpStatus" class="rp-status" role="status" aria-live="polite"></p>
+<div id="previewBox" class="preview" hidden><p id="previewText"></p><div class="rp-grid"><label>Amount received ($)<input id="amount" type="number" min="0" step="0.01" inputmode="decimal"></label><label>Paid by<select id="method"><option value="cash">Cash</option><option value="venmo">Venmo</option><option value="zelle">Zelle</option><option value="check">Check</option><option value="card-in-person">Card in person</option><option value="other">Other</option></select></label><label>Date received<input id="paidOn" type="date"></label><label>Note (optional)<input id="note" maxlength="500" placeholder="Check number, who took it, etc."></label></div><label class="check-now" id="checkInRow" hidden><input type="checkbox" id="checkInNow" checked> Check in now</label><div class="rp-row"><button id="record" class="primary" type="button">Record payment</button></div></div></section></div>
+<!-- record-payment:end --></main><script src="/delete-confirm.js"></script><script>
 const $=id=>document.getElementById(id),esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money=c=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format((c||0)/100);
 const today=()=>new Date().toLocaleDateString('en-CA',{timeZone:'America/New_York'});
@@ -83,56 +113,95 @@ const longDate=d=>d?new Date(d+'T12:00:00Z').toLocaleDateString('en-US',{timeZon
 const clock=t=>{if(!t)return '';const [h,m]=t.split(':').map(Number);return (h%12||12)+':'+String(m).padStart(2,'0')+' '+(h<12?'AM':'PM')};
 const methodLabel={cash:'Cash',check:'Check',venmo:'Venmo',zelle:'Zelle','card-in-person':'Card in person',other:'Other'};
 const kindLabel={annual:'Membership (paid upfront)',monthly:'Membership (monthly)',walkin:'Walk-in',event:'Camp/event',live:'Friday Night Live',lesson:'Private lesson'};
-let families=[],schedule=null,scheduleMonth='',quoted=null,busy=false,payments=[],nextPage=null,matched=0,typing,findTicket=0,listTicket=0;
+let busy=false,payments=[],nextPage=null,matched=0,listTicket=0;
 const PAGE=100;
 // What happened, on the status line and as a toast (public/toast.js, when the page has it).
 function say(t,kind){$('status').textContent=t;if(t&&typeof swaToast==='function')swaToast(t,{kind:kind||(/went wrong|could not|failed|refused|not /i.test(t)?'bad':'ok')})}
 async function call(url,body){const r=await fetch(url,body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{cache:'no-store'}),d=await r.json();if(!r.ok)throw Error(d.error||'Something went wrong. Please try again.');return d}
 function opts(el,items,keep){const old=el.value;el.innerHTML=items.map(([v,t])=>`<option value="${esc(v)}">${esc(t)}</option>`).join('');if(keep&&items.some(([v])=>v===old))el.value=old}
-// The server searches every family and sends the first 50 matches (issue #46); the note says when there are more.
-async function findFamilies(){const ticket=++findTicket,q=$('familySearch').value.trim(),d=await call('/api/payments?families=1'+(q?'&q='+encodeURIComponent(q):''));if(ticket!==findTicket)return d;families=d.families;renderFamilies(d.more);return d}
-function renderFamilies(more){opts($('family'),families.length?families.map(f=>[f.userId,(f.parentName||f.email)+' · '+f.email]):[['','No matching family']],true);$('familyMore').hidden=!more;$('familyMore').textContent='Showing the first '+families.length+' families. Type more of a name or email to narrow the list.';renderWrestlers()}
-function renderWrestlers(){const f=families.find(f=>f.userId===$('family').value);opts($('wrestler'),f&&f.wrestlers.length?f.wrestlers.map(w=>[w.id,w.name+' · '+(w.grade==='K'?'Kindergarten':w.grade==='Adult'?'Adult':'Grade '+w.grade)]):[['','No saved wrestlers']],true);resetPreview()}
+// record-payment:start (issue #525; Justin, Dec 7: one Record a payment slide-out on the roster, the dashboard and
+// Payments). This block is the same on Payments (where the dashboard's button opens it) and the roster
+// (tests/record-payment-sheet.mjs checks). It uses the page's $, call, say, money and clock, and two optional hooks
+// the page may define: recordPaymentPrefill() (the roster: today's session on screen) and recordPaymentDone(result)
+// (reload the page). Both pages define the same esc(). Prices come from the server's preview; the browser never sends
+// one it made up.
+const rpToday=()=>new Date().toLocaleDateString('en-CA',{timeZone:'America/New_York'});
+const rpLongDate=d=>d?new Date(d+'T12:00:00Z').toLocaleDateString('en-US',{timeZone:'UTC',month:'short',day:'numeric',year:'numeric'}):'';
+const rpGrade=g=>g==='K'?'Kindergarten':g==='Adult'?'Adult':g?'Grade '+g:'';
+function rpOpts(el,items,keep){const old=el.value;el.innerHTML=items.map(([v,t])=>`<option value="${esc(v)}">${esc(t)}</option>`).join('');if(keep&&items.some(([v])=>v===old))el.value=old}
+let families=[],schedule=null,scheduleMonth='',quoted=null,rpBusy=false,typing,findTicket=0,itemTicket=0,coverTicket=0,openedFrom=null,rpPrefill=null,rpReady=false;
+function rpSay(t){$('rpStatus').textContent=t||''}
+// Find a wrestler: the server searches every family by wrestler, parent, email or phone (issue #46) and sends the first
+// 50 families; each matching wrestler is one button (all of a family's wrestlers when the parent or email matched).
+async function findWrestlers(){const ticket=++findTicket,q=$('familySearch').value.trim();if(q.length<2){$('rpMatches').innerHTML='';$('rpMore').hidden=true;return}
+ const d=await call('/api/payments?families=1&q='+encodeURIComponent(q));if(ticket!==findTicket)return;families=d.families;
+ const words=q.toLowerCase().split(/\s+/).filter(Boolean),hit=w=>words.every(x=>String(w.name).toLowerCase().includes(x)),rows=[];
+ for(const f of families){const ws=f.wrestlers.filter(hit);for(const w of (ws.length?ws:f.wrestlers))rows.push([f,w])}
+ $('rpMatches').innerHTML=rows.length?rows.slice(0,20).map(([f,w])=>'<li><button type="button" data-rp-user="'+esc(f.userId)+'" data-rp-wrestler="'+esc(w.id)+'"><strong>'+esc(w.name)+'</strong><small>'+esc([rpGrade(w.grade),'Parent: '+(f.parentName||f.email)].filter(Boolean).join(' · '))+'</small></button></li>').join(''):'<li class="muted">No wrestler by that name. They need a family account with the wrestler added first.</li>';$('rpMore').hidden=!(d.more||rows.length>20)}
+// Choosing a wrestler fills the form; from the roster it is already set to the session on screen, and the price is checked.
+async function chooseWrestler(userId,wrestlerId){const f=families.find(f=>f.userId===userId),w=f&&f.wrestlers.find(w=>w.id===wrestlerId);if(!w)return;
+ $('family').value=userId;$('wrestler').value=wrestlerId;$('rpMatches').innerHTML='';$('rpMore').hidden=true;$('familySearch').value='';$('rpFind').hidden=true;$('rpChosen').hidden=false;
+ $('rpChosenText').textContent=w.name+(rpGrade(w.grade)?' · '+rpGrade(w.grade):'')+' · Parent: '+(f.parentName||f.email);
+ if(rpPrefill){$('kind').value=rpPrefill.kind;$('rpDate').value=rpPrefill.date;if(rpPrefill.program)$('program').value=rpPrefill.program;await renderItemFields();
+  if(rpPrefill.program&&$('program').value!==rpPrefill.program){$('program').value=rpPrefill.program;await renderItemFields()}
+  if(rpPrefill.practiceId)$('practice').value=rpPrefill.practiceId;if(rpPrefill.liveId)$('live').value=rpPrefill.liveId;await checkPrice()}
+ else await renderItemFields()}
+function changeWrestler(){$('family').value='';$('wrestler').value='';$('rpChosen').hidden=true;$('rpFind').hidden=false;resetPreview();rpSay('');if($('familySearch').focus)$('familySearch').focus()}
 async function loadSchedule(month){if(scheduleMonth===month&&schedule)return schedule;schedule=await call('/api/public-schedule?month='+month);scheduleMonth=month;return schedule}
 // Each change reloads the choices in the background (issue #220). Check price waits until the latest load is in, and a
 // load that finishes after a newer one is ignored, so a price is never checked, or a checked price hidden, by an older
 // load (for example the first time's lesson type after the owner picked a partner lesson).
-let itemTicket=0;
 async function renderItemFields(){const ticket=++itemTicket;resetPreview();$('preview').disabled=true;try{await fillItemFields(ticket)}finally{if(ticket===itemTicket)$('preview').disabled=false}}
 async function fillItemFields(ticket){
  const k=$('kind').value;
- $('programLabel').hidden=k!=='walkin'&&k!=='monthly';$('dateLabel').hidden=!(k==='walkin'||k==='live');$('practiceLabel').hidden=k!=='walkin';$('eventLabel').hidden=k!=='event';$('optionLabel').hidden=k!=='event';$('liveLabel').hidden=k!=='live';$('formatLabel').hidden=$('openingLabel').hidden=k!=='lesson';
- const date=$('date').value||today(),s=await loadSchedule(date.slice(0,7));
- if(ticket!==itemTicket)return;opts($('program'),s.programs.map(p=>[p.id,p.name]),true);
- if(k==='walkin'){const list=s.practices.filter(p=>p.date===date&&p.program===$('program').value);opts($('practice'),list.length?list.map(p=>[p.id||p.program+':'+p.date+':'+p.start,clock(p.start)+'–'+clock(p.end)]):[['','No practice that day']],true)}
- if(k==='event'){opts($('event'),s.events.length?s.events.map(e=>[e.id,e.name+' · '+e.dates.map(longDate).join(', ')]):[['','No events']],true);const e=s.events.find(e=>e.id===$('event').value);opts($('option'),e?[['full','All days'],...(e.type==='Camp'&&e.dayCents!==null?e.dates.map(d=>[d,longDate(d)+' only']):[])]:[],true)}
- if(k==='live'){const list=(s.liveClasses||[]).filter(l=>l.date===date);opts($('live'),list.length?list.map(l=>[l.id,l.name+' · '+clock(l.start)]):[['','No session that day']],true)}
+ $('programLabel').hidden=k!=='walkin'&&k!=='monthly';$('rpDateLabel').hidden=!(k==='walkin'||k==='live');$('practiceLabel').hidden=k!=='walkin';$('eventLabel').hidden=k!=='event';$('optionLabel').hidden=k!=='event';$('liveLabel').hidden=k!=='live';$('formatLabel').hidden=$('openingLabel').hidden=k!=='lesson';
+ const date=$('rpDate').value||rpToday(),s=await loadSchedule(date.slice(0,7));
+ if(ticket!==itemTicket)return;rpOpts($('program'),s.programs.map(p=>[p.id,p.name]),true);
+ if(k==='walkin'){const list=s.practices.filter(p=>p.date===date&&p.program===$('program').value);rpOpts($('practice'),list.length?list.map(p=>[p.id||p.program+':'+p.date+':'+p.start,clock(p.start)+'–'+clock(p.end)]):[['','No practice that day']],true)}
+ if(k==='event'){rpOpts($('event'),s.events.length?s.events.map(e=>[e.id,e.name+' · '+e.dates.map(rpLongDate).join(', ')]):[['','No events']],true);const e=s.events.find(e=>e.id===$('event').value);rpOpts($('option'),e?[['full','All days'],...(e.type==='Camp'&&e.dayCents!==null?e.dates.map(d=>[d,rpLongDate(d)+' only']):[])]:[],true)}
+ if(k==='live'){const list=(s.liveClasses||[]).filter(l=>l.date===date);rpOpts($('live'),list.length?list.map(l=>[l.id,l.name+' · '+clock(l.start)]):[['','No session that day']],true)}
  // Lessons (issue #177): pick the time or group, then the wrestler's spot is recorded at the price per wrestler. A group's
  // lesson type is fixed; an open time is a one-on-one. Groups show their spots left, and private groups who asked for them.
  if(k==='lesson'){const l=await call('/api/lessons');if(ticket!==itemTicket)return;const name=id=>(l.formats.find(f=>f.id===id)||{}).name||'Lesson';
-  opts($('opening'),l.openings.length?l.openings.map(o=>[o.id,longDate(o.date)+' '+clock(o.start)+' · '+o.coach+(o.capacity>1?' · '+name(o.format)+(o.closed?', private group of '+(o.organizer||'a family'):'')+' · '+o.spotsLeft+' of '+o.capacity+' spots left'+(o.kept?', '+o.kept+' kept for their wrestlers':''):o.format?' · '+name(o.format):' · open time')]):[['','No open lesson times']],true);
+  rpOpts($('opening'),l.openings.length?l.openings.map(o=>[o.id,rpLongDate(o.date)+' '+clock(o.start)+' · '+o.coach+(o.capacity>1?' · '+name(o.format)+(o.closed?', private group of '+(o.organizer||'a family'):'')+' · '+o.spotsLeft+' of '+o.capacity+' spots left'+(o.kept?', '+o.kept+' kept for their wrestlers':''):o.format?' · '+name(o.format):' · open time')]):[['','No open lesson times']],true);
   const o=l.openings.find(o=>o.id===$('opening').value),allowed=l.formats.filter(f=>f.cents!==null&&f.id===((o&&o.format)||'one-on-one'));
-  opts($('format'),allowed.length?allowed.map(f=>[f.id,f.name+' · '+money(f.cents)+' per wrestler']):[['','Set this lesson price first']],true)}
+  rpOpts($('format'),allowed.length?allowed.map(f=>[f.id,f.name+' · '+money(f.cents)+' per wrestler']):[['','Set this lesson price first']],true)}
  resetPreview();
 }
-function payload(){const k=$('kind').value;return {userId:$('family').value,wrestlerId:$('wrestler').value,kind:k,program:$('program').value,date:$('date').value||today(),practiceId:$('practice').value,eventId:$('event').value,option:$('option').value,liveId:$('live').value,format:$('format').value,openingId:$('opening').value}}
+function payload(){const k=$('kind').value;return {userId:$('family').value,wrestlerId:$('wrestler').value,kind:k,program:$('program').value,date:$('rpDate').value||rpToday(),practiceId:$('practice').value,eventId:$('event').value,option:$('option').value,liveId:$('live').value,format:$('format').value,openingId:$('opening').value}}
 function resetPreview(){quoted=null;$('previewBox').hidden=true}
 // A month of membership (issue #451): the month it covers, from the date received or after the month already paid.
-function coversText(c){return c?' · covers '+esc(longDate(c.from))+' through '+esc(longDate(c.to))+(c.after?', after the month already paid':''):''}
-let coverTicket=0;
+function coversText(c){return c?' · covers '+esc(rpLongDate(c.from))+' through '+esc(rpLongDate(c.to))+(c.after?', after the month already paid':''):''}
 async function recheckCovers(){if(!quoted||quoted.kind!=='monthly'||!$('paidOn').value)return;const t=++coverTicket;
- try{const d=await call('/api/payments',{action:'preview',...quoted,paidOn:$('paidOn').value});if(t===coverTicket&&$('covers'))$('covers').innerHTML=coversText(d.covers)}catch(e){say(e.message,'bad')}}
-$('paidOn').onchange=()=>{recheckCovers()};
-$('preview').onclick=async()=>{try{const p=payload();const d=await call('/api/payments',{action:'preview',...p,paidOn:today()});quoted=p;$('previewText').innerHTML=`<b>${esc(d.item)}</b> for <b>${esc(d.wrestler)}</b>${d.dates.length?' · '+d.dates.map(longDate).map(esc).join(', '):''}<span id="covers">${coversText(d.covers)}</span><br>Listed price ${money(d.listCents)}${d.suggestedCents!==d.listCents?' · with eligible discounts '+money(d.suggestedCents):''}`;$('amount').value=(d.suggestedCents/100).toFixed(2);$('amount').max=(d.listCents/100).toFixed(2);$('paidOn').value=today();$('paidOn').max=today();const todays=(p.kind==='walkin'||p.kind==='live')&&p.date===today();$('checkInRow').hidden=!todays;$('checkInNow').checked=todays;$('previewBox').hidden=false;$('status').textContent='Check the amount and how they paid, then record it.'}catch(e){resetPreview();say(e.message,'bad')}};
-$('record').onclick=async()=>{if(!quoted||busy)return;busy=true;$('record').disabled=true;try{const amountCents=Math.round(Number($('amount').value)*100);const checkIn=!$('checkInRow').hidden&&$('checkInNow').checked;const d=await call('/api/payments',{action:'record',...quoted,amountCents,method:$('method').value,paidOn:$('paidOn').value,note:$('note').value,checkIn});
- say(d.checkedIn?'Payment recorded, and the wrestler is checked in.':d.checkInError?'Payment recorded. Not checked in yet: '+d.checkInError:'Payment recorded. The wrestler now appears on the roster for what they paid for.',d.checkInError?'bad':undefined);$('note').value='';resetPreview();closeRecord();await loadPayments()}catch(e){say(e.message,'bad')}finally{busy=false;$('record').disabled=false}};
-// The record panel (issue #283): opened from the title row or from /payments#record (the dashboard's action).
-let openedFrom=null;
-function openRecord(){const sheet=$('recordSheet');if(!sheet||!sheet.hidden)return;openedFrom=document.activeElement;sheet.hidden=false;setTimeout(()=>{const first=$('familySearch');if(first&&first.focus)first.focus()},20)}
+ try{const d=await call('/api/payments',{action:'preview',...quoted,paidOn:$('paidOn').value});if(t===coverTicket&&$('covers'))$('covers').innerHTML=coversText(d.covers)}catch(e){rpSay(e.message)}}
+// Check price: the server's preview (the same rules as checkout). Check in now shows, ticked, for today's walk-in or extra
+// practice (issue #519).
+async function checkPrice(){if(!$('wrestler').value){rpSay('Find the wrestler first.');return}try{const p=payload();const d=await call('/api/payments',{action:'preview',...p,paidOn:rpToday()});quoted=p;
+ $('previewText').innerHTML=`<b>${esc(d.item)}</b> for <b>${esc(d.wrestler)}</b>${d.dates.length?' · '+d.dates.map(rpLongDate).map(esc).join(', '):''}<span id="covers">${coversText(d.covers)}</span><br>Listed price ${money(d.listCents)}${d.suggestedCents!==d.listCents?' · with eligible discounts '+money(d.suggestedCents):''}`;
+ $('amount').value=(d.suggestedCents/100).toFixed(2);$('amount').max=(d.listCents/100).toFixed(2);$('paidOn').value=rpToday();$('paidOn').max=rpToday();
+ const todays=(p.kind==='walkin'||p.kind==='live')&&p.date===rpToday();$('checkInRow').hidden=!todays;$('checkInNow').checked=todays;$('previewBox').hidden=false;rpSay('Check the amount and how they paid, then record it.')}
+ catch(e){resetPreview();rpSay(e.message)}}
+async function recordPayment(){if(!quoted||rpBusy)return;rpBusy=true;$('record').disabled=true;try{const amountCents=Math.round(Number($('amount').value)*100);const checkIn=!$('checkInRow').hidden&&$('checkInNow').checked;const d=await call('/api/payments',{action:'record',...quoted,amountCents,method:$('method').value,paidOn:$('paidOn').value,note:$('note').value,checkIn});
+ say(d.checkedIn?'Payment recorded, and the wrestler is checked in.':d.checkInError?'Payment recorded. Not checked in yet: '+d.checkInError:'Payment recorded. The wrestler now appears on the roster for what they paid for.',d.checkInError?'bad':'ok');$('note').value='';resetPreview();closeRecord();if(typeof recordPaymentDone==='function')await recordPaymentDone(d)}catch(e){rpSay(e.message)}finally{rpBusy=false;$('record').disabled=false}}
+// Opening it: a fresh form, Find a wrestler first. From the roster, prefill says which of today's sessions it is for.
+function openRecord(prefill){const sheet=$('recordSheet');if(!sheet||!sheet.hidden)return;openedFrom=document.activeElement;
+ rpPrefill=prefill===undefined?(typeof recordPaymentPrefill==='function'?recordPaymentPrefill():null):prefill;
+ $('rpFor').hidden=!rpPrefill;$('rpFor').textContent=rpPrefill?'For '+rpPrefill.title+' today':'';
+ changeWrestler();$('kind').value=rpPrefill?rpPrefill.kind:'walkin';$('rpDate').value=rpPrefill?rpPrefill.date:rpToday();
+ if(!rpReady||rpPrefill){rpReady=true;renderItemFields().catch(e=>rpSay(e.message))}
+ sheet.hidden=false;setTimeout(()=>{const first=$('familySearch');if(first&&first.focus)first.focus()},20)}
 function closeRecord(){const sheet=$('recordSheet');if(!sheet||sheet.hidden)return;sheet.hidden=true;if(openedFrom&&openedFrom.focus)openedFrom.focus();openedFrom=null;if(typeof location!=='undefined'&&location.hash==='#record'&&typeof history!=='undefined')history.replaceState(null,'',location.pathname+location.search)}
-$('openRecord').onclick=e=>{e.preventDefault();openRecord()};$('closeRecord').onclick=closeRecord;
-$('recordSheet').onclick=e=>{if(e.target===$('recordSheet'))closeRecord()};
+$('closeRecord').onclick=closeRecord;$('recordSheet').onclick=e=>{if(e.target===$('recordSheet'))closeRecord()};
 if(document.addEventListener)document.addEventListener('keydown',e=>{if(e.key==='Escape')closeRecord()});
+$('familySearch').oninput=()=>{clearTimeout(typing);typing=setTimeout(()=>findWrestlers().catch(e=>rpSay(e.message)),250)};
+$('rpMatches').onclick=e=>{const b=e.target&&e.target.closest?e.target.closest('[data-rp-user]'):null;if(b)chooseWrestler(b.dataset.rpUser,b.dataset.rpWrestler).catch(er=>rpSay(er.message))};
+$('rpChange').onclick=changeWrestler;$('wrestler').onchange=resetPreview;
+['kind','program','rpDate','event','option','practice','live','format','opening'].forEach(id=>$(id).onchange=()=>renderItemFields().catch(e=>rpSay(e.message)));
+$('paidOn').onchange=()=>{recheckCovers()};$('preview').onclick=checkPrice;$('record').onclick=recordPayment;
+// record-payment:end
+// The dashboard's Record a payment opens this page with #record; after recording, the list reloads (issue #525).
+$('openRecord').onclick=e=>{e.preventDefault();openRecord()};
+async function recordPaymentDone(){await loadPayments()}
 // The chip filters set the detailed filters underneath them, so the two always agree and the spreadsheet link follows.
 const monthStart=()=>today().slice(0,8)+'01';
 // On the 1st of a month This month and Today are the same dates (issue #429): the one chosen last is the one pressed,
@@ -211,8 +280,8 @@ async function cashAction(action,id){const b=cashDue.find(x=>x.id===id);if(!b||b
  if(action==='cash-received'&&!confirm('Record '+money(b.amountCents)+' cash received for '+b.wrestler+' ('+b.item+')?'))return;
  if(action==='cash-cancel'){reason=prompt('Cancel '+b.wrestler+'’s booking for '+b.item+'? Nothing is charged and the family is told. Add a note for the family (optional):','');if(reason===null)return}
  busy=true;try{await call('/api/payments',{action,bookingId:id,reason});say(action==='cash-received'?'Cash received for '+b.wrestler+'. It now counts as paid.':'Booking canceled. The family has been told.');await loadCash();if(action==='cash-received')await loadPayments(false,true)}catch(e){say(e.message,'bad')}finally{busy=false}}
-$('familySearch').oninput=()=>{clearTimeout(typing);typing=setTimeout(()=>findFamilies().catch(e=>say(e.message,'bad')),250)};$('family').onchange=renderWrestlers;$('wrestler').onchange=resetPreview;['kind','program','date','event','option','practice','live','format','opening'].forEach(id=>$(id).onchange=renderItemFields);$('apply').onclick=()=>loadPayments().catch(e=>say(e.message,'bad'));$('fCollector').onchange=()=>loadPayments().catch(e=>say(e.message,'bad'));$('more').onclick=()=>loadPayments(true).catch(e=>say(e.message,'bad'));
+$('apply').onclick=()=>loadPayments().catch(e=>say(e.message,'bad'));$('fCollector').onchange=()=>loadPayments().catch(e=>say(e.message,'bad'));$('more').onclick=()=>loadPayments(true).catch(e=>say(e.message,'bad'));
 $('attemptsQ').oninput=()=>{clearTimeout(attemptsTyping);attemptsTyping=setTimeout(loadAttempts,250)};
-(async()=>{try{$('date').value=today();$('from').value=monthStart();$('to').value=today();await findFamilies();await renderItemFields();await loadPayments();await loadCash();await loadAttention();await loadAttempts();loadSeason();$('status').textContent=families.length?'':'No family has an account yet. Families appear here after they sign up and save a profile.';if(typeof location!=='undefined'&&location.hash==='#record')openRecord()}catch(e){say(e.message,'bad')}})();
+(async()=>{try{$('from').value=monthStart();$('to').value=today();await loadPayments();await loadCash();await loadAttention();await loadAttempts();loadSeason();$('status').textContent='';if(typeof location!=='undefined'&&location.hash==='#record')openRecord()}catch(e){say(e.message,'bad')}})();
 if(typeof window!=='undefined'&&window.addEventListener)window.addEventListener('hashchange',()=>{if(location.hash==='#record')openRecord()});
 </script></body></html>

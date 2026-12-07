@@ -134,7 +134,7 @@ for (const f of ['app/site-health/screen.html', 'app/messages/screen.html', 'app
 
 // ---------- Labelled controls and readable tables on phones ----------
 const payments = read('app/payments/screen.html');
-assert.match(payments, /<select id="family" aria-label="Family">/, 'the family list has a name');
+assert.match(payments, /<label>Find a wrestler<input id="familySearch" type="search" placeholder="Wrestler or parent name, or email" autocomplete="off"><\/label>/, 'the wrestler search has a name (#525)');
 assert.match(payments, /<a class="button" id="csv"/);
 // On phones the payments and cards tables stack into cards instead (.stack, public/responsive.css, issue #271).
 for (const [f, label, cls] of [['app/payments/screen.html', 'All payments', 'table'], ['app/cards/screen.html', 'Wrestlers and their cards', 'table stack'], ['app/site-health/screen.html', 'Site errors in the last 7 days', 'table'], ['app/coach-pay/screen.html', '${esc(c.coach)}: paid lessons', 'table']])
