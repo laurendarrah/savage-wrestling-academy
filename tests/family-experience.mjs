@@ -55,8 +55,9 @@ function page(file, {fetch, search = '', hidden = []}) {
   assert.match(cards, /SWA Development<\/h3><span class="times">Mon · 6:00–7:30 PM<\/span>/);
   assert.match(cards, /SWA Advanced<\/h3><span class="times">Tue · 3:00–4:30 PM<\/span>/, 'next month\'s practices count too');
   assert.match(cards, /\$225\.50 a month/, 'cents shown when the price has them');
-  // SWA Advanced (#527): no approval before joining; a note says a coach confirms the fit at the first practice.
-  assert.equal((cards.match(/SWA Advanced is for experienced varsity wrestlers: a coach confirms the fit at the first practice\./g) || []).length, 1, 'only SWA Advanced has the note');
+  // SWA Advanced (#527): no approval before joining. Its wording is in the program description only, which the owner
+  // edits (#529): no separate note under the card.
+  assert.doesNotMatch(cards, /class="note"|confirms the fit/, 'no note under a program card');
   assert.doesNotMatch(cards, /needs coach approval/);
   assert.match(cards, /">Grades 7–12<\/span><h3>SWA Advanced<\/h3>/);
   // Coming up is one row in the hero (#282): the soonest session, with sessions at the same time sharing it.
@@ -166,11 +167,11 @@ async function family({profile, updatedAt, cards = {}, waiver = {waiver: null, s
   assert.equal(el('programs').hidden, false); assert.equal(el('programPart').hidden, false);
   assert.equal(el('programRows').innerHTML,
     '<li><div class="program-text"><strong>SWA Development</strong><small>Grades K–6 · $200.00 a month</small></div><a class="button" href="/register?program=Elementary&amp;plan=monthly" aria-label="Register for SWA Development">Register</a></li>'
-    + '<li><div class="program-text"><strong>SWA &lt;Advanced&gt;</strong><small>Grades 7–12 · $225.00 a month · Coach confirms the fit</small></div><a class="button" href="/register?program=Advanced&amp;plan=monthly" aria-label="Register for SWA &lt;Advanced&gt;">Register</a></li>'
+    + '<li><div class="program-text"><strong>SWA &lt;Advanced&gt;</strong><small>Grades 7–12 · $225.00 a month</small></div><a class="button" href="/register?program=Advanced&amp;plan=monthly" aria-label="Register for SWA &lt;Advanced&gt;">Register</a></li>'
     + '<li><div class="program-text"><strong>SWA Intermediate</strong><small>Grades 7–12</small></div><a class="button" href="/register?program=Intermediate&amp;plan=monthly" aria-label="Register for SWA Intermediate">Register</a></li>');
   assert.match(html, /<section id="programs" class="card" hidden aria-labelledby="programsHeading"><div class="swa-section"><h2 id="programsHeading" class="swa-label">Sign up<\/h2>[\s\S]*Members get every practice in their program, Friday Night Live free and 10% off camps and clinics\.<\/p><ul class="program-list" id="programRows"><\/ul><\/div><div id="book"><h3 id="bookHeading" class="book-head">Or book one session<\/h3><div class="swa-doors" id="doors"><\/div><\/div><\/section>\n<\/div><\/div>/, 'one Sign up card: the programs, then the doors (#508), last in the right column (#515)');
   assert.doesNotMatch(html, /<section id="book"/, 'no separate Book card');
-  // When the owner's grades line already says so, coach approval is said once (#515).
+  // The owner's grades line is shown as written, with nothing added (#515, #529).
   vm.runInContext(`schedule={programs:[{id:'Advanced',name:'SWA Black',grades:'Grades 7–12 · Coach approval required',monthlyCents:22000}]};renderPrograms()`, ctx);
   assert.match(el('programRows').innerHTML, /<small>Grades 7–12 · Coach approval required · \$220\.00 a month<\/small>/);
   assert.doesNotMatch(el('programRows').innerHTML, /Coach confirms the fit/);

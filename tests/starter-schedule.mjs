@@ -35,7 +35,7 @@ assert.deepEqual(doc.programs.map(p => [p.id, p.name, p.priceCents, p.walkInPric
 {
   const shown = registrationCatalog(doc, '2026-12', '2026-11-06').programs;
   assert.deepEqual(shown.map(p => p.name), ['SWA Development', 'SWA Intermediate', 'SWA Advanced']);
-  assert.match(shown[2].description, /A coach confirms the fit at the first practice\.$/, 'the starter text, current since #527');
+  assert.match(shown[2].description, /a coach confirms the fit at the first practice and may move a wrestler to SWA Intermediate\.$/, 'the starter text, current since #529');
   assert.doesNotMatch(JSON.stringify(shown), /SWA Advance(?!d)/);
 }
 const times = Object.fromEntries(doc.seasons.map(s => [s.program, s.weekly.map(w => `${w.day.slice(0, 3)} ${w.start}-${w.end}`).join(', ')]));
