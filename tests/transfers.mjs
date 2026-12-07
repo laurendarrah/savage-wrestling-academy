@@ -76,7 +76,7 @@ assert.equal((await move({toProgram: 'Advanced', reason: ''})).status, 400, 'rea
 assert.equal((await move({toProgram: 'Advanced', effectiveDate: ny(-1)})).status, 400, 'no back-dating');
 assert.equal((await move({toProgram: 'Intermediate'})).status, 409, 'already there');
 assert.match((await move({toProgram: 'Elementary'})).body.error, /grades K/, 'grade rule from the server');
-assert.match((await move({toProgram: 'Advanced'})).body.error, /approv/i, 'SWA Advanced needs approval');
+// SWA Advanced needs no approval to move into (#527); the approval below is only a record. The move itself is below.
 sqlite.prepare("INSERT INTO program_approvals(id,user_id,wrestler_id,program,wrestler_name,grade,status,created_at,updated_at,decided_by) VALUES ('a1','p1','w1','Advanced','Sam','8','approved','t','t','owner')").run();
 
 // --- Transfer from a future date: rosters before it are unchanged ---

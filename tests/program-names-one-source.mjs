@@ -46,12 +46,19 @@ for (const v of [null, undefined, 'x', {}, {programs: 'no'}]) assert.equal(upgra
 // The program was SWA Advance until Nov 17, 2026 (issue #359). The starter settings saved the old name in the standard
 // description; that exact text is shown with the new name, and a description the owner edited is left alone.
 {
-  const now = programDetails.Advanced.description, before = now.replace('All SWA Advanced wrestlers', 'All SWA Advan' + 'ce wrestlers');
-  assert.notEqual(before, now); assert.match(now, /All SWA Advanced wrestlers require coach approval\.$/);
+  // The earlier starter text (with the old name, and before #527's no-approval note) shows as the current text.
+  const now = programDetails.Advanced.description, before = 'For experienced wrestlers ready for faster drilling, demanding situations, and competitive live wrestling. Placement considers technique, size, maturity, focus, and readiness to train safely. All SWA Advan' + 'ce wrestlers require coach approval.';
+  assert.notEqual(before, now); assert.match(now, /A coach confirms the fit at the first practice\.$/);
   const starter = {programNamingVersion: 2, programs: [{id: 'Advanced', name: 'SWA Advan' + 'ce', description: before, priceCents: 20000}, {id: 'Intermediate', name: 'SWA Intermediate', description: 'Not SWA Advan' + 'ce. My own words.', priceCents: 1}]};
   assert.deepEqual(plain(upgradeProgramNames(starter).programs), [{id: 'Advanced', name: 'SWA Advanced', description: now, priceCents: 20000}, {id: 'Intermediate', name: 'SWA Intermediate', description: 'Not SWA Advan' + 'ce. My own words.', priceCents: 1}]);
   const edited = {programNamingVersion: 2, programs: [{id: 'Advanced', name: 'SWA Advan' + 'ce', description: before + ' Ask Justin first.'}]};
   assert.equal(upgradeProgramNames(edited).programs[0].description, before + ' Ask Justin first.', 'an edited description is the owner’s own');
+  // SWA Intermediate's starter text now names junior varsity wrestlers too (#527): untouched saved text upgrades,
+  // the owner's own words stay.
+  const grayBefore = 'For beginners and intermediate wrestlers. Build sound technique, purposeful drilling habits, and confidence applying skills in live wrestling.';
+  assert.match(programDetails.Intermediate.description, /^For beginners, intermediate and junior varsity wrestlers\./);
+  assert.equal(upgradeProgramNames({programNamingVersion: 2, programs: [{id: 'Intermediate', name: 'SWA Intermediate', description: grayBefore}]}).programs[0].description, programDetails.Intermediate.description);
+  assert.equal(upgradeProgramNames({programNamingVersion: 2, programs: [{id: 'Intermediate', name: 'SWA Intermediate', description: grayBefore + ' Mine.'}]}).programs[0].description, grayBefore + ' Mine.');
   // Nowhere else: no page, library file, stylesheet or script still says the old name.
   const all = dir => readdirSync(dir, {withFileTypes: true}).flatMap(e => e.isDirectory() ? all(dir + '/' + e.name) : [dir + '/' + e.name]);
   for (const file of [...all('app'), ...all('lib'), ...all('public').filter(f => /\.(css|js|html|txt|json)$/.test(f)), ...all('docs/email-templates')]) {
@@ -77,4 +84,10 @@ const portal = readFileSync('app/portal.html', 'utf8');
 assert.match(portal, /<label>Program name<input name="name" required maxlength="40" value="\$\{esc\(p\.name\)\}"><\/label><div class="fixed"><span>Grade eligibility<\/span>/);
 assert.match(portal, /W\.programNamesFromForm\(data,data\.programs\[i\]\.id,fields\.name\)/);
 assert.match(portal, /A new name shows everywhere: every page, email and receipt\./);
+// #527: a saved grades line that is still the earlier starter text shows the current one; the owner's own text stays.
+{
+  const [plain, own] = standardProgramNames([{id: 'Advanced', name: 'SWA Advanced', grades: 'Grades 7–12 · Coach approval required', description: 'My words.'}, {id: 'Advanced', name: 'SWA Advanced', grades: 'Grades 7–12 · Tryouts in August', description: 'My words.'}]);
+  assert.equal(plain.grades, 'Grades 7–12'); assert.equal(plain.description, 'My words.', 'an edited description stays');
+  assert.equal(own.grades, 'Grades 7–12 · Tryouts in August', 'grades the owner wrote stay');
+}
 console.log('Passed: one list of built-in program names; no second copy in lib/; inside saved settings and the family catalog a program always carries its built-in name, whatever a form sends.');

@@ -70,7 +70,7 @@ assert.equal((await mine())[0].status, 'approved', 'back in 7–12, the decision
 as('owner'); assert.equal((await decide('declined')).status, 200);
 await save(kid('Alex Example', '9'));
 assert.equal((await mine()).length, 0, 'another name, no request');
-assert.match(await access(kid('Alex Example', '9')), /Contact Justin/);
+assert.equal(await access(kid('Alex Example', '9')), null, 'no approval needed to register for SWA Advanced (#527)');
 own = await owners(); assert.equal(own[0].applies, 0); assert.equal(own[0].current_name, 'Alex Example');
 assert.equal(notices('approval_profile_changed').length, 1, 'a declined request is not waiting, so no notice');
 as('p1'); assert.equal((await call(requests, '/api/program-approvals', {method: 'POST', body: {action: 'request', wrestlerId: 'w1'}})).status, 200);

@@ -389,7 +389,7 @@ await step('a signed-out visitor lands on the welcome page with programs, steps 
   await visitor.goto(BASE + '/'); expect(new URL(visitor.url()).pathname === '/welcome', 'signed-out home should be /welcome, got ' + visitor.url());
   await waitText(visitor, '#programs', /SWA Development[\s\S]*SWA Intermediate[\s\S]*SWA Advanced/);
   await waitText(visitor, '#programs', /\$200 a month[\s\S]*\$40 for a single walk-in practice/);
-  await waitText(visitor, '#programs', /needs coach approval/);
+  await waitText(visitor, '#programs', /SWA Advanced is for experienced varsity wrestlers: a coach confirms the fit at the first practice/);
   await waitText(visitor, '#week', /practice/);
   expect(!/\d{4}-\d{2}-\d{2}|\d{2}:\d{2}(?! [AP]M)/.test(await visitor.locator('#week').innerText()), 'coming up reads like "Mon, Nov 9 · 6:00 PM"');
   expect(await visitor.getAttribute('a:has-text("Join the academy")', 'href') === '/login?mode=signup', 'join link');
@@ -891,12 +891,12 @@ await step('a family starts a private partner lesson; a second family joins thro
 });
 
 // ---------- Transfers ----------
-await step('owner transfers Sam to SWA Advanced after approval checks', async () => {
+await step('owner transfer checks the wrestler’s grade', async () => {
   await owner.goto(BASE + '/transfers'); await owner.waitForFunction(() => [...document.querySelectorAll('#order option')].some(o => o.value));
-  await owner.selectOption('#to', 'Advanced'); await owner.fill('#reason', 'Moved up'); await owner.fill('#date', ny(5));
-  // The result shows under the Transfer button (issue #341).
-  await owner.click('#form button'); await waitText(owner, '#formNote', /approv/i);
-  await owner.selectOption('#to', 'Elementary'); await owner.click('#form button'); await waitText(owner, '#formNote', /grades K/);
+  // SWA Advanced needs no approval (#527); the move up itself is in the #527 step below. The grade rule still holds,
+  // and the result shows under the Transfer button (issue #341).
+  await owner.selectOption('#to', 'Elementary'); await owner.fill('#reason', 'Moved down'); await owner.fill('#date', ny(5));
+  await owner.click('#form button'); await waitText(owner, '#formNote', /grades K/);
 });
 
 // ---------- Messages ----------
@@ -1149,13 +1149,10 @@ await step('owner publishes the Parent Consent Form; booking waits until a paren
   // The rest of the walkthrough runs without the form, as the live site will until the attorney has reviewed it.
   await owner.click('#retire'); await at(owner, '#status', /Form retired/);
 });
-await step('family requests SWA Advanced approval; owner approves; transfer to SWA Advanced goes through', async () => {
-  await family.goto(BASE + `/register?program=Advanced&wrestler=${samId}`); await family.waitForSelector('#requestApproval');
-  await family.waitForFunction(() => !document.querySelector('#requestApproval').closest('[hidden]'), null, {timeout: 8000});
-  await family.click('#requestApproval'); await waitText(family, '#status', /Approval request saved/);
-  await owner.goto(BASE + '/approvals'); await waitText(owner, '#requests', /Sam Example/);
-  await owner.locator('[data-status="approved"]').first().click();
-  await waitText(owner, '#requests', /Revoke approval/);
+await step('SWA Advanced needs no approval first (#527): the family sees the note; the owner moves Sam to SWA Advanced', async () => {
+  await family.goto(BASE + `/register?program=Advanced&wrestler=${samId}`); await family.waitForSelector('#advancedNote:not([hidden])');
+  await at(family, '#advancedNote', /a coach confirms the fit at the first practice/);
+  expect(await family.isHidden('#approvalGate') && await family.isHidden('#requestApproval'), 'no approval request before registering');
   await owner.goto(BASE + '/transfers'); await owner.waitForFunction(() => [...document.querySelectorAll('#order option')].some(o => o.value));
   await owner.selectOption('#to', 'Advanced'); await owner.fill('#reason', 'Moved up after evaluation'); await owner.fill('#date', ny(5));
   await owner.click('#form button'); await waitText(owner, '#formNote', /moves to SWA Advanced/);
@@ -1693,7 +1690,7 @@ await step('owner renames a program; the new name shows on public and owner page
     const pageText = page => page.evaluate(() => document.querySelector('main').textContent);
     await visitor.goto(BASE + '/welcome'); await visitor.waitForFunction(() => /Black Program \(7-12\) & Up/.test(document.querySelector('#programs')?.textContent ?? ''));
     const welcome = await pageText(visitor);
-    expect(!/SWA Advanced/.test(welcome) && /Every Black Program \(7-12\) & Up wrestler needs coach approval/.test(welcome), 'the welcome page says the new name everywhere, in its own sentences too');
+    expect(!/SWA Advanced/.test(welcome) && /Black Program \(7-12\) & Up is for experienced varsity wrestlers/.test(welcome), 'the welcome page says the new name everywhere, in its own sentences too');
     const schedule = await (await visitor.request.get(BASE + '/api/public-schedule')).json();
     expect(schedule.programs.map(p => p.name).join('|') === 'SWA Development|SWA Intermediate|' + NEW, 'the public schedule names the programs ' + schedule.programs.map(p => p.name).join('|'));
     expect(schedule.programs[2].id === 'Advanced', 'the program id is unchanged');

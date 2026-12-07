@@ -99,7 +99,8 @@ assert.equal((await send(cashApi, '/api/cash-bookings', walk(ny(-1)))).status, 4
 assert.equal((await send(cashApi, '/api/cash-bookings', walk(ny(4)))).status, 409, 'an excluded date has no practice');
 assert.equal((await send(cashApi, '/api/cash-bookings', walk(tomorrow, {practiceId: `Intermediate:${tomorrow}:06:00`}))).status, 409, 'practice must exist');
 r = await send(cashApi, '/api/cash-bookings', walk(tomorrow, {program: 'Advanced', practiceId: `Advanced:${tomorrow}:18:00`}));
-assert.equal(r.status, 403, 'SWA Advanced needs coach approval'); assert.equal(r.body.approvalRequired, true);
+// SWA Advanced needs no approval (#527): the request gets past that check, to the practice check (none is scheduled here).
+assert.equal(r.status, 409); assert.doesNotMatch(r.body.error, /approv|Contact Justin/i);
 fam('p2');
 assert.equal((await send(cashApi, '/api/cash-bookings', walk(tomorrow, {wrestlerId: 'w2'}))).status, 403, 'grade 3 is not SWA Intermediate');
 fam('p3');

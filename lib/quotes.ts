@@ -3,7 +3,7 @@
 // The browser never supplies an amount.
 import {env} from 'cloudflare:workers';
 import {teamCodeDiscount} from './academy-validation';
-import {familyProfile, checkCompetitionAccess, requiresApproval} from './program-approval';
+import {familyProfile, checkCompetitionAccess} from './program-approval';
 import {registrationCatalog} from './registration-catalog';
 import {hasScholarship} from './scholarships';
 import {fridayLiveSchedule} from './friday-live';
@@ -97,7 +97,7 @@ export async function quoteMembership(userId: string, input: any, opts?: QuoteOp
   const profile = await familyProfile(userId), w = profile?.wrestlers.find(w => w.id === input.wrestlerId);
   if (!w) return fail(404, 'Saved wrestler not found in your family account.');
   const blocked = await checkCompetitionAccess(userId, input.program, w);
-  if (blocked) return fail(403, blocked, {approvalRequired: requiresApproval(input.program, w)});
+  if (blocked) return fail(403, blocked);
   if (await hasScholarship(userId, w.id, input.program))
     return fail(409, 'This wrestler already has an active scholarship in this program. Regular scheduled practices are included. View the scholarship in your family account.');
   const today = academyToday();
