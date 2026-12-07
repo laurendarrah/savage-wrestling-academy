@@ -128,6 +128,7 @@ const worker = (() => {
         if (name.endsWith('/api')) return api;
         if (name.endsWith('/owner-alerts')) return {alertOwner: async () => { alerts.push(1); return 'off'; }};
         if (name.endsWith('/reminder-watch')) return {reminderWatch: async () => 'early'};
+        if (name.endsWith('/test-orders')) return {retireTestOrdersOnce: async () => {}};
         return {dailyReminders: async () => 0, cleanupRemovedCoaches: async () => ({}), recordStripeFees: async () => ({error: null}), clearStaleStaging: async () => {}, purgeStaleLookups: async () => 0};
       }});
   return module.exports.default;

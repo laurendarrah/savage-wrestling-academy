@@ -12,6 +12,7 @@ import { purgeStaleLookups } from "../lib/usaw-check";
 import { decorateResponse } from "../lib/page-chrome";
 import { renameResponse } from "../lib/program-renames";
 import { RECORDED_HEADER } from "../lib/api";
+import { retireTestOrdersOnce } from "../lib/test-orders";
 
 export default {
   async fetch(request: Request, env: Cloudflare.Env, ctx: ExecutionContext) {
@@ -19,6 +20,8 @@ export default {
     // owner about them, at most once an hour (issue #47).
     const db = (env as Cloudflare.Env & { DB?: D1Database }).DB;
     try {
+      // Once live, test-mode payments stop counting (issue #523): retired once per Worker start, before any answer.
+      await retireTestOrdersOnce().catch((error) => recordError(db, request, 500, "retire test orders: " + (error instanceof Error ? error.message : String(error))));
       let response = await handler.fetch(request, env, ctx);
       if (response.status >= 500) {
         // An API route wrapped in withApi (lib/api.ts) has already recorded its error with a request id; only alert.
@@ -56,6 +59,8 @@ export default {
       recordStripeFees().then((run) => { if (run.error) throw new Error(`${run.failed} card fee(s) not read: ${run.error}`); }).catch(failed("stripe-fees")),
       clearStaleStaging().catch(failed("restore-staging")),
       purgeStaleLookups().catch(failed("usaw-lookups")),
+      // Once live, test-mode payments stop counting (issue #523); nothing to do in test mode.
+      retireTestOrdersOnce().catch(failed("retire-test-orders")),
       // The sibling discount (issue #486): back to the full price once no full-price sibling is left.
       reviewSiblingDiscounts().then((run) => { if (run.failed.length) throw new Error(`Sibling discount not changed: ${run.failed.join('; ')}`); }).catch(failed("sibling-discounts")),
     ])).then(() => alertOwner(db)));

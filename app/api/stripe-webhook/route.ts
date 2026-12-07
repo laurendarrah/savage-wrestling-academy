@@ -3,7 +3,7 @@
 // the secret for its own mode: a test-signed event claiming to be live, or the reverse, is refused.
 // Responds 200 once an event is recorded, including rejected ones, so Stripe does not retry forever.
 import {verifyStripeSignature, applyStripeEvent} from '../../../lib/stripe-webhook';
-import {webhookSecret, type StripeMode} from '../../../lib/checkout-config';
+import {webhookSecret, stripeMode, type StripeMode} from '../../../lib/checkout-config';
 import {withApi} from '../../../lib/api';
 export const dynamic = 'force-dynamic';
 const MAX_BODY = 512 * 1024;
@@ -21,6 +21,9 @@ export const POST = withApi(POST_); async function POST_(request: Request) {
   let event: any;
   try { event = JSON.parse(raw); } catch { return Response.json({error: 'Invalid payload.'}, {status: 400}); }
   if (Boolean(event?.livemode) !== (signedMode === 'live')) return Response.json({error: 'Event mode does not match its signing secret.'}, {status: 400});
+  // Once the site is live, test-mode events change nothing (issue #523): a test subscription renewing or a test refund
+  // is acknowledged, so Stripe stops retrying, and ignored. Live events are handled as before.
+  if (stripeMode() === 'live' && signedMode === 'test') return Response.json({received: true, outcome: 'ignored:test-mode-while-live', duplicate: false});
   try {
     const result = await applyStripeEvent(event);
     return Response.json({received: true, outcome: result.outcome, duplicate: result.duplicate});
