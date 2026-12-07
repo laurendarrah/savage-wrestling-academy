@@ -471,7 +471,8 @@ await step('a walk-in offers no cash option online; the owner takes $40 with Rec
   const practiceKey = (await api(owner, '/api/roster')).body.sessions.find(s => s.type === 'practice' && s.program === 'Intermediate').key;
   expect((await api(owner, '/api/roster', {action: 'undo', date: today, sessionKey: practiceKey, userId: 'e2e-family-a', wrestlerId: samId})).status === 200, 'undo the check-in');
   // The coach sees it paid, with who received it.
-  await coach.goto(BASE + '/roster'); await at(coach, '#sessions', /Sam Example[\s\S]*Walk-in paid[\s\S]*Received by Owner/);
+  // Recorded with Record a payment (#525), it is a paid walk-in: on Payments under Collected by the owner.
+  await coach.goto(BASE + '/roster'); await at(coach, '#sessions', /Sam Example[\s\S]*Walk-in paid/);
   await family.goto(BASE + '/family'); await at(family, '#purchaseList', /SWA Intermediate walk-in[\s\S]*Paid in cash at the academy/);
   await openPayments(owner);
   await at(owner, '#rows', /Sam Example[\s\S]*SWA Intermediate walk-in[\s\S]*Cash[\s\S]*\$40\.00/);
@@ -488,7 +489,7 @@ await step('no year paid upfront anywhere; a membership paid upfront before the 
   const refused = await api(family, '/api/registration', {wrestlerId: samId, program: 'Intermediate', plan: 'annual'});
   expect(refused.status === 400 && /no longer offered/.test(refused.body.error), 'upfront year refused: ' + JSON.stringify(refused.body));
   await owner.goto(BASE + '/payments');
-  await owner.waitForFunction(() => [...document.querySelectorAll('#family option')].some(o => /Pat Example/.test(o.textContent)));
+  await owner.waitForSelector('#kind option', {state: 'attached'});
   expect(!(await owner.$$eval('#kind option', os => os.some(o => o.value === 'annual'))), 'the owner cannot record a year paid upfront');
   // Sam's membership was paid upfront in cash before #210, so it is already in the database; it stays valid.
   const start = ny(-20);
