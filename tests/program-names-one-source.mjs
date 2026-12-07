@@ -48,7 +48,7 @@ for (const v of [null, undefined, 'x', {}, {programs: 'no'}]) assert.equal(upgra
 {
   // The earlier starter text (with the old name, and before #527's no-approval note) shows as the current text.
   const now = programDetails.Advanced.description, before = 'For experienced wrestlers ready for faster drilling, demanding situations, and competitive live wrestling. Placement considers technique, size, maturity, focus, and readiness to train safely. All SWA Advan' + 'ce wrestlers require coach approval.';
-  assert.notEqual(before, now); assert.match(now, /A coach confirms the fit at the first practice\.$/);
+  assert.notEqual(before, now); assert.match(now, /a coach confirms the fit at the first practice and may move a wrestler to SWA Intermediate\.$/);
   const starter = {programNamingVersion: 2, programs: [{id: 'Advanced', name: 'SWA Advan' + 'ce', description: before, priceCents: 20000}, {id: 'Intermediate', name: 'SWA Intermediate', description: 'Not SWA Advan' + 'ce. My own words.', priceCents: 1}]};
   assert.deepEqual(plain(upgradeProgramNames(starter).programs), [{id: 'Advanced', name: 'SWA Advanced', description: now, priceCents: 20000}, {id: 'Intermediate', name: 'SWA Intermediate', description: 'Not SWA Advan' + 'ce. My own words.', priceCents: 1}]);
   const edited = {programNamingVersion: 2, programs: [{id: 'Advanced', name: 'SWA Advan' + 'ce', description: before + ' Ask Justin first.'}]};
@@ -59,6 +59,10 @@ for (const v of [null, undefined, 'x', {}, {programs: 'no'}]) assert.equal(upgra
   assert.match(programDetails.Intermediate.description, /^For beginners, intermediate and junior varsity wrestlers\./);
   assert.equal(upgradeProgramNames({programNamingVersion: 2, programs: [{id: 'Intermediate', name: 'SWA Intermediate', description: grayBefore}]}).programs[0].description, programDetails.Intermediate.description);
   assert.equal(upgradeProgramNames({programNamingVersion: 2, programs: [{id: 'Intermediate', name: 'SWA Intermediate', description: grayBefore + ' Mine.'}]}).programs[0].description, grayBefore + ' Mine.');
+  // #529: the SWA Advanced starter text from Dec 7 (before the notes moved into it) upgrades too; edited text stays.
+  const dec7 = 'For experienced varsity wrestlers ready for faster drilling, demanding situations, and competitive live wrestling. Placement considers technique, size, maturity, focus, and readiness to train safely. A coach confirms the fit at the first practice.';
+  assert.equal(upgradeProgramNames({programNamingVersion: 2, programs: [{id: 'Advanced', name: 'SWA Advanced', description: dec7}]}).programs[0].description, now);
+  assert.equal(upgradeProgramNames({programNamingVersion: 2, programs: [{id: 'Advanced', name: 'SWA Advanced', description: dec7 + ' Mine.'}]}).programs[0].description, dec7 + ' Mine.');
   // Nowhere else: no page, library file, stylesheet or script still says the old name.
   const all = dir => readdirSync(dir, {withFileTypes: true}).flatMap(e => e.isDirectory() ? all(dir + '/' + e.name) : [dir + '/' + e.name]);
   for (const file of [...all('app'), ...all('lib'), ...all('public').filter(f => /\.(css|js|html|txt|json)$/.test(f)), ...all('docs/email-templates')]) {

@@ -316,6 +316,8 @@ reset();
 // "not included in monthly memberships"), so extraPracticeManager and schedules were frozen again.
 // Issue #527 (SWA Advanced registers right away; a coach confirms the fit at the first practice) changed the starter
 // grades line and description ("experienced varsity wrestlers") and SWA Intermediate's description ("junior varsity"), so the program records were frozen again.
+// Issue #529 (the SWA Advanced notes moved into its description) changed the starter description, so the program
+// records were frozen again.
 // Issue #363 (the owner renames programs) put the name field back in the programs editor and shows the owner's own
 // names in the page's copy of the programs, so ownerPrograms was frozen again.
 // Issue #341 (the design pass on the owner screens) redrew every section's markup on purpose: the shared title row, the
