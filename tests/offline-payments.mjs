@@ -138,14 +138,20 @@ assert.match((await post({action: 'void', orderId: 'online1', reason: 'x', confi
 // Issue #483: both pages ask for VOID after the reason, and send it for the server to check.
 assert.match(readFileSync('app/payments/screen.html', 'utf8'), /const confirm=prompt\('Type VOID to void this payment\.',''\);if\(confirm===null\)return;if\(confirm\.trim\(\)\.toLowerCase\(\)!=='void'\)\{say\('Type VOID to confirm, then try again\.','bad'\);return\}[\s\S]{0,20}try\{await call\('\/api\/payments',\{action:'void',orderId:b\.dataset\.void,reason,confirm\}\)/);
 assert.match(readFileSync('app/roster/screen.html', 'utf8'), /const confirm=prompt\('Type VOID to void this cash payment\.',''\);[\s\S]{0,200}\{action:'cash-undo',date:data\.date,orderId:e\.cash\.orderId,reason,confirm\}/);
-// Issue #490: a new payment is recorded as cash or Venmo only; anything else is paid online. The page offers just those two.
+// Issue #490 limited new payments to cash or Venmo; issue #519 (Justin, Dec 7) brings every method back: Record a payment
+// records however the family paid outside the site. Anything else is refused.
 {
   const offline = load('lib/offline-payments.ts');
-  assert.equal(JSON.stringify(offline.RECORD_METHODS), JSON.stringify(['cash', 'venmo']));
-  for (const method of ['check', 'zelle', 'card-in-person', 'other']) {
+  assert.equal(JSON.stringify(offline.RECORD_METHODS), JSON.stringify(['cash', 'check', 'venmo', 'zelle', 'card-in-person', 'other']));
+  for (const method of ['bitcoin', '', undefined]) {
     const r = await post({action: 'record', userId: 'p2', wrestlerId: 'w-p2', kind: 'walkin', program: 'Intermediate', date: ny(1), practiceId: `Intermediate:${ny(1)}:18:00`, method});
-    assert.equal(r.status, 400, method); assert.equal(r.body.error, 'Record cash or Venmo here. Other payments are made online.');
+    assert.equal(r.status, 400, String(method)); assert.equal(r.body.error, 'Choose how they paid: cash, Venmo, Zelle, check, card in person or other.');
   }
-  assert.match(readFileSync('app/payments/screen.html', 'utf8'), /id="method"><option value="cash">Cash<\/option><option value="venmo">Venmo<\/option><\/select>/);
+  assert.match(readFileSync('app/payments/screen.html', 'utf8'), /id="method"><option value="cash">Cash<\/option><option value="venmo">Venmo<\/option><option value="zelle">Zelle<\/option><option value="check">Check<\/option><option value="card-in-person">Card in person<\/option><option value="other">Other<\/option><\/select>/);
+  // Check in now (#519): shown, ticked, for today's walk-in or extra practice; sent with the payment.
+  const pay = readFileSync('app/payments/screen.html', 'utf8');
+  assert.match(pay, /<label class="check-now" id="checkInRow" hidden><input type="checkbox" id="checkInNow" checked> Check in now<\/label>/);
+  assert.match(pay, /const todays=\(p\.kind==='walkin'\|\|p\.kind==='live'\)&&p\.date===today\(\);\$\('checkInRow'\)\.hidden=!todays;\$\('checkInNow'\)\.checked=todays;/);
+  assert.match(pay, /const checkIn=!\$\('checkInRow'\)\.hidden&&\$\('checkInNow'\)\.checked;const d=await call\('\/api\/payments',\{action:'record',\.\.\.quoted,amountCents,method:\$\('method'\)\.value,paidOn:\$\('paidOn'\)\.value,note:\$\('note'\)\.value,checkIn\}\);/);
 }
 console.log('Passed: owner-only; preview uses checkout pricing and eligibility; validation; offline memberships, walk-ins, Friday Night Live and camps reach the roster, member pricing and duplicate checks; seat limits; comped spots; totals, filters and safe CSV; voiding removes access and allows re-recording; online payments are not voidable here.');

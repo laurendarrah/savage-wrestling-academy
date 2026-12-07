@@ -98,8 +98,21 @@ assert.ok(r.body.sessions.find(s => s.key === key).entries.find(e => e.name === 
 assert.equal(sqlite.prepare("SELECT count(*) AS n FROM notifications WHERE kind='cash_booking'").get().n, 0, 'no "Pay at the academy: $X due" email');
 assert.equal((await door({action: 'door-cash', userId: 'p1', wrestlerId: 'w1', sessionKey: key})).status, 409, 'not twice');
 assert.equal((await door({action: 'door-options', userId: 'p1', wrestlerId: 'w1'})).body.options.find(o => o.key === key).note, 'Already on this roster.');
-r = await door({action: 'door-cash', userId: 'p2', wrestlerId: 'w2', sessionKey: `live:fnl:${today}`});
-assert.equal(r.status, 200, JSON.stringify(r.body)); assert.equal(r.body.doorCash.cents, 2000); assert.equal(r.body.doorCash.checkedIn, true);
+// Record a payment (#519): any method, and Check in now can be left unticked.
+assert.equal((await door({action: 'door-cash', userId: 'p2', wrestlerId: 'w2', sessionKey: `live:fnl:${today}`, method: 'bitcoin'})).body.error, 'Choose how they paid: cash, Venmo, Zelle, check, card in person or other.');
+r = await door({action: 'door-cash', userId: 'p2', wrestlerId: 'w2', sessionKey: `live:fnl:${today}`, method: 'zelle', checkIn: false});
+assert.equal(r.status, 200, JSON.stringify(r.body)); assert.equal(r.body.doorCash.cents, 2000); assert.equal(r.body.doorCash.checkedIn, false); assert.equal(r.body.doorCash.method, 'zelle');
+const zelle = JSON.parse(sqlite.prepare('SELECT pricing FROM orders WHERE id=?').get(r.body.doorCash.orderId).pricing);
+assert.equal(zelle.method, 'zelle'); assert.equal(zelle.note, 'Paid by Zelle at the academy');
+assert.ok(!r.body.sessions.find(s => s.key === `live:fnl:${today}`).entries.find(e => e.wrestlerId === 'w2')?.checkedInAt, 'on the roster, not checked in');
+// Check in now from Payments (#519): today's walk-in or extra practice checks the wrestler in; other days have nothing to check in to.
+{
+  const {checkInRecorded} = load('lib/door-cash.ts');
+  assert.equal((await checkInRecorded({kind: 'live', userId: 'p2', wrestlerId: 'w2', liveId: 'fnl', date: tomorrow}, {role: 'owner'}, 'owner-id', today)).status, 400, 'not today');
+  assert.equal((await checkInRecorded({kind: 'event', userId: 'p2', wrestlerId: 'w2', date: today}, {role: 'owner'}, 'owner-id', today)).status, 400, 'a camp has no check-in here');
+  assert.equal((await checkInRecorded({kind: 'live', userId: 'p2', wrestlerId: 'w2', liveId: 'fnl', date: today}, {role: 'owner'}, 'owner-id', today)).status, 200);
+  assert.ok(sqlite.prepare(`SELECT 1 FROM attendance WHERE wrestler_id='w2'`).get(), 'checked in');
+}
 // A made-up wrestler, a made-up family, a bad request.
 const devKey = `practice:Elementary:${today}:18:00`;
 assert.equal((await door({action: 'door-cash', userId: 'p9', wrestlerId: 'w9', sessionKey: devKey})).status, 404);
@@ -113,9 +126,12 @@ assert.equal(r.status, 409); assert.equal(r.body.error, 'Pay online to book this
 
 // ---------- The roster page ----------
 const page = readFileSync('app/roster/screen.html', 'utf8');
-assert.match(page, /<button type="button" id="doorCashStart" class="scan" hidden>Cash at door<\/button>/, "hidden until the roster says the owner is signed in, so a coach never sees it");
-assert.match(page, /<section id="doorCash" hidden aria-labelledby="dcTitle"><div class="session-head"><h2 id="dcTitle">Paid cash at the door<\/h2>/);
+assert.match(page, /<button type="button" id="doorCashStart" class="scan" hidden>Record a payment<\/button>/, "hidden until the roster says the owner is signed in, so a coach never sees it");
+// One name everywhere (#519): Record a payment, with how they paid and Check in now (ticked).
+assert.match(page, /<section id="doorCash" hidden aria-labelledby="dcTitle"><div class="session-head"><h2 id="dcTitle">Record a payment<\/h2>/);
+assert.match(page, /<div class="dc-how"><label>Paid by<select id="dcMethod"><option value="cash">Cash<\/option><option value="venmo">Venmo<\/option><option value="zelle">Zelle<\/option><option value="check">Check<\/option><option value="card-in-person">Card in person<\/option><option value="other">Other<\/option><\/select><\/label><label><input type="checkbox" id="dcCheckIn" checked> Check in now<\/label><\/div>/);
+assert.doesNotMatch(page, />Cash at door<|>Paid cash at the door</);
 assert.match(page, /\$\('doorCashStart'\)\.hidden=\$\('doorCashDock'\)\.hidden=none\|\|data\.date!==data\.today\|\|data\.role!=='owner';/, 'today only, owner only');
-assert.match(page, /call\('\/api\/roster',\{action:'door-cash',userId:dcPick\.userId,wrestlerId:dcPick\.wrestlerId,sessionKey:b\.dataset\.dcSession\}\)/, 'the price is never sent');
+assert.match(page, /call\('\/api\/roster',\{action:'door-cash',userId:dcPick\.userId,wrestlerId:dcPick\.wrestlerId,sessionKey:b\.dataset\.dcSession,method:\$\('dcMethod'\)\.value\|\|'cash',checkIn:\$\('dcCheckIn'\)\.checked!==false\}\)/, 'the price is never sent');
 
-console.log('Passed: Paid cash at the door: the owner finds a wrestler, sees today’s sessions with the server’s price, records the cash and checks them in; coaches can’t take cash; families get no cash option online.');
+console.log('Passed: Record a payment at the door: the owner finds a wrestler, sees today’s sessions with the server’s price, records the payment by any method and checks them in (or not); coaches can’t take cash; families get no cash option online.');

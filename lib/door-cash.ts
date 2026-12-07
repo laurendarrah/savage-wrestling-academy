@@ -17,6 +17,7 @@ import {nameMatches} from './door';
 import {academyToday} from './public-schedule';
 import {clockTime} from './datetime';
 import type {Collector} from './collectors';
+import {RECORD_METHODS, type RecordMethod} from './offline-payments';
 
 export const FIND_MIN = 2, FIND_MAX = 10;
 const gradeLabel = (g: unknown) => g === 'K' ? 'Kindergarten' : g === 'Adult' ? 'Adult' : g === undefined || g === null || g === '' ? '' : 'Grade ' + g;
@@ -75,10 +76,13 @@ export async function doorCashOptions(userId: unknown, wrestlerId: unknown, scop
   return {status: 200, options};
 }
 
-// Record the cash and check the wrestler in. A free one (#476) has no cash to take: it is booked and checked in.
-export async function recordDoorCash(input: {userId: unknown; wrestlerId: unknown; sessionKey: unknown}, by: Collector, scope: Scope, actor: string, today = academyToday()) {
+// Record the payment and, unless Check in now is unticked, check the wrestler in (issue #519: this is Record a payment on
+// the roster, cash or Venmo). A free one (#476) has nothing to take: it is booked, and checked in when asked.
+export async function recordDoorCash(input: {userId: unknown; wrestlerId: unknown; sessionKey: unknown; method?: unknown; checkIn?: unknown}, by: Collector, scope: Scope, actor: string, today = academyToday()) {
   const {userId, wrestlerId, sessionKey} = input;
   if (typeof userId !== 'string' || typeof wrestlerId !== 'string' || typeof sessionKey !== 'string' || [userId, wrestlerId, sessionKey].some(v => v.length > 200)) return {status: 400, error: 'Choose a wrestler and a session.'};
+  const method = input.method === undefined ? 'cash' : input.method;
+  if (!(RECORD_METHODS as readonly unknown[]).includes(method)) return {status: 400, error: 'Choose how they paid: cash, Venmo, Zelle, check, card in person or other.'};
   const session = (await choices(scope, today)).find(s => s.key === sessionKey);
   if (!session) return {status: 404, error: scope.role === 'coach' ? 'Coaches take cash at the door for today’s practices in their own programs and today’s extra practices.' : 'Choose one of today’s practices or extra practices.'};
   const family = await env.DB!.prepare('SELECT email FROM family_accounts WHERE user_id=?').bind(userId).first<{email: string}>();
@@ -87,11 +91,23 @@ export async function recordDoorCash(input: {userId: unknown; wrestlerId: unknow
   if (booked.status !== 200) return {status: booked.status, error: booked.error};
   let orderId: string | null = null;
   if (!booked.booking.free) {
-    const got: any = await receiveCash(booked.booking.id, by, scope, today);
+    const got: any = await receiveCash(booked.booking.id, by, scope, today, method as RecordMethod);
     if (got.status !== 200) return {status: got.status, error: got.error};
     orderId = got.orderId ?? null;
   }
+  if (input.checkIn === false) return {status: 200, cents: booked.booking.amountCents, free: !!booked.booking.free, orderId, method, wrestler: booked.booking.wrestler, session: sessionLine(session), checkedIn: false, checkInError: null};
   const checked: any = await checkIn(today, session.key, userId, wrestlerId, scope, actor);
-  return {status: 200, cents: booked.booking.amountCents, free: !!booked.booking.free, orderId, wrestler: booked.booking.wrestler, session: sessionLine(session),
+  return {status: 200, cents: booked.booking.amountCents, free: !!booked.booking.free, orderId, method, wrestler: booked.booking.wrestler, session: sessionLine(session),
     checkedIn: checked.status === 200, checkInError: checked.status === 200 ? null : checked.error};
+}
+
+// Check in now, after Record a payment on Payments or the dashboard (issue #519): a walk-in or extra practice paid for
+// today puts the wrestler on that session's roster, so check them in there, under the roster's rules. Other days and
+// other kinds have nothing to check in to.
+export async function checkInRecorded(input: {kind?: unknown; userId?: unknown; wrestlerId?: unknown; practiceId?: unknown; liveId?: unknown; date?: unknown}, scope: Scope, actor: string, today = academyToday()) {
+  const {kind, userId, wrestlerId, practiceId, liveId, date} = input;
+  if (typeof userId !== 'string' || typeof wrestlerId !== 'string' || date !== today) return {status: 400, error: 'Check in now is for today’s practices and extra practices.'};
+  const key = kind === 'walkin' && typeof practiceId === 'string' ? 'practice:' + practiceId : kind === 'live' && typeof liveId === 'string' ? `live:${liveId}:${today}` : null;
+  if (!key || !sessionsOn(await academyState(), today).some(s => s.key === key)) return {status: 400, error: 'Check in now is for today’s practices and extra practices.'};
+  return checkIn(today, key, userId, wrestlerId, scope, actor);
 }
