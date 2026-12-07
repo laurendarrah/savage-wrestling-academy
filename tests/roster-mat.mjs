@@ -77,7 +77,7 @@ const row = (p, name) => { const out = p.el('sessions').innerHTML, at = out.inde
   assert.match(p.el('sessions').innerHTML, /<div class="session-head"><h2>SWA Intermediate<\/h2><p class="when">6:20 PM–7:20 PM<\/p><span class="count">1<small>\/ 4 in<\/small><\/span><\/div>/, 'the name, its time and the count in one box');
   assert.match(p.el('sessions').innerHTML, /<h2>Friday Night Live<\/h2><p class="when">4:30 PM–5:30 PM<\/p>[\s\S]*?<p class="muted meta">Separate purchase<\/p>/, 'what kind of session it is, under the box');
   assert.match(p.el('sessions').innerHTML, /<h2>SWA Advanced<\/h2><p class="when">7:30 PM–9:00 PM<\/p>[\s\S]*?<p class="muted meta"><\/p>/, 'a plain practice has nothing to add (the empty line is hidden by the stylesheet)');
-  assert.equal(p.el('sessionBar').hidden, false); assert.equal(p.el('scanStart').hidden, false); assert.equal(p.el('scanDock').hidden, false); assert.equal(p.el('searchBox').hidden, false);
+  assert.equal(p.el('sessionBar').hidden, false); assert.equal(p.el('scanStart').hidden, true, 'no Scan while QR passes are off (#517)'); assert.equal(p.el('scanDock').hidden, true); assert.equal(p.el('searchBox').hidden, false);
   assert.match(p.el('sessions').innerHTML, /Friday Night Live[\s\S]*Early Bird/, 'the other sessions are still in the page (the walkthrough reads them)');
   // A tab click opens its panel and moves the tab order; the arrow keys walk the tabs.
   await p.click('session', '2');
@@ -160,9 +160,9 @@ const row = (p, name) => { const out = p.el('sessions').innerHTML, at = out.inde
 
 // ---------- The markup around the script: the bar, the dock, the skeleton, the folded explanation ----------
 {
-  assert.match(html, /<div class="mat-bar"><div class="mat-bar__in"><a id="home" class="swa-back" href="\/">← Back<\/a><h1>Check-in<\/h1><button type="button" id="scanStart" class="scan">/);
+  assert.match(html, /<div class="mat-bar"><div class="mat-bar__in"><a id="home" class="swa-back" href="\/">← Back<\/a><h1>Check-in<\/h1><button type="button" id="scanStart" class="scan" hidden>/);
   assert.match(html, /body\[data-swa-page="\/roster"\] \.tools\{display:flex;align-items:flex-end;/, 'the date, Find a wrestler and ⋯ line up (issue #489)');
-  assert.match(html, /<div class="dock"><div class="dock__in"><button type="button" id="scanDock" class="primary big">Scan a pass<\/button><button type="button" id="doorCashDock" class="big" hidden>Paid cash at the door<\/button><\/div><\/div>/, 'Scan a pass at the thumb, and Paid cash at the door (issue #482)');
+  assert.match(html, /<div class="dock"><div class="dock__in"><button type="button" id="scanDock" class="primary big" hidden>Scan a pass<\/button><button type="button" id="doorCashDock" class="big" hidden>Paid cash at the door<\/button><\/div><\/div>/, 'Scan a pass at the thumb, and Paid cash at the door (issue #482)');
   assert.match(script, /\$\('scanStart'\)\.onclick=startScan;\$\('scanDock'\)\.onclick=startScan;/, 'both Scan buttons open the same camera flow');
   assert.match(html, /<div class="sessions" id="sessionBar"><div id="switcher"><div class="sessions__in" aria-hidden="true"><span class="skeleton"><\/span>/, 'skeleton tabs while loading');
   // The header box and the phone row (design pass): a thin outline with the red bar on the left; on a phone the name

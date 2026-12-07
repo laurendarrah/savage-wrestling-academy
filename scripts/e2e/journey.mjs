@@ -501,10 +501,12 @@ await step('Sam is on today\'s roster; owner checks in, undoes, then a QR scan c
   expect(r.status === 200 && !r.body.scan.already, 'first scan: ' + JSON.stringify(r.body).slice(0, 200));
   r = await api(owner, '/api/roster', {action: 'scan', date: today, code: pass});
   expect(r.body.scan.already === true, 'second scan should say already checked in');
-  expect(await owner.isVisible('#scanStart'), 'scan button on roster');
+  // QR entry passes are off for now (issue #517): the scan API still answers, but the roster shows no Scan button.
+  expect(!(await owner.isVisible('#scanStart')) && !(await owner.isVisible('#scanDock')), 'no Scan button on the roster while passes are off');
 });
 await step('family sees the pass, the wrestler view and the membership', async () => {
-  await family.goto(BASE + '/pass?wrestler=' + samId); await family.waitForSelector('.qr svg');
+  // QR entry passes are off for now (issue #517): /pass goes to the family home, and no QR shows anywhere.
+  await family.goto(BASE + '/pass?wrestler=' + samId); expect(new URL(family.url()).pathname === '/family', '/pass goes to the family home');
   await family.goto(BASE + '/wrestler?id=' + samId); await waitText(family, '#list', /SWA Intermediate/); await waitText(family, '#checkins', /1/);
   await shot(family, 'wrestler-view');
   await family.goto(BASE + '/family'); await waitText(family, '#membershipCards', /Active membership/);
@@ -512,9 +514,12 @@ await step('family sees the pass, the wrestler view and the membership', async (
   expect(!(await family.$('#paymentsPill')), 'no "Paid" pill floats beside the Memberships heading; the card says "Active membership"');
   await waitText(family, '#purchaseList', /Paid/);
   // Set up, so the family home leads with the next session and the entry pass instead of the guided start (issue #132).
-  await waitText(family, '#nextUpBody', /SWA Intermediate practice[\s\S]*Show entry pass/);
+  await waitText(family, '#nextUpBody', /SWA Intermediate practice/);
   expect(!(await family.isVisible('#start')), 'a family that is set up does not see the guided start');
-  expect(await family.getAttribute('#nextUpBody a.primary', 'href') === '/pass?wrestler=' + samId, 'entry pass button');
+  expect(!(await family.$('#nextUpBody a[href^="/pass"]')) && !(await family.$('a[href="/pass"]')), 'no entry pass button or Pass tab (#517)');
+  await family.goto(BASE + '/wrestler?id=' + samId); await waitText(family, '#list', /SWA Intermediate/);
+  expect(!(await family.isVisible('#passCard')), 'no QR on the wrestler page (#517)');
+  await family.goto(BASE + '/family'); await waitText(family, '#nextUpBody', /SWA Intermediate practice/);
   await waitText(family, '#savedDetails', /member through[\s\S]*USA Wrestling card verified[\s\S]*Waiver signed/);
   // The week card, the three doors and the payments line (issue #282).
   await waitText(family, '#weekRows', /SWA Intermediate practice/); expect(await family.locator('#doors .swa-door').count() === 3, 'three doors');
@@ -1488,7 +1493,7 @@ await step('one family cannot see another family\'s data', async () => {
 });
 await step('family pages fit a phone screen', async () => {
   const phone = await (async () => { const p = await (await browser.newContext({viewport: {width: 390, height: 844}, deviceScaleFactor: SHOTS ? 3 : 1, isMobile: true, hasTouch: true})); const c = (await import('./fake-supabase.mjs')).sessionCookie('family', AUTH); await p.addCookies([{name: c.name, value: c.value, url: BASE}]); return p.newPage(); })();
-  for (const path of ['/welcome', '/help', '/calendar', '/family', '/register', '/lesson', '/waiver', '/consent', '/pass', '/wrestler?id=' + samId, '/inbox', '/booking?type=event&id=winter-camp', '/booking?type=event&id=spring-clinic']) {
+  for (const path of ['/welcome', '/help', '/calendar', '/family', '/register', '/lesson', '/waiver', '/consent', '/wrestler?id=' + samId, '/inbox', '/booking?type=event&id=winter-camp', '/booking?type=event&id=spring-clinic']) {
     await phone.goto(BASE + path); await phone.waitForTimeout(700);
     // Against the 390px screen, not innerWidth: a phone widens innerWidth to fit content that pokes out (issue #222).
     const over = await phone.evaluate(() => document.documentElement.scrollWidth - 390);
@@ -1543,7 +1548,7 @@ await step('owner sees payments in the books and adds an expense', async () => {
 const axeSource = (await import('node:fs')).readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
 const a11yPages = {
   public: ['/welcome', '/calendar', '/login', '/membership-terms', '/help', '/coach-join'],
-  family: ['/family', '/register', '/booking?type=event&id=winter-camp', '/lesson', '/waiver', '/consent', '/pass', '/wrestler?id=' + samId, '/inbox', '/security'],
+  family: ['/family', '/register', '/booking?type=event&id=winter-camp', '/lesson', '/waiver', '/consent', '/wrestler?id=' + samId, '/inbox', '/security'],
   coach: ['/coach', '/roster', '/help/coach', '/coach-profile', '/contract', '/coach-time'],
   owner: ['/', '/roster', '/payments', '/memberships', '/attendance', '/cards', '/waivers', '/consent-forms', '/contracts', '/lesson-settings', '/coach-pay', '/timesheets', '/transfers', '/messages', '/staff', '/coach-openings?email=coach.dana%40example.test', '/approvals', '/scholarships', '/accounts', '/payment-setup', '/backups', '/security-log', '/site-health', '/site-requests', '/data-requests', '/financials', '/help/owner', `/practice-plans?program=Intermediate&date=${today}`, '/curricula'],
 };

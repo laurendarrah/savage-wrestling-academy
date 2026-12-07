@@ -154,7 +154,7 @@ async function family({profile, updatedAt, cards = {}, waiver = {waiver: null, s
   assert.match(details, /<div class="swa-avatar" aria-hidden="true">SE<\/div><div><h3>Sam Example<\/h3><p class="kid-sub">Kindergarten · No membership yet<\/p>/, 'Kindergarten is stored as "K" and shown in words');
   assert.match(details, /<div class="chips"><span class="pill warn">No USA Wrestling card<\/span><span class="pill warn">Waiver not signed<\/span><\/div>/);
   assert.match(details, /<ul class="status-lines"><li>Add the card number[\s\S]*Booking is blocked until this is fixed[\s\S]*<li><strong>Booking is blocked until it is signed\.<\/strong> <a href="\/waiver\?wrestler=w-1">Sign the waiver →<\/a><\/li><li>Not signed up for a membership yet/, 'what needs the family, as lines under the chips');
-  assert.match(details, /href="\/pass\?wrestler=w-1">Entry pass[\s\S]*href="\/wrestler\?id=w-1">Sam’s page/);
+  assert.match(details, /href="\/wrestler\?id=w-1">Sam’s page/); assert.doesNotMatch(details, /Entry pass|href="\/pass/, 'no entry pass while QR passes are off (#517)');
   assert.equal(el('contacts').hidden, false); assert.match(el('contactRows').innerHTML, /<dt class="d">Parent<\/dt><dd class="t">Pat Example · 555-0100<\/dd>[\s\S]*<dt class="d">Address<\/dt><dd class="t"><span class="muted">Not added yet/);
   assert.equal(el('book').hidden, false); assert.match(el('doors').innerHTML, /href="\/register\?plan=walkin"[\s\S]*Walk-in practice[\s\S]*href="\/lesson"[\s\S]*Private lesson[\s\S]*href="\/family\/calendar#comingUp"[\s\S]*Camps &amp; events/, 'three doors');
   assert.equal((el('doors').innerHTML.match(/primary/g) || []).length, 0, 'no red on the doors');
@@ -195,7 +195,7 @@ async function family({profile, updatedAt, cards = {}, waiver = {waiver: null, s
   // (The day reads "Today" or "Tomorrow" when the test happens to run on those dates.)
   assert.match(next, /^<p class="swa-day">(?:<b class="today">Today<\/b>|Tomorrow|Mon, Nov 9)<\/p><div class="swa-practice"><p class="swa-practice__name">One-on-one lesson with Coach Dana<\/p><p class="swa-practice__time">3:00 PM<\/p><\/div>/, 'the soonest session first, in the practice box with the time as the figure');
   assert.match(next, /class="next-meta">Sam Example · Paid · ends 4:00 PM<\/p>/);
-  assert.match(next, /class="button primary" href="\/pass\?wrestler=w-1">Show entry pass/);
+  assert.doesNotMatch(next, /entry pass|href="\/pass/i, 'no Show entry pass while QR passes are off (#517)');
   assert.doesNotMatch(next, /Directions/, 'no Directions until the academy’s address is in');
   // This week: the rest of the sessions within seven days, as rows; the link goes to the one wrestler's page.
   assert.equal(el('week').hidden, false);

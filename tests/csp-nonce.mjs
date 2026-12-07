@@ -73,7 +73,7 @@ const PAGES = {
     '/practice-plans?date=2026-11-09&program=Elementary', '/curricula', '/staff', '/coach-openings?email=coach%40example.test', '/coach-profile?email=coach%40example.test',
     '/contracts', '/lesson-calendar', '/lesson-settings', '/timesheets', '/financials', '/coach-pay', '/payment-setup', '/backups', '/site-health', '/site-requests', '/data-requests', '/security-log', '/help/owner', '/security'],
   coach: ['/coach', '/coach-time', '/contract', '/help/coach'],
-  family: ['/family', '/register', '/booking', '/lesson', '/inbox', '/pass', '/wrestler?id=w1', '/waiver', '/consent', '/scholarship', '/membership-terms'],
+  family: ['/family', '/register', '/booking', '/lesson', '/inbox', '/wrestler?id=w1', '/waiver', '/consent', '/scholarship', '/membership-terms'],
 };
 // Pages that still use inline event handlers (onclick="…"), so they cannot carry the nonce policy yet. Each is a
 // follow-up: move its handlers to listeners, as /website, /roster, /practice-plans, /coach and /coach-pay did in #274.
