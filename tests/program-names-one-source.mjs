@@ -53,6 +53,12 @@ for (const v of [null, undefined, 'x', {}, {programs: 'no'}]) assert.equal(upgra
   assert.deepEqual(plain(upgradeProgramNames(starter).programs), [{id: 'Advanced', name: 'SWA Advanced', description: now, priceCents: 20000}, {id: 'Intermediate', name: 'SWA Intermediate', description: 'Not SWA Advan' + 'ce. My own words.', priceCents: 1}]);
   const edited = {programNamingVersion: 2, programs: [{id: 'Advanced', name: 'SWA Advan' + 'ce', description: before + ' Ask Justin first.'}]};
   assert.equal(upgradeProgramNames(edited).programs[0].description, before + ' Ask Justin first.', 'an edited description is the owner’s own');
+  // SWA Intermediate's starter text now names junior varsity wrestlers too (#527): untouched saved text upgrades,
+  // the owner's own words stay.
+  const grayBefore = 'For beginners and intermediate wrestlers. Build sound technique, purposeful drilling habits, and confidence applying skills in live wrestling.';
+  assert.match(programDetails.Intermediate.description, /^For beginners, intermediate and junior varsity wrestlers\./);
+  assert.equal(upgradeProgramNames({programNamingVersion: 2, programs: [{id: 'Intermediate', name: 'SWA Intermediate', description: grayBefore}]}).programs[0].description, programDetails.Intermediate.description);
+  assert.equal(upgradeProgramNames({programNamingVersion: 2, programs: [{id: 'Intermediate', name: 'SWA Intermediate', description: grayBefore + ' Mine.'}]}).programs[0].description, grayBefore + ' Mine.');
   // Nowhere else: no page, library file, stylesheet or script still says the old name.
   const all = dir => readdirSync(dir, {withFileTypes: true}).flatMap(e => e.isDirectory() ? all(dir + '/' + e.name) : [dir + '/' + e.name]);
   for (const file of [...all('app'), ...all('lib'), ...all('public').filter(f => /\.(css|js|html|txt|json)$/.test(f)), ...all('docs/email-templates')]) {

@@ -891,12 +891,12 @@ await step('a family starts a private partner lesson; a second family joins thro
 });
 
 // ---------- Transfers ----------
-await step('owner transfers Sam to SWA Advanced after approval checks', async () => {
+await step('owner transfer checks the wrestler’s grade', async () => {
   await owner.goto(BASE + '/transfers'); await owner.waitForFunction(() => [...document.querySelectorAll('#order option')].some(o => o.value));
-  await owner.selectOption('#to', 'Advanced'); await owner.fill('#reason', 'Moved up'); await owner.fill('#date', ny(5));
-  // The result shows under the Transfer button (issue #341).
-  await owner.click('#form button'); await waitText(owner, '#formNote', /approv/i);
-  await owner.selectOption('#to', 'Elementary'); await owner.click('#form button'); await waitText(owner, '#formNote', /grades K/);
+  // SWA Advanced needs no approval (#527); the move up itself is in the #527 step below. The grade rule still holds,
+  // and the result shows under the Transfer button (issue #341).
+  await owner.selectOption('#to', 'Elementary'); await owner.fill('#reason', 'Moved down'); await owner.fill('#date', ny(5));
+  await owner.click('#form button'); await waitText(owner, '#formNote', /grades K/);
 });
 
 // ---------- Messages ----------
