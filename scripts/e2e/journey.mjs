@@ -613,7 +613,7 @@ await step('family opens Friday Night Live on the booking page: member price, no
   await family.goto(BASE + `/booking?type=live&id=fnl&date=${ny(2)}`); await family.waitForSelector('#wrestlerChips [data-wrestler]');
   await waitText(family, 'h1', /Friday Night Live/); await waitText(family, '#kind', /Extra practice/);
   await family.waitForSelector('#review:not([hidden])');
-  await at(family, '#details', /Extra practice\s*Friday Night Live[\s\S]*Wrestler\s*Sam Example[\s\S]*Total\s*\$10\.00[\s\S]*Member price/);
+  await at(family, '#details', /Extra practice\s*Friday Night Live[\s\S]*Wrestler\s*Sam Example[\s\S]*Total\s*\$10\.00[\s\S]*Annual member price/);
   expect(await family.isHidden('#payChoice') && await family.isHidden('#cashBox') && await family.isHidden('#payBox'), 'no cash option online for Friday Night Live');
   await at(family, '#notice', /Online payment isn’t open yet\. Come to the academy and pay in cash\./);
   await shot(family, 'fnl-no-cash-online');
