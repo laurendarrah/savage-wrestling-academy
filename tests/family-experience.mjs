@@ -169,7 +169,7 @@ async function family({profile, updatedAt, cards = {}, waiver = {waiver: null, s
     '<li><div class="program-text"><strong>SWA Development</strong><small>Grades K–6 · $200.00 a month</small></div><a class="button" href="/register?program=Elementary&amp;plan=monthly" aria-label="Register for SWA Development">Register</a></li>'
     + '<li><div class="program-text"><strong>SWA &lt;Advanced&gt;</strong><small>Grades 7–12 · $225.00 a month</small></div><a class="button" href="/register?program=Advanced&amp;plan=monthly" aria-label="Register for SWA &lt;Advanced&gt;">Register</a></li>'
     + '<li><div class="program-text"><strong>SWA Intermediate</strong><small>Grades 7–12</small></div><a class="button" href="/register?program=Intermediate&amp;plan=monthly" aria-label="Register for SWA Intermediate">Register</a></li>');
-  assert.match(html, /<section id="programs" class="card" hidden aria-labelledby="programsHeading"><div class="swa-section"><h2 id="programsHeading" class="swa-label">Sign up<\/h2>[\s\S]*Members get every practice in their program, Friday Night Live free and 10% off camps and clinics\.<\/p><ul class="program-list" id="programRows"><\/ul><\/div><div id="book"><h3 id="bookHeading" class="book-head">Or book one session<\/h3><div class="swa-doors" id="doors"><\/div><\/div><\/section>\n<\/div><\/div>/, 'one Sign up card: the programs, then the doors (#508), last in the right column (#515)');
+  assert.match(html, /<section id="programs" class="card" hidden aria-labelledby="programsHeading"><div class="swa-section"><h2 id="programsHeading" class="swa-label">Sign up<\/h2>[\s\S]*Annual membership \(coming soon\) adds Friday Night Live free and 10% off camps and clinics\.<\/p><ul class="program-list" id="programRows"><\/ul><\/div><div id="book"><h3 id="bookHeading" class="book-head">Or book one session<\/h3><div class="swa-doors" id="doors"><\/div><\/div><\/section>\n<\/div><\/div>/, 'one Sign up card: the programs, then the doors (#508), last in the right column (#515)');
   assert.doesNotMatch(html, /<section id="book"/, 'no separate Book card');
   // The owner's grades line is shown as written, with nothing added (#515, #529).
   vm.runInContext(`schedule={programs:[{id:'Advanced',name:'SWA Black',grades:'Grades 7–12 · Coach approval required',monthlyCents:22000}]};renderPrograms()`, ctx);
@@ -232,7 +232,10 @@ async function family({profile, updatedAt, cards = {}, waiver = {waiver: null, s
   assert.equal(el('planPrice-monthly').textContent, '$200.00 a month'); assert.equal(el('planTerm-monthly').textContent, 'Month to month, cancel any time');
   assert.equal(el('planPrice-walkin').textContent, '$40.00');
   assert.equal(el('planPrice-annual').textContent, '', 'no upfront plan card (#210)');
-  assert.doesNotMatch(html, /plan-annual|paid upfront/, 'the register page offers only monthly and walk-in');
+  assert.doesNotMatch(html, /paid upfront/, 'no upfront year (#210)');
+  // The annual membership (12 months, billed monthly, #488) is shown but can't be chosen until it opens.
+  assert.match(html, /<button type="button" id="plan-annual" aria-pressed="false" disabled aria-describedby="annualSoon">Annual membership<small>12 months, billed monthly, with member perks · <span class="soon" id="annualSoon">Coming soon<\/span>/);
+  assert.doesNotMatch(html, /data-plan="annual"/, 'the annual button never sets the plan while it is closed');
   assert.equal(el('plan-monthly').checked, true); assert.equal(el('plan-walkin').checked, false);
   assert.equal(el('plan-monthly').attrs['aria-pressed'], 'true'); assert.equal(el('plan-walkin').attrs['aria-pressed'], 'false', 'the segment shows which is chosen');
   ctx.renderPlanCards({monthlyCents: null, walkInCents: 4000});

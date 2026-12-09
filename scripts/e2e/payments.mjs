@@ -159,7 +159,8 @@ await step('a refund in Stripe marks the walk-in refunded and takes Sam off that
 });
 await step('a year paid upfront is refused at checkout and nothing is created (#210)', async () => {
   await family.goto(BASE + '/register'); await family.waitForSelector('#wrestlerChips [data-wrestler]');
-  expect(!(await family.$('#plan-annual')), 'no upfront plan on the register page');
+  // The annual membership (12 months billed monthly, #488) shows as coming soon and can't be chosen; no upfront year.
+  expect(await family.isDisabled('#plan-annual') && !(await family.$('[data-plan="annual"]')), 'no upfront plan on the register page');
   const r = await api(family, '/api/checkout', {source: 'membership', wrestlerId: 'w-sam', program: 'Intermediate', plan: 'annual', acceptTerms: true});
   expect(r.status === 400 && /no longer offered/.test(r.body?.error), 'upfront checkout ' + JSON.stringify(r));
   expect(sql("SELECT count(*) n FROM orders WHERE kind='annual'")[0].n === 0, 'no upfront order');

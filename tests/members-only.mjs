@@ -49,7 +49,7 @@ for (const [u, w, name] of [['p1', 'w1', 'Ryan Example'], ['p2', 'w2', 'Kim Exam
 }
 // p1 is a member; p2 is not.
 sqlite.prepare(`INSERT INTO orders(id,user_id,email,wrestler_id,wrestler_name,kind,program,item_id,item_label,dates,base_cents,discount_cents,amount_cents,currency,pricing,terms_accepted,status,dedupe_key,livemode,created_at,updated_at,paid_at,term_start,term_end,source)
-  VALUES ('member1','p1','p1@example.test','w1','Ryan Example','monthly','Intermediate','Intermediate','Membership','[]',20000,0,20000,'usd','{}','{}','paid','m1',0,'x','x',?,?,?,'stripe')`).run(ny(-5) + 'T12:00:00Z', ny(-5), ny(300));
+  VALUES ('member1','p1','p1@example.test','w1','Ryan Example','monthly','Intermediate','Intermediate','Membership','[]',20000,0,20000,'usd','{"commitment":{"months":12}}','{}','paid','m1',0,'x','x',?,?,?,'stripe')`).run(ny(-5) + 'T12:00:00Z', ny(-5), ny(300));
 
 const reviewApi = load('app/api/booking-review/route.ts'), payApi = load('app/api/payments/route.ts');
 const publicSchedule = load('lib/public-schedule.ts');
@@ -64,7 +64,7 @@ assert.equal(evs.find(e => e.id === 'mo').membersOnly, true); assert.equal(evs.f
 // A non-member is told it is for members, with nothing to pay or book.
 actor = {kind: 'family', id: 'p2'};
 let r = await send(reviewApi, '/api/booking-review', {type: 'event', id: 'mo', wrestlerId: 'w2'});
-assert.equal(r.status, 403); assert.equal(r.body.error, 'Guest clinician is for SWA members only. Kim Example needs an active membership to sign up.'); assert.equal(r.body.membersOnly, true);
+assert.equal(r.status, 403); assert.equal(r.body.error, 'Guest clinician is for SWA annual members only. Kim Example needs an active annual membership to sign up.'); assert.equal(r.body.membersOnly, true);
 assert.equal((await send(reviewApi, '/api/booking-review', {type: 'event', id: 'open', wrestlerId: 'w2'})).status, 200, 'an open clinic is fine');
 // A member books it (10% member discount for camps and clinics, as before).
 actor = {kind: 'family', id: 'p1'};
@@ -73,7 +73,7 @@ assert.equal(r.status, 200, JSON.stringify(r.body)); assert.equal(r.body.review.
 // The owner can't record a non-member into it either.
 actor = {kind: 'owner', id: 'owner-id'};
 r = await send(payApi, '/api/payments', {action: 'record', userId: 'p2', wrestlerId: 'w2', kind: 'event', eventId: 'mo', option: 'full', method: 'cash'});
-assert.equal(r.status, 403); assert.match(r.body.error, /for SWA members only/);
+assert.equal(r.status, 403); assert.match(r.body.error, /for SWA annual members only/);
 assert.equal((await send(payApi, '/api/payments', {action: 'record', userId: 'p1', wrestlerId: 'w1', kind: 'event', eventId: 'mo', option: 'full', method: 'cash'})).status, 200, 'a member can be recorded');
 
 // The pages.

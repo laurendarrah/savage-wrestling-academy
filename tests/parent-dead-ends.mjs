@@ -324,7 +324,7 @@ const contact = {address: '1 Mat Way, Melville, NY 11747', email: 'hello@swa.tes
   assert.equal(el('comingUp').hidden, false);
   const soon = el('soonList').innerHTML;
   // Rows (#282): the day and time, the session with its details, and the link to its booking page.
-  assert.match(soon, /^<li><div class="d">Fri, Nov 13<small>4:00 PM<\/small><\/div><div class="t">Friday Night Live<small>Extra practice · \$10\.00 members · \$20\.00 non-members<\/small><\/div><div class="r"><a class="" href="\/booking\?type=live&amp;id=fnl&amp;date=2026-11-13" target="_top">Details →<\/a><\/div><\/li>/, 'soonest first');
+  assert.match(soon, /^<li><div class="d">Fri, Nov 13<small>4:00 PM<\/small><\/div><div class="t">Friday Night Live<small>Extra practice · \$10\.00 annual members · \$20\.00 everyone else<\/small><\/div><div class="r"><a class="" href="\/booking\?type=live&amp;id=fnl&amp;date=2026-11-13" target="_top">Details →<\/a><\/div><\/li>/, 'soonest first');
   assert.match(soon, /<div class="d">Sun, Nov 15<\/div><div class="t">Spring clinic<small>Clinic · \$60\.00 · Full<\/small><\/div><div class="r"><a class="" href="\/booking\?type=event&amp;id=clinic" target="_top">/, 'a day without a time has none; a full clinic says so');
   assert.match(soon, /<div class="d">Fri, Nov 20<small>9:00 AM<\/small><\/div><div class="t">Winter camp<small>Camp · 2 days · \$160\.00<\/small><\/div><div class="r"><a class="" href="\/booking\?type=event&amp;id=camp" target="_top">/, 'the camp links to its booking page');
   // The camps door counts what is coming up and leads to this list (#282); the grid's camp chips still open the booking page.

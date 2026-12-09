@@ -318,6 +318,8 @@ reset();
 // grades line and description ("experienced varsity wrestlers") and SWA Intermediate's description ("junior varsity"), so the program records were frozen again.
 // Issue #529 (the SWA Advanced notes moved into its description) changed the starter description, so the program
 // records were frozen again.
+// Issue #488 (the member perks are for annual members only) reworded the Extra practices hint about Friday Night Live,
+// so extraPracticeManager was frozen again.
 // Issue #363 (the owner renames programs) put the name field back in the programs editor and shows the owner's own
 // names in the page's copy of the programs, so ownerPrograms was frozen again.
 // Issue #341 (the design pass on the owner screens) redrew every section's markup on purpose: the shared title row, the

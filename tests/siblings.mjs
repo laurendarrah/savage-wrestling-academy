@@ -53,11 +53,12 @@ const kids = [['w1', 'Ana Example'], ['w2', 'Ben Example'], ['w3', 'Cal Example'
 sqlite.prepare('INSERT INTO family_accounts VALUES (?,?,?,?,?)').run('p1', 'p1@example.test', JSON.stringify({parentName: 'Parent', phone: '555-0100', wrestlers: kids.map(([id, name]) => ({id, name, grade: '8', ...card}))}), 1, 'x');
 for (const [w] of kids) sqlite.prepare("INSERT INTO usaw_reviews VALUES (?,?,?,?,?,?,?,?)").run('p1', w, 'TEST-1234', '2099-12-31', 'valid', '', 'owner-id', 'x');
 let n = 0;
-const member = (w, name, pricing, termEnd = ny(25)) => {
+// Annual memberships (a 12-month commitment, #488) unless annual is false: only those count for the sibling discount.
+const member = (w, name, pricing, termEnd = ny(25), annual = true) => {
   const id = 'm' + (++n);
   sqlite.prepare(`INSERT INTO orders(id,user_id,email,wrestler_id,wrestler_name,kind,program,item_id,item_label,dates,base_cents,discount_cents,amount_cents,currency,pricing,terms_accepted,status,dedupe_key,livemode,created_at,updated_at,paid_at,term_start,term_end,source)
     VALUES (?,'p1','p1@example.test',?,?,'monthly','Intermediate','Intermediate','Membership','[]',20000,?,?,'usd',?,'{}','paid',?,0,?,?,?,?,?,'stripe')`)
-    .run(id, w, name, pricing.sibling ? 2000 : 0, pricing.sibling ? 18000 : 20000, JSON.stringify({plan: 'monthly', ...pricing}), id, '2026-01-0' + n + 'T00:00:00Z', 'x', ny(-5) + 'T12:00:00Z', ny(-5), termEnd);
+    .run(id, w, name, pricing.sibling ? 2000 : 0, pricing.sibling ? 18000 : 20000, JSON.stringify({plan: 'monthly', ...(annual ? {commitment: {months: 12}} : {}), ...pricing}), id, '2026-01-0' + n + 'T00:00:00Z', 'x', ny(-5) + 'T12:00:00Z', ny(-5), termEnd);
   sqlite.prepare("INSERT INTO subscriptions VALUES (?,?,'active',1,NULL,?,NULL,?,NULL,'x')").run(id, 'sub_' + id, ny(-5), termEnd);
   return id;
 };
@@ -67,17 +68,18 @@ const quote = (w, teamCode) => quotes.quoteMembership('p1', {wrestlerId: w, prog
 // ---------- At sign-up ----------
 let q = await quote('w2');
 assert.equal(q.ok, true); assert.equal(q.charge.amountCents, 20000, 'no sibling member yet: full price'); assert.equal(q.review.sibling, null);
+// A flexible training sibling (no commitment) doesn't count (#488).
+const flex = member('w3', 'Cal Example', {}, ny(25), false);
+assert.equal(await quotes.fullPriceSibling('p1', 'w2', today), false, 'a flexible training sibling is not a full-price annual member');
+sqlite.prepare('DELETE FROM subscriptions WHERE order_id=?').run(flex); sqlite.prepare('DELETE FROM orders WHERE id=?').run(flex);
 const ana = member('w1', 'Ana Example', {});
+assert.equal(await quotes.fullPriceSibling('p1', 'w2', today), true, 'Ana is a full-price annual member');
+// The sibling discount is for annual memberships only (#488): Ben's flexible training is the full price, even with Ana a
+// full-price annual member. A team code still applies. (The annual sign-up's sibling discount is tested with annual.)
 q = await quote('w2');
-assert.equal(q.charge.amountCents, 18000, 'Ana is a full-price member: Ben gets 10% off');
-assert.equal(JSON.stringify(q.review.sibling), JSON.stringify({percent: 10, cents: 2000}));
-assert.equal(q.charge.pricing.sibling, true); assert.equal(q.charge.pricing.teamCode, null);
-assert.equal(q.charge.baseCents, 20000); assert.equal(q.charge.discountCents, 2000);
-// Not combined with a team code: the bigger discount applies.
-q = await quote('w2', 'BIG');
-assert.equal(q.charge.amountCents, 16000, 'a 20% team code beats the sibling discount'); assert.equal(q.review.sibling, null); assert.equal(q.charge.pricing.teamCode, 'BIG'); assert.ok(!q.charge.pricing.sibling);
+assert.equal(q.charge.amountCents, 20000, 'flexible training: no sibling discount'); assert.equal(q.review.sibling, null); assert.ok(!q.charge.pricing.sibling);
 q = await quote('w2', 'SMALL');
-assert.equal(q.charge.amountCents, 18000, 'the sibling discount beats a 5% team code'); assert.equal(q.charge.pricing.teamCode, null);
+assert.equal(q.charge.amountCents, 19000, 'a team code still applies to flexible training'); assert.equal(q.charge.pricing.teamCode, 'SMALL');
 // A walk-in is not a membership: no sibling discount.
 assert.equal((await quotes.quoteMembership('p1', {wrestlerId: 'w2', program: 'Intermediate', plan: 'walkin', date: ny(1), practiceId: `Intermediate:${ny(1)}:18:00`})).charge.amountCents, 4000);
 // Ben and Cal both join at 10% off; a discounted sibling doesn't count as full price for the next one.
@@ -109,4 +111,4 @@ assert.equal(run.ended.length, 0); assert.equal(stripeCalls.length, calls);
 assert.match(readFileSync('app/register/screen.html', 'utf8'), /if\(d\.sibling\)lines\.push\(row\('Sibling discount',d\.sibling\.percent\+'% off'/);
 assert.match(readFileSync('build/worker.ts', 'utf8'), /reviewSiblingDiscounts\(\)\.then\(/);
 
-console.log('Passed: sibling discount: 10% off a second wrestler’s monthly membership while a sibling pays full price, the bigger of it and a team code, and back to full price (at Stripe, with a notice) once no full-price sibling is left.');
+console.log('Passed: sibling discount (annual memberships only, #488): only a full-price annual sibling counts, flexible training gets none, and back to full price (at Stripe, with a notice) once no full-price sibling is left.');

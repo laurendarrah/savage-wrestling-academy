@@ -487,7 +487,9 @@ await step('a walk-in offers no cash option online; the owner takes $40 with Rec
 await step('no year paid upfront anywhere; a membership paid upfront before the change still counts', async () => {
   // Families are offered the monthly membership and walk-ins only (#210).
   await family.goto(BASE + '/register'); await family.waitForSelector('#wrestlerChips [data-wrestler]');
-  expect(!(await family.$('#plan-annual')) && !/upfront/i.test(await family.locator('main').innerText()), 'the register page offers no upfront year');
+  expect(!/upfront/i.test(await family.locator('main').innerText()), 'the register page offers no upfront year');
+  // The annual membership (12 months billed monthly, #488) shows as coming soon and can't be chosen until it opens.
+  expect(await family.isDisabled('#plan-annual') && /Coming soon/.test(await family.innerText('#plan-annual')), 'annual membership: shown, not choosable');
   const refused = await api(family, '/api/registration', {wrestlerId: samId, program: 'Intermediate', plan: 'annual'});
   expect(refused.status === 400 && /no longer offered/.test(refused.body.error), 'upfront year refused: ' + JSON.stringify(refused.body));
   await owner.goto(BASE + '/payments');
@@ -611,7 +613,7 @@ await step('family opens Friday Night Live on the booking page: member price, no
   await family.goto(BASE + `/booking?type=live&id=fnl&date=${ny(2)}`); await family.waitForSelector('#wrestlerChips [data-wrestler]');
   await waitText(family, 'h1', /Friday Night Live/); await waitText(family, '#kind', /Extra practice/);
   await family.waitForSelector('#review:not([hidden])');
-  await at(family, '#details', /Extra practice\s*Friday Night Live[\s\S]*Wrestler\s*Sam Example[\s\S]*Total\s*\$10\.00[\s\S]*Member price/);
+  await at(family, '#details', /Extra practice\s*Friday Night Live[\s\S]*Wrestler\s*Sam Example[\s\S]*Total\s*\$10\.00[\s\S]*Annual member price/);
   expect(await family.isHidden('#payChoice') && await family.isHidden('#cashBox') && await family.isHidden('#payBox'), 'no cash option online for Friday Night Live');
   await at(family, '#notice', /Online payment isn’t open yet\. Come to the academy and pay in cash\./);
   await shot(family, 'fnl-no-cash-online');

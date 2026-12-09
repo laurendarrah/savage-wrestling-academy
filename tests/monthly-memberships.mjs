@@ -277,11 +277,12 @@ const registration = load(path.resolve('app/api/registration/route.ts'));
 const reviewed = await (await registration.POST(new Request('https://a.test/api/registration', {method: 'POST', headers: {'content-type': 'application/json', origin: 'https://a.test'},
   body: JSON.stringify({wrestlerId: 'w2', program: 'Intermediate', plan: 'monthly'})}))).json();
 assert.equal(reviewed.review.restart, true, 'the review says it restarts the paused membership');
-// Sam (Jo's brother) still has a full-price membership, so Jo's is 10% off (sibling discount, issue #486).
-assert.equal(reviewed.review.cents, 18000, 'one month at the price, nothing for the missed months');
+// Sam (Jo's brother) still has a full-price membership, but the sibling discount is for annual memberships only
+// (issue #488), so Jo's flexible training is the full price.
+assert.equal(reviewed.review.cents, 20000, 'one month at the price, nothing for the missed months');
 const restart = await startCheckout('w2');
 assert.equal(restart.status, 200, 'a paused membership never blocks its own restart, even inside its last paid month');
-assert.equal(stripe.sessions.at(-1).params.line_items[0].price_data.unit_amount, 18000, 'charged the monthly price (less the sibling discount), no back pay');
+assert.equal(stripe.sessions.at(-1).params.line_items[0].price_data.unit_amount, 20000, 'charged the monthly price (no sibling discount on flexible training), no back pay');
 await deliver('checkout.session.completed', completed(restart.body.orderId, 'sub_3'));
 assert.equal(sub(restart.body.orderId).status, 'active'); assert.equal(sub(restart.body.orderId).payments_made, 1); assert.equal(order(restart.body.orderId).term_start, today, 'billed from today');
 assert.equal(sub(joOrder).status, 'paused', 'the old membership stays as it was');
@@ -305,7 +306,7 @@ assert.ok(sqlite.prepare("SELECT 1 FROM security_events WHERE action='membership
   assert.deepEqual([of(joOrder).state, of(joOrder).canCancel], ['paused', false], 'a paused membership charges nothing, so there is nothing to cancel');
   const ended = of(restart.body.orderId);
   assert.deepEqual([ended.state, ended.canCancel, ended.endsOn, ended.wrestler, ended.program, ended.amountCents, ended.plan],
-    ['ending', false, sub(restart.body.orderId).paid_through, 'Jo', 'SWA Intermediate', 18000, 'monthly'], 'canceled while past due: shown as canceled, with its last day');
+    ['ending', false, sub(restart.body.orderId).paid_through, 'Jo', 'SWA Intermediate', 20000, 'monthly'], 'canceled while past due: shown as canceled, with its last day');
   assert.ok(mem.every(m => ['active', 'ending', 'past_due', 'paused'].includes(m.state)), 'only running memberships');
   sqlite.prepare("UPDATE subscriptions SET status='canceled' WHERE order_id=?").run(joOrder);
   const after = JSON.parse(JSON.stringify((await (await paymentsApi.GET(new Request('https://a.test/api/payments?memberships=1'))).json()).memberships));
