@@ -50,9 +50,12 @@ for (const [u, w, name] of [['p1', 'w1', 'Ryan Example'], ['p2', 'w2', 'Kim Exam
   sqlite.prepare('INSERT INTO family_accounts VALUES (?,?,?,?,?)').run(u, u + '@example.test', JSON.stringify({parentName: 'Parent ' + u, phone: '555-0100', wrestlers: [{id: w, name, grade: '8', ...card}]}), 1, 'x');
   sqlite.prepare("INSERT INTO usaw_reviews VALUES (?,?,?,?,?,?,?,?)").run(u, w, 'TEST-1234', '2099-12-31', 'valid', '', 'owner-id', 'x');
 }
-// p1 is a member; p2 is not.
+// p1 is an annual member (a 12-month commitment, #488); p2 has flexible training (a monthly membership with no
+// commitment), which has no perks, so p2 pays the non-member price.
 sqlite.prepare(`INSERT INTO orders(id,user_id,email,wrestler_id,wrestler_name,kind,program,item_id,item_label,dates,base_cents,discount_cents,amount_cents,currency,pricing,terms_accepted,status,dedupe_key,livemode,created_at,updated_at,paid_at,term_start,term_end,source)
-  VALUES ('member1','p1','p1@example.test','w1','Ryan Example','monthly','Intermediate','Intermediate','Membership','[]',20000,0,20000,'usd','{}','{}','paid','m1',0,'x','x',?,?,?,'stripe')`).run(ny(-5) + 'T12:00:00Z', ny(-5), ny(300));
+  VALUES ('member1','p1','p1@example.test','w1','Ryan Example','monthly','Intermediate','Intermediate','Membership','[]',20000,0,20000,'usd','{"commitment":{"months":12}}','{}','paid','m1',0,'x','x',?,?,?,'stripe')`).run(ny(-5) + 'T12:00:00Z', ny(-5), ny(300));
+sqlite.prepare(`INSERT INTO orders(id,user_id,email,wrestler_id,wrestler_name,kind,program,item_id,item_label,dates,base_cents,discount_cents,amount_cents,currency,pricing,terms_accepted,status,dedupe_key,livemode,created_at,updated_at,paid_at,term_start,term_end,source)
+  VALUES ('flex2','p2','p2@example.test','w2','Kim Example','monthly','Intermediate','Intermediate','Membership','[]',20000,0,20000,'usd','{"plan":"monthly"}','{}','paid','f2',0,'x','x',?,?,?,'stripe')`).run(ny(-5) + 'T12:00:00Z', ny(-5), ny(300));
 
 const reviewApi = load('app/api/booking-review/route.ts'), cashApi = load('app/api/cash-bookings/route.ts'), checkoutApi = load('app/api/checkout/route.ts'), rosterApi = load('app/api/roster/route.ts');
 const cash = load('lib/cash-bookings.ts'), roster = load('lib/roster.ts'), view = load('lib/wrestler-view.ts');
@@ -66,10 +69,10 @@ fam('p1');
 let r = await send(reviewApi, '/api/booking-review', fnl('w1'));
 assert.equal(r.status, 200);
 assert.equal(r.body.free, true); assert.equal(r.body.paymentsEnabled, false, 'never Pay online for $0, even with online payment open'); assert.equal(r.body.cashEnabled, true);
-assert.equal(r.body.review.cents, 0); assert.equal(r.body.review.message, 'Free for members: book to save your spot. There’s nothing to pay.');
+assert.equal(r.body.review.cents, 0); assert.equal(r.body.review.message, 'Free for annual members: book to save your spot. There’s nothing to pay.');
 fam('p2');
 r = await send(reviewApi, '/api/booking-review', fnl('w2'));
-assert.equal(r.body.free, false); assert.equal(r.body.paymentsEnabled, true, 'a non-member pays online as before'); assert.equal(r.body.review.cents, 1500);
+assert.equal(r.body.free, false); assert.equal(r.body.paymentsEnabled, true, 'flexible training pays online as before'); assert.equal(r.body.review.cents, 1500, 'flexible training pays the non-member price (#488)');
 
 // Online checkout says to book instead (the old dead end, in plain words).
 fam('p1');

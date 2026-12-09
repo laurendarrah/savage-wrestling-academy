@@ -55,9 +55,9 @@ const families = {p1: [{id: 'w1', name: 'Jo One', grade: '8', ...card}], p2: [{i
 for (const [u, wrestlers] of Object.entries(families))
   sqlite.prepare('INSERT INTO family_accounts VALUES (?,?,?,?,?)').run(u, u + '@example.test', JSON.stringify({parentName: 'Parent ' + u, phone: '555-01' + u.slice(1), wrestlers}), 1, 'x');
 for (const [u, w] of [['p1', 'w1'], ['p2', 'w2'], ['p4', 'w4']]) sqlite.prepare("INSERT INTO usaw_reviews VALUES (?,?,?,?,?,?,?,?)").run(u, w, 'TEST-1234', '2099-12-31', 'valid', '', 'owner-id', 'x');
-// p4 is a member, so camps are 10% off.
+// p4 is an annual member (a 12-month commitment, #488), so camps are 10% off.
 sqlite.prepare(`INSERT INTO orders(id,user_id,email,wrestler_id,wrestler_name,kind,program,item_id,item_label,dates,base_cents,discount_cents,amount_cents,currency,pricing,terms_accepted,status,dedupe_key,livemode,created_at,updated_at,paid_at,term_start,term_end,source)
-  VALUES ('member4','p4','p4@example.test','w4','Max Four','monthly','Intermediate','Intermediate','Membership','[]',20000,0,20000,'usd','{}','{}','paid','m4',0,'x','x',?,?,?,'stripe')`).run(ny(-5) + 'T12:00:00Z', ny(-5), ny(300));
+  VALUES ('member4','p4','p4@example.test','w4','Max Four','monthly','Intermediate','Intermediate','Membership','[]',20000,0,20000,'usd','{"commitment":{"months":12}}','{}','paid','m4',0,'x','x',?,?,?,'stripe')`).run(ny(-5) + 'T12:00:00Z', ny(-5), ny(300));
 
 const cashApi = load('app/api/cash-bookings/route.ts'), payApi = load('app/api/payments/route.ts'), reviewApi = load('app/api/booking-review/route.ts'), checkoutApi = load('app/api/checkout/route.ts');
 const cash = load('lib/cash-bookings.ts'), roster = load('lib/roster.ts'), messages = load('lib/messages.ts'), view = load('lib/wrestler-view.ts'), capacity = load('lib/capacity.ts');

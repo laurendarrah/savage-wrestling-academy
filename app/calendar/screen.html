@@ -114,7 +114,7 @@ function renderDoors(){const prices=state.programs.map(p=>p.monthlyCents).filter
 // from today, soonest first, each linking to its booking page. Nothing is listed twice.
 function comingUp(limit=5){
  const items=state.events.map(e=>{const first=e.dates.find(d=>d>=state.today);return first?{date:first,start:((e.schedule||[]).find(x=>x.date===first)||{}).start||'',title:e.name,href:'/booking?type=event&id='+encodeURIComponent(e.id),meta:[e.type,e.membersOnly?'Members only':'',e.dates.length>1?e.dates.length+' days':'',money(e.cents),e.full?'Full':''].filter(Boolean).join(' · ')}:null}).filter(Boolean)
-  .concat((state.liveClasses||[]).filter(c=>c.date>=state.today).map(c=>({date:c.date,start:c.start,title:c.name,href:'/booking?type=live&id='+encodeURIComponent(c.id)+'&date='+c.date,meta:'Extra practice · '+money(c.memberCents)+' members · '+money(c.nonMemberCents)+' non-members'})));
+  .concat((state.liveClasses||[]).filter(c=>c.date>=state.today).map(c=>({date:c.date,start:c.start,title:c.name,href:'/booking?type=live&id='+encodeURIComponent(c.id)+'&date='+c.date,meta:'Extra practice · '+(c.memberCents===0?'Free for annual members':money(c.memberCents)+' annual members')+' · '+money(c.nonMemberCents)+' everyone else'})));
  return items.sort((a,b)=>(a.date+(a.start||'99')).localeCompare(b.date+(b.start||'99'))).slice(0,limit);
 }
 function renderComingUp(){const list=comingUp();$('comingUp').hidden=!list.length;$('soonList').innerHTML=list.map(i=>'<li><div class="d">'+esc(shortDay(i.date))+(i.start?'<small>'+esc(clock(i.start))+'</small>':'')+'</div><div class="t">'+esc(i.title)+'<small>'+esc(i.meta)+'</small></div><div class="r">'+link(i.href,'Details →','')+'</div></li>').join('')}

@@ -1,5 +1,6 @@
-// The sibling discount over time (issue #486; Justin's decision of Dec 3, recorded there). A wrestler's monthly
-// membership is 10% off while a brother or sister in the same family account has an active full-price membership
+// The sibling discount over time (issue #486; Justin's decision of Dec 3, recorded there). A wrestler's annual
+// membership is 10% off while a brother or sister in the same family account has an active full-price annual membership
+// (annual only since #488, Justin Dec 9)
 // (lib/quotes.ts fullPriceSibling prices it at sign-up). When the last full-price sibling's membership ends, one
 // discounted sibling (the one who signed up first) goes back to the full price from their next monthly payment, and the
 // family is told. Any others stay discounted: they have a full-price sibling again.
@@ -12,7 +13,7 @@ import {academyToday} from './public-schedule';
 import {storedStripeKeyFor, stripeClientFor} from './stripe-test';
 import {notify, quietly} from './notify';
 import {programName} from './program-names';
-import {SIBLING_PERCENT} from './quotes';
+import {ANNUAL_SQL, SIBLING_PERCENT} from './quotes';
 
 type Row = {id: string; user_id: string; email: string; wrestler_id: string; wrestler_name: string; program: string; base_cents: number; pricing: string; livemode: number; sub_id: string | null};
 const money = (c: number) => '$' + (c / 100).toFixed(2);
@@ -43,7 +44,7 @@ export async function reviewSiblingDiscounts(today = academyToday()) {
   const done = new Set<string>(), ended: string[] = [], failed: string[] = [];
   for (const r of rows) {
     if (done.has(r.user_id)) continue;
-    const full = await env.DB!.prepare(`SELECT 1 FROM orders WHERE user_id=? AND status='paid' AND kind IN ('annual','monthly') AND term_start<=? AND term_end>=?
+    const full = await env.DB!.prepare(`SELECT 1 FROM orders WHERE user_id=? AND status='paid' AND ${ANNUAL_SQL()} AND term_start<=? AND term_end>=?
       AND COALESCE(json_extract(pricing,'$.sibling'),0)=0 LIMIT 1`).bind(r.user_id, today, today).first();
     if (full) { done.add(r.user_id); continue; }
     // No full-price sibling left: this one (the first discounted) goes back to the full price.

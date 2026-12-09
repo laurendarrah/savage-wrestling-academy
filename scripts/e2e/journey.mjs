@@ -487,7 +487,9 @@ await step('a walk-in offers no cash option online; the owner takes $40 with Rec
 await step('no year paid upfront anywhere; a membership paid upfront before the change still counts', async () => {
   // Families are offered the monthly membership and walk-ins only (#210).
   await family.goto(BASE + '/register'); await family.waitForSelector('#wrestlerChips [data-wrestler]');
-  expect(!(await family.$('#plan-annual')) && !/upfront/i.test(await family.locator('main').innerText()), 'the register page offers no upfront year');
+  expect(!/upfront/i.test(await family.locator('main').innerText()), 'the register page offers no upfront year');
+  // The annual membership (12 months billed monthly, #488) shows as coming soon and can't be chosen until it opens.
+  expect(await family.isDisabled('#plan-annual') && /Coming soon/.test(await family.innerText('#plan-annual')), 'annual membership: shown, not choosable');
   const refused = await api(family, '/api/registration', {wrestlerId: samId, program: 'Intermediate', plan: 'annual'});
   expect(refused.status === 400 && /no longer offered/.test(refused.body.error), 'upfront year refused: ' + JSON.stringify(refused.body));
   await owner.goto(BASE + '/payments');
