@@ -410,7 +410,9 @@ await step('a signed-out visitor lands on the registration portal: programs with
   expect(!(await visitor.$('a[href="/register?plan=annual"]')), 'annual is not choosable yet');
   // Upcoming events: camps, clinics, events and Friday Night Live, then the full calendar.
   await at(visitor, '#events', /Upcoming events/); await visitor.waitForSelector('#eventList .event');
-  expect(await visitor.locator('#eventList .event').count() <= 3, 'at most three events');
+  // The next three practices and the next three camps, clinics, events and extra practices (#538).
+  expect(await visitor.locator('#eventList .event').count() <= 6, 'at most six');
+  expect(await visitor.locator('#eventList .event.practice').count() >= 1, 'practices are listed too');
   expect(!/\d{4}-\d{2}-\d{2}|\d{2}:\d{2}(?! [AP]M)/.test(await visitor.locator('#eventList').innerText()), 'events read like "Mon, Nov 9" and "6:00 PM"');
   expect(await visitor.getAttribute('#events a:has-text("View full calendar")', 'href') === '/calendar', 'one View full calendar');
   await at(visitor, '#needs', /USA Wrestling membership/);

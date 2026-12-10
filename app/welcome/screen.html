@@ -84,7 +84,7 @@ main>section[hidden]{display:none}
 <div class="grid" id="programList"></div><p class="state" id="programState" role="status">Loading the programs…</p></section>
 <section id="memberships" class="plain" aria-labelledby="optionsTitle" hidden><h2 id="optionsTitle">Membership &amp; training options</h2><p class="section-lede">How your wrestler trains. You pick the program when you register.</p>
 <div class="grid" id="optionList"></div><p class="terms"><a href="/membership-terms">Membership, cancellation and refund terms</a></p></section>
-<section id="events" class="plain" aria-labelledby="eventsTitle"><h2 id="eventsTitle">Upcoming events</h2><p class="section-lede">Camps, clinics, Friday Night Live and special sessions.</p>
+<section id="events" class="plain" aria-labelledby="eventsTitle"><h2 id="eventsTitle">Upcoming events</h2><p class="section-lede">Practices, camps, clinics, Friday Night Live and special sessions.</p>
 <div class="grid three" id="eventList"></div><p class="state" id="eventState" role="status">Loading the events…</p>
 <p class="more"><a class="button" href="/calendar">View full calendar</a></p></section>
 <p class="needs" id="needs">Every wrestler needs a completed registration and a current <a href="https://www.usawmembership.com" target="_blank" rel="noopener">USA Wrestling membership</a> before their first practice.</p>
@@ -147,8 +147,18 @@ function nextEvents(schedules,today,annualOpen,limit=3){
    items.push({date:l.date,start:l.start,time:span(l.start,l.end),days:1,type:'Extra practice',name:l.name,price,elig:l.gradeRange||'',full:false,href:'/booking?type=live&id='+encodeURIComponent(l.id)+'&date='+l.date})}
  }
  return items.sort((a,b)=>(a.date+(a.start||'99')).localeCompare(b.date+(b.start||'99'))).slice(0,limit)}
+// The next regular practices (issue #538; Justin, Dec 10: "also include practices in upcoming events"): each in its
+// program's color, with the walk-in price, and Register opening that day's walk-in on Choose training.
+function nextPractices(schedules,today,limit=3){
+ const items=[],seen=new Set(),programs=schedules[0]?.programs||[];
+ for(const d of schedules)for(const p of d.practices||[]){if(p.date<today||seen.has(p.id))continue;seen.add(p.id);const prog=programs.find(x=>x.id===p.program);if(!prog)continue;
+  items.push({date:p.date,start:p.start,time:span(p.start,p.end),days:1,type:'Practice',tag:swatch[p.program]||'',name:prog.name,price:prog.walkInCents!=null?money(prog.walkInCents)+' walk-in · included in memberships':'Included in memberships',elig:String(prog.grades||GRADES[p.program]||'').replace(/\s*·\s*Coach approval required/i,''),full:false,href:'/register?program='+encodeURIComponent(p.program)+'&plan=walkin&date='+p.date})}
+ return items.sort((a,b)=>(a.date+(a.start||'99')).localeCompare(b.date+(b.start||'99'))).slice(0,limit)}
+// Upcoming: the next three practices and the next three camps, clinics, events and extra practices, soonest first, so
+// practices running every day never push the events off the page.
+const upcoming=(schedules,today,annualOpen)=>[...nextPractices(schedules,today),...nextEvents(schedules,today,annualOpen)].sort((a,b)=>(a.date+(a.start||'99')).localeCompare(b.date+(b.start||'99')));
 function eventCard(i){
- return '<article class="wcard event"><span class="tag">'+esc(i.type)+'</span><h3>'+esc(i.name)+'</h3><p class="when">'+esc(dayLabel(i.date)+(i.days>1?' · '+i.days+' days':''))+'<br>'+esc(i.time)+'</p>'
+ return '<article class="wcard event'+(i.type==='Practice'?' practice':'')+'"><span class="tag"'+(i.tag?' style="'+i.tag+'"':'')+'>'+esc(i.type)+'</span><h3>'+esc(i.name)+'</h3><p class="when">'+esc(dayLabel(i.date)+(i.days>1?' · '+i.days+' days':''))+'<br>'+esc(i.time)+'</p>'
   +(i.price?'<p class="price">'+esc(i.price)+'</p>':'')+(i.elig?'<p class="elig">'+esc(i.elig)+'</p>':'')
   +'<p class="push">'+(i.full?'<span class="button is-full" aria-disabled="true">Full</span>':'<a class="button primary" href="'+esc(i.href)+'" aria-label="Register for '+esc(i.name)+'">Register</a>')+'</p></article>'}
 async function get(url){const r=await fetch(url,{cache:'no-store'}),d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.error||'The programs and events could not be loaded.');return d}
@@ -163,8 +173,8 @@ async function load(){
   const list=$('programList');list.className=gridClass(programs.length);list.innerHTML=programs.map(p=>programCard(p,schedules,now.today)).join('');
   show('programState',programs.length?'':'Programs open for registration will be listed here soon.');
   const options=optionCards(programs,annualOpen),count=(options.match(/data-option=/g)||[]).length,opt=$('optionList');opt.className=gridClass(count);opt.innerHTML=options;$('memberships').hidden=!count;
-  const events=nextEvents(schedules,now.today,annualOpen);$('eventList').innerHTML=events.map(eventCard).join('');
-  show('eventState',events.length?'':'No camps, clinics or events are scheduled right now. The calendar shows every practice.');
+  const events=upcoming(schedules,now.today,annualOpen);$('eventList').innerHTML=events.map(eventCard).join('');
+  show('eventState',events.length?'':'Nothing is scheduled right now. The calendar shows what is coming.');
  }catch(e){show('programState',e.message+' Check your connection.',true);show('eventState','');$('memberships').hidden=true}
 }
 if(typeof document.addEventListener==='function')document.addEventListener('click',e=>{if(e.target&&e.target.closest&&e.target.closest('[data-retry]'))load()});
