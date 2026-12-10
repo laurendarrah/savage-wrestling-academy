@@ -11,7 +11,9 @@ const FIELDS = 'o.id,o.kind,o.program,o.item_id,o.item_label,o.wrestler_id,o.wre
   + "CASE WHEN o.source='offline' AND json_extract(o.pricing,'$.method')='cash' THEN 1 ELSE 0 END AS paid_in_cash,"
   + 's.payments_made,s.payments_total,s.status AS subscription_status,s.term_end AS membership_end,s.paid_through,'
   // The last day of a membership the family or the owner canceled online (issue #314); empty until then.
-  + 'CASE WHEN s.payments_total IS NULL THEN s.cancel_at END AS cancel_on';
+  + 'CASE WHEN s.payments_total IS NULL THEN s.cancel_at END AS cancel_on,'
+  // An annual membership (issue #488): its 12-month commitment, and who signed its agreement and when.
+  + "json_extract(o.pricing,'$.commitment') AS commitment,json_extract(o.terms_accepted,'$.agreement.signer') AS agreement_signer,json_extract(o.terms_accepted,'$.agreement.signedAt') AS agreement_signed_at";
 const FROM = 'FROM orders o LEFT JOIN subscriptions s ON s.order_id=o.id';
 
 export const GET = withApi(GET_); async function GET_(request: Request) {

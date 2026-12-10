@@ -1,6 +1,7 @@
 // Automatic notices (issue #105). A notice goes to the family's Messages inbox and, once an email provider is set
 // (#87), by email. Coaches have no inbox, so their notices are email only. Each event has a dedupe key and is sent once,
 // however many times the code that triggers it runs. Links use appOrigin(), never a hard-coded host.
+import {annualWelcome} from './annual-agreement';
 import {env} from 'cloudflare:workers';
 import {appOrigin, OWNER_EMAIL} from './account-auth';
 import {academyToday} from './public-schedule';
@@ -132,8 +133,12 @@ export async function noticeMembershipStarted(orderId: string) {
   if (!o || o.kind !== 'monthly' || o.status !== 'paid') return;
   const contact = await academyContact(), pricing = JSON.parse(o.pricing || '{}');
   const discount = o.discount_cents > 0 ? `${dollars(o.base_cents)} with ${dollars(o.discount_cents)} off${pricing.teamCode ? ` for team code ${pricing.teamCode}` : ''}` : null;
-  const program = String(o.item_label).replace(/: monthly membership$/, '');
-  const text = membershipAcknowledgment({wrestler: o.wrestler_name, program, cents: o.amount_cents, start: o.term_start, nextBilling: o.paid_through,
+  const program = String(o.item_label).replace(/: (monthly|annual) membership$/, '');
+  // An annual membership (issue #488) gets its own email: 12 payments, the end date, the signed agreement.
+  const text = pricing.commitment
+    ? annualWelcome({wrestler: o.wrestler_name, program, cents: o.amount_cents, start: o.term_start, discount: pricing.sibling ? 'sibling discount' : null,
+      origin: appOrigin(), email: contact.email, address: contact.address, orderId: o.id, testOnly: !o.livemode})
+    : membershipAcknowledgment({wrestler: o.wrestler_name, program, cents: o.amount_cents, start: o.term_start, nextBilling: o.paid_through,
     origin: appOrigin(), email: contact.email, address: contact.address, discount});
   await notify([{userId: o.user_id, email: o.email, kind: 'membership_started', dedupeKey: `membership-started:${orderId}`, link: '/family#memberships', ...text}]);
 }

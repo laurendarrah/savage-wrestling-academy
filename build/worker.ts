@@ -3,6 +3,7 @@ import handler from "vinext/server/fetch-handler";
 import { recordError, noteCronRun } from "../lib/site-health";
 import { dailyReminders } from "../lib/notify";
 import { reviewSiblingDiscounts } from "../lib/siblings";
+import { setAnnualEnds } from "../lib/stripe-webhook";
 import { reminderWatch } from "../lib/reminder-watch";
 import { cleanupRemovedCoaches } from "../lib/coach-retention";
 import { alertOwner } from "../lib/owner-alerts";
@@ -63,6 +64,8 @@ export default {
       retireTestOrdersOnce().catch(failed("retire-test-orders")),
       // The sibling discount (issue #486): back to the full price once no full-price sibling is left.
       reviewSiblingDiscounts().then((run) => { if (run.failed.length) throw new Error(`Sibling discount not changed: ${run.failed.join('; ')}`); }).catch(failed("sibling-discounts")),
+      // Annual memberships (issue #488): tell Stripe to stop after the 12th payment, if that couldn't be done at sign-up.
+      setAnnualEnds().then((run) => { if (run.set < run.checked) throw new Error(`${run.checked - run.set} annual membership end(s) not set at Stripe yet`); }).catch(failed("annual-ends")),
     ])).then(() => alertOwner(db)));
   },
 };

@@ -5,6 +5,7 @@ import {env} from 'cloudflare:workers';
 import {academyToday} from './public-schedule';
 import {noticeInstallmentFailed, noticeInstallmentMismatch, noticeLessonBooked, noticeMembershipPaused, noticeMembershipStarted, noticeSubscriptionCanceled, quietly} from './notify';
 import {graceEnd, membershipTerm, paidThroughAfter} from './membership-term';
+import {annualStopAt, annualTerm, ANNUAL_MONTHS} from './annual-agreement';
 export {membershipTerm, paidThroughAfter};
 import {storedStripeKeyFor, stripeClientFor} from './stripe-test';
 import {alertOwner, DISPUTE_PATH} from './owner-alerts';
@@ -164,6 +165,32 @@ async function planDispute(event: any, at: string): Promise<{outcome: string; or
   return {outcome: `dispute-${kind.replace('_', '-')}`, orderId: order.id, writes};
 }
 
+// Tell Stripe when an annual membership stops (issue #488): after its 12th payment, on its last day, with no proration.
+// The idempotency key makes a repeat harmless. Returns false if Stripe couldn't be told; the daily job retries.
+export async function setAnnualEnd(subscriptionId: string, orderId: string, end: string, live: boolean): Promise<boolean> {
+  try {
+    const mode = live ? 'live' : 'test', key = await storedStripeKeyFor(mode);
+    if (!key) return false;
+    const stripe: any = stripeClientFor(mode, key);
+    await stripe.subscriptions.update(subscriptionId, {cancel_at: annualStopAt(end), proration_behavior: 'none', metadata: {annual_end: end}}, {idempotencyKey: `annual-end-${orderId}-${end}`});
+    return true;
+  } catch (e) {
+    console.error('annual end not set at Stripe yet', orderId, e instanceof Error ? e.message : e);
+    return false;
+  }
+}
+
+// The daily job's retry (issue #488): every active annual membership whose end isn't set at Stripe yet.
+export async function setAnnualEnds() {
+  const rows = (await env.DB!.prepare(`SELECT s.order_id,s.stripe_subscription_id,s.term_end,o.livemode FROM subscriptions s JOIN orders o ON o.id=s.order_id
+    WHERE s.payments_total IS NOT NULL AND s.cancel_at IS NULL AND s.term_end IS NOT NULL AND s.status IN ('active','past_due')`).all<{order_id: string; stripe_subscription_id: string; term_end: string; livemode: number}>()).results;
+  let set = 0;
+  for (const r of rows) if (await setAnnualEnd(r.stripe_subscription_id, r.order_id, r.term_end, Boolean(r.livemode))) {
+    await env.DB!.prepare('UPDATE subscriptions SET cancel_at=?,updated_at=? WHERE order_id=? AND cancel_at IS NULL').bind(r.term_end, new Date().toISOString(), r.order_id).run(); set++;
+  }
+  return {checked: rows.length, set};
+}
+
 async function plan(event: any, at: string): Promise<{outcome: string; orderId: string | null; writes: D1PreparedStatement[]}> {
   const obj = event.data?.object ?? {};
   const none = (outcome: string, orderId: string | null = null) => ({outcome, orderId, writes: []});
@@ -189,14 +216,22 @@ async function plan(event: any, at: string): Promise<{outcome: string; orderId: 
         if (!subscriptionId) return none('rejected:no-subscription', orderId);
         // Month to month (decided Nov 13, 2026, #2): Stripe keeps charging every month until the membership is canceled,
         // so nothing is set at Stripe here; there is no last payment and no end date.
+        // Annual (issue #488): 12 payments, then it ends. Stripe is told to stop after the 12th payment (cancel_at on the
+        // last day); the subscription row keeps 12 as its total and the end date, so the 12th payment completes it. If
+        // Stripe can't be told now, cancel_at stays empty and the daily job (setAnnualEnds) sets it.
         const paidThrough = paidThroughAfter(paidDate, 1);
+        let commitment: {months?: number} | null = null;
+        try { commitment = JSON.parse(order.pricing || '{}').commitment ?? null; } catch { commitment = null; }
+        const term = commitment?.months ? annualTerm(paidDate) : null;
+        let endSet = false;
+        if (term) endSet = await setAnnualEnd(subscriptionId, orderId, term.end, Boolean(order.livemode));
         return {outcome: 'paid', orderId, writes: [
           env.DB!.prepare("UPDATE orders SET status='canceled',updated_at=? WHERE dedupe_key=? AND status='pending' AND id<>?").bind(at, order.dedupe_key, orderId),
           env.DB!.prepare("UPDATE orders SET status='paid',paid_at=?,updated_at=?,stripe_session_id=?,term_start=?,term_end=? WHERE id=? AND status IN ('pending','expired','canceled')")
             .bind(at, at, obj.id, paidDate, paidThrough, orderId),
           // The first payment is counted here; the matching subscription_create invoice is ignored.
-          env.DB!.prepare("INSERT INTO subscriptions(order_id,stripe_subscription_id,status,payments_made,payments_total,term_start,term_end,paid_through,cancel_at,updated_at) VALUES (?,?,'active',1,NULL,?,NULL,?,NULL,?)")
-            .bind(orderId, subscriptionId, paidDate, paidThrough, at),
+          env.DB!.prepare("INSERT INTO subscriptions(order_id,stripe_subscription_id,status,payments_made,payments_total,term_start,term_end,paid_through,cancel_at,updated_at) VALUES (?,?,'active',1,?,?,?,?,?,?)")
+            .bind(orderId, subscriptionId, term ? ANNUAL_MONTHS : null, paidDate, term ? term.end : null, paidThrough, endSet && term ? term.end : null, at),
           // Issue #335: the membership includes this program's practices, so a walk-in the family had booked to pay in
           // cash for one of them, from today on, is no longer owed. It is canceled here, in the same step as the
           // membership, with the reason the owner and the family see. Other programs, camps and extra practices stay.
@@ -308,10 +343,12 @@ async function invoicePlan(event: any, at: string): Promise<Plan> {
     .bind(crypto.randomUUID(), 'stripe', 'installment_amount_mismatch', `${sub.order_id} ${made} ${paid} ${sub.amount_cents}`, at)] : [];
   // A membership from the earlier 12-month plan keeps its payments_total; it may now be paid past it, like any other.
   const total = sub.payments_total !== null && made > sub.payments_total ? null : sub.payments_total;
+  // An annual membership (issue #488) is on the roster through its last day, not past it.
+  const accessEnd = sub.payments_total !== null && made <= sub.payments_total && sub.term_end && paidThrough > sub.term_end ? sub.term_end : paidThrough;
   return {outcome: `installment-${made}`, orderId: sub.order_id, writes: [...mismatch,
     env.DB!.prepare("UPDATE subscriptions SET payments_made=?,payments_total=?,paid_through=?,status=CASE WHEN status='past_due' THEN 'active' ELSE status END,updated_at=? WHERE order_id=? AND payments_made=?")
       .bind(made, total, paidThrough, at, sub.order_id, sub.payments_made),
-    env.DB!.prepare('UPDATE orders SET term_end=?,updated_at=? WHERE id=?').bind(paidThrough, at, sub.order_id),
+    env.DB!.prepare('UPDATE orders SET term_end=?,updated_at=? WHERE id=?').bind(accessEnd, at, sub.order_id),
     env.DB!.prepare('INSERT INTO installment_payments(id,order_id,invoice_id,payment_number,amount_cents,expected_cents,livemode,received_at) VALUES (?,?,?,?,?,?,?,?)')
       .bind(event.id, sub.order_id, typeof obj.id === 'string' ? obj.id : null, made, paid, sub.amount_cents, sub.livemode, at)
   ]};

@@ -20,6 +20,7 @@ import {env} from 'cloudflare:workers';
 import {academyToday} from './public-schedule';
 import {storedStripeKeyFor, stripeClientFor} from './stripe-test';
 import {noticeMembershipFrozen, quietly} from './notify';
+import {annualStopAt} from './annual-agreement';
 
 export const FREEZE_MONTHS = 3;
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -40,10 +41,10 @@ export type Freeze = {id: string; order_id: string; start_date: string; end_date
 export {frozenOn, NOT_FROZEN} from './freeze-dates';
 
 type Row = {id: string; user_id: string; wrestler_id: string; program: string | null; wrestler_name: string; kind: string; term_start: string | null; term_end: string | null; livemode: number;
-  sub_id: string | null; sub_status: string | null; paid_through: string | null; cancel_at: string | null; payments_total: number | null; payments_made: number | null};
+  sub_id: string | null; sub_status: string | null; paid_through: string | null; cancel_at: string | null; payments_total: number | null; payments_made: number | null; annual_end: string | null};
 async function membership(orderId: string) {
   return env.DB!.prepare(`SELECT o.id,o.user_id,o.wrestler_id,o.program,o.wrestler_name,o.kind,o.term_start,o.term_end,o.livemode,s.stripe_subscription_id AS sub_id,s.status AS sub_status,s.paid_through,s.cancel_at,
-      s.payments_total,s.payments_made FROM orders o LEFT JOIN subscriptions s ON s.order_id=o.id WHERE o.id=? AND o.status='paid' AND o.kind IN ('monthly','annual')`).bind(orderId).first<Row>();
+      s.payments_total,s.payments_made,CASE WHEN s.payments_total IS NOT NULL THEN s.term_end END AS annual_end FROM orders o LEFT JOIN subscriptions s ON s.order_id=o.id WHERE o.id=? AND o.status='paid' AND o.kind IN ('monthly','annual')`).bind(orderId).first<Row>();
 }
 export async function currentFreeze(orderId: string, today = academyToday()) {
   return env.DB!.prepare('SELECT id,order_id,start_date,end_date,owed_days,resume_on,payments_at_freeze FROM membership_freezes WHERE order_id=? AND end_date>? ORDER BY start_date DESC LIMIT 1')
@@ -64,14 +65,16 @@ export const latestBack = (start: string) => addMonths(start, FREEZE_MONTHS);
 const tooLong = (start: string, back: string) => back > latestBack(start) ? `A freeze can last up to ${FREEZE_MONTHS} months: choose a day back by ${latestBack(start)}.` : null;
 type Result = {status: number; error?: string; freeze?: {startDate: string; endDate: string; resumeOn: string; owedDays: number}; wrestler?: string};
 // Moves the next Stripe charge to resume_on. Returns an error message, or null when it worked or there is no Stripe.
-async function moveCharge(m: Row, resumeOn: string, key: string): Promise<string | null> {
+// An annual membership (issue #488) ends later by the paused time, so it still gets its 12 payments: Stripe's stop date
+// moves with the next charge, in the same call.
+async function moveCharge(m: Row, resumeOn: string, key: string, annualEnd: string | null = null): Promise<string | null> {
   if (!m.sub_id) return null;
   const mode = m.livemode ? 'live' : 'test';
   const secret = await storedStripeKeyFor(mode);
   if (!secret) return 'Stripe isn’t connected right now, so nothing changed. Please try again in a few minutes.';
   try {
     const stripe: any = stripeClientFor(mode, secret);
-    await stripe.subscriptions.update(m.sub_id, {trial_end: billingInstant(resumeOn), proration_behavior: 'none', metadata: {frozen_by_academy: 'yes', next_charge: resumeOn}}, {idempotencyKey: key});
+    await stripe.subscriptions.update(m.sub_id, {trial_end: billingInstant(resumeOn), proration_behavior: 'none', metadata: {frozen_by_academy: 'yes', next_charge: resumeOn, ...(annualEnd ? {annual_end: annualEnd} : {})}, ...(annualEnd ? {cancel_at: annualStopAt(annualEnd)} : {})}, {idempotencyKey: key});
     return null;
   } catch {
     return 'Stripe didn’t answer, so nothing changed. Please try again in a minute.';
@@ -95,7 +98,8 @@ export async function freezeMembership(input: any, ownerId: string, today = acad
   const owed = Math.max(0, daysBetween(today, paidEnd)), resumeOn = addDays(back, owed), id = crypto.randomUUID(), at = new Date().toISOString();
   const tooFar = tooLong(today, back);
   if (tooFar) return {status: 400, error: tooFar};
-  const failed = await moveCharge(m, resumeOn, `freeze-${id}`);
+  const annualEnd = m.sub_id && m.annual_end ? addDays(m.annual_end, daysBetween(paidEnd, resumeOn)) : null;
+  const failed = await moveCharge(m, resumeOn, `freeze-${id}`, annualEnd);
   if (failed) return {status: 502, error: failed};
   const later = await laterMonths(m, paidEnd, daysBetween(paidEnd, resumeOn), at);
   await env.DB!.batch([
@@ -104,6 +108,7 @@ export async function freezeMembership(input: any, ownerId: string, today = acad
       .bind(id, m.id, today, back, owed, resumeOn, m.sub_id ? m.payments_made : null, ownerId, at, at),
     env.DB!.prepare('UPDATE orders SET term_end=?,updated_at=? WHERE id=?').bind(resumeOn, at, m.id),
     ...(m.sub_id ? [env.DB!.prepare('UPDATE subscriptions SET paid_through=?,updated_at=? WHERE order_id=?').bind(resumeOn, at, m.id)] : []),
+    ...(annualEnd ? [env.DB!.prepare('UPDATE subscriptions SET term_end=?,cancel_at=?,updated_at=? WHERE order_id=?').bind(annualEnd, annualEnd, at, m.id)] : []),
     env.DB!.prepare('INSERT INTO security_events(id,actor,action,target,created_at) VALUES (?,?,?,?,?)').bind(crypto.randomUUID(), ownerId, 'membership_frozen', `${m.id} ${today}..${back} owed ${owed}`, at),
   ]);
   await quietly(() => noticeMembershipFrozen(m.id, {startDate: today, endDate: back, resumeOn, charged: !!m.sub_id}));
@@ -123,7 +128,8 @@ export async function changeFreeze(input: any, ownerId: string, today = academyT
   const endDate = back <= f.start_date ? f.start_date : back, resumeOn = addDays(endDate, f.owed_days), at = new Date().toISOString();
   const tooFar = tooLong(f.start_date, endDate);
   if (tooFar) return {status: 400, error: tooFar};
-  const failed = await moveCharge(m, resumeOn, `freeze-${f.id}-${endDate}`);
+  const annualEnd = m.sub_id && m.annual_end ? addDays(m.annual_end, daysBetween(f.resume_on, resumeOn)) : null;
+  const failed = await moveCharge(m, resumeOn, `freeze-${f.id}-${endDate}`, annualEnd);
   if (failed) return {status: 502, error: failed};
   const later = await laterMonths(m, f.resume_on, daysBetween(f.resume_on, resumeOn), at);
   await env.DB!.batch([
@@ -131,6 +137,7 @@ export async function changeFreeze(input: any, ownerId: string, today = academyT
     env.DB!.prepare('UPDATE membership_freezes SET end_date=?,resume_on=?,updated_at=? WHERE id=?').bind(endDate, resumeOn, at, f.id),
     env.DB!.prepare('UPDATE orders SET term_end=?,updated_at=? WHERE id=?').bind(resumeOn, at, m.id),
     ...(m.sub_id ? [env.DB!.prepare('UPDATE subscriptions SET paid_through=?,updated_at=? WHERE order_id=?').bind(resumeOn, at, m.id)] : []),
+    ...(annualEnd ? [env.DB!.prepare('UPDATE subscriptions SET term_end=?,cancel_at=?,updated_at=? WHERE order_id=?').bind(annualEnd, annualEnd, at, m.id)] : []),
     env.DB!.prepare('INSERT INTO security_events(id,actor,action,target,created_at) VALUES (?,?,?,?,?)').bind(crypto.randomUUID(), ownerId, endDate <= today ? 'membership_unfrozen' : 'membership_freeze_changed', `${m.id} ${f.start_date}..${endDate}`, at),
   ]);
   await quietly(() => noticeMembershipFrozen(m.id, {startDate: f.start_date, endDate, resumeOn, charged: !!m.sub_id, changed: true}));

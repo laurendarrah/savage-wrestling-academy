@@ -634,20 +634,28 @@ async function confirmCancel(b){const id=b.dataset.order,note=$('cancelNote-'+id
 function memberCard(w,m){
  const names={Elementary:'SWA Development',Intermediate:'SWA Intermediate',Advanced:'SWA Advanced',Womens:'SWA Red'};
  const online=m.kind==='monthly'&&!!m.subscription_status,due=m.subscription_status==='past_due',paused=m.subscription_status==='paused',canceled=online&&!!m.cancel_on;
- const pill=paused?['warn','Paused']:due&&!canceled?['warn','Payment needs attention']:canceled?['neutral','Canceled · ends '+longDate(m.cancel_on)]:['ok','Active membership'];
+ // An annual membership (issue #488): 12 payments, then it ends. Its numbers: payments made and left, the balance, the
+ // end date and the signed agreement. It is canceled through the academy, so there is no Cancel button here.
+ let yr=null;try{yr=m.commitment?(typeof m.commitment==='string'?JSON.parse(m.commitment):m.commitment):null}catch{yr=null}
+ const pill=paused?['warn','Paused']:due&&!canceled?['warn','Payment needs attention']:canceled?['neutral','Canceled · ends '+longDate(m.cancel_on)]:['ok',yr?'Active annual membership':'Active membership'];
  const rows=['<div><dt>Membership started</dt><dd>'+esc(longDate(m.term_start))+'</dd></div>'];
  if(m.kind==='annual')rows.push('<div><dt>Payment</dt><dd>'+dollars(m.amount_cents)+' paid upfront on '+esc(longDate(m.paid_at))+'</dd></div>','<div><dt>Membership ends</dt><dd>'+esc(longDate(m.membership_end||m.term_end))+'</dd></div>');
+ else if(online&&yr){const months=Number(yr.months)||12,made=Math.min(months,Number(m.payments_made)||1),left=months-made,end=m.membership_end||yr.end;
+  rows.push('<div><dt>Payment</dt><dd>'+dollars(m.amount_cents)+' a month, on the '+esc(ordinalDay(m.term_start))+'</dd></div>','<div><dt>Payments made</dt><dd>'+made+' of '+months+'</dd></div>','<div><dt>Balance left</dt><dd>'+dollars(m.amount_cents*left)+(left?' ('+left+' payment'+(left===1?'':'s')+')':'')+'</dd></div>','<div><dt>Membership ends</dt><dd>'+esc(longDate(end))+'</dd></div>');
+  if(left&&!paused&&!due&&!canceled)rows.push('<div><dt>Next payment</dt><dd>'+dollars(m.amount_cents)+' on '+esc(longDate(m.paid_through||m.term_end))+'</dd></div>');
+  rows.push('<div><dt>Agreement</dt><dd><a href="/annual-agreement?order='+encodeURIComponent(m.id)+'" target="_blank" rel="noopener">Signed'+(m.agreement_signer?' by '+esc(m.agreement_signer):'')+(m.agreement_signed_at?' on '+esc(longDate(String(m.agreement_signed_at).slice(0,10))):'')+'</a></dd></div>')}
  else if(online){rows.push('<div><dt>Payment</dt><dd>'+dollars(m.amount_cents)+' a month, on the '+esc(ordinalDay(m.term_start))+'</dd></div>','<div><dt>Paid through</dt><dd>'+esc(longDate(m.paid_through||m.term_end))+'</dd></div>');
   rows.push(canceled?'<div><dt>Last day</dt><dd>'+esc(longDate(m.cancel_on))+'</dd></div>':paused||due?'':'<div><dt>Next payment</dt><dd>'+dollars(m.amount_cents)+' on '+esc(longDate(m.paid_through||m.term_end))+'</dd></div>')}
  else rows.push('<div><dt>Paid at the academy</dt><dd>'+dollars(m.amount_cents)+' on '+esc(longDate(m.paid_at))+'</dd></div>','<div><dt>Paid through</dt><dd>'+esc(longDate(m.term_end))+'</dd></div>');
  const notice=due&&!canceled?'<p class="notice"><strong>Payment needs attention.</strong> The latest monthly payment did not go through. Stripe will try the card again; '+esc(w.name)+' can still come to practice through '+esc(longDate(m.term_end||m.paid_through))+'. If the payment still doesn’t go through, the membership pauses and nothing more is charged.</p>':'';
  // The member perks are for annual members only (issue #488); month-to-month pays for Friday Night Live each date.
  const perks=m.kind==='annual'||m.commitment?'Friday Night Live is free for annual members; camps and clinics are 10% off; private lessons are separate purchases.':'Month-to-month doesn’t include the annual member perks: Friday Night Live, camps, clinics and private lessons are separate purchases.';
- const note=canceled?'No more charges. '+esc(practiceThrough(w.name,m.cancel_on))+' '+perks
+ const note=yr&&!canceled?'An annual membership: 12 monthly payments, then it ends on '+esc(longDate(m.membership_end||yr.end))+' and does not renew by itself. To ask to cancel, contact the academy. '+perks
+  :canceled?'No more charges. '+esc(practiceThrough(w.name,m.cancel_on))+' '+perks
   :online&&!paused?'Month to month, no contract. Cancel any time here, or by email, by phone or in person; to stop the next payment, cancel before '+esc(longDate(m.paid_through||m.term_end))+'. '+perks
   :perks;
  const done=cancelDone[m.id]?'<p class="formnote" role="status" aria-live="polite">'+esc(cancelDone[m.id])+'</p>':'';
- return `<article class="member-card"><div class="section-title"><h3>${esc(w.name)}</h3><span class="pill ${pill[0]}">${esc(pill[1])}</span></div><p>${esc(names[m.program]||m.program)} · ${m.kind==='annual'?'membership paid upfront':'monthly membership'}</p><dl class="member-details">${rows.join('')}</dl>${notice}${done}<p class="billing-note">${note}</p>${online&&!canceled&&!paused?cancelArea(m,w.name):''}</article>`;
+ return `<article class="member-card"><div class="section-title"><h3>${esc(w.name)}</h3><span class="pill ${pill[0]}">${esc(pill[1])}</span></div><p>${esc(names[m.program]||m.program)} · ${m.kind==='annual'?'membership paid upfront':yr?'annual membership (12 months)':'monthly membership'}</p><dl class="member-details">${rows.join('')}</dl>${notice}${done}<p class="billing-note">${note}</p>${online&&!canceled&&!paused&&!yr?cancelArea(m,w.name):''}</article>`;
 }
 // A paused membership: the card kept failing until Stripe stopped trying. Restarting is a new sign-up from that
 // day, at the program's price, with no back pay for the missed months.

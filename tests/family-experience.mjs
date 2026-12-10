@@ -250,15 +250,22 @@ async function family({profile, updatedAt, cards = {}, waiver = {waiver: null, s
   assert.match(html, /<details class="included" id="included"><summary>What’s included<\/summary><p>Includes every scheduled practice/, 'the policy paragraph sits behind a disclosure');
   const line = start => { const i = script.indexOf(start); assert.ok(i >= 0, start); return script.slice(i, script.indexOf('\n', i)); };
   const nodes = new Map(), el = id => { if (!nodes.has(id)) nodes.set(id, {value: '', textContent: '', checked: false, attrs: {}, setAttribute(k, v) { this.attrs[k] = v; }}); return nodes.get(id); };
-  const ctx = {Intl, $: el}; vm.runInNewContext(line('const money=') + '\n' + line('function choosePlan') + '\n' + line('function renderPlanCards'), ctx);
+  const ctx = {Intl, $: el, catalog: {annual: 'closed'}}; vm.runInNewContext(line('const money=') + '\n' + line('const annualChoosable=') + '\n' + line('function renderAnnualCard') + '\n' + line('function choosePlan') + '\n' + line('function renderPlanCards'), ctx);
   el('plan').value = 'monthly';
   ctx.renderPlanCards({monthlyCents: 20000, walkInCents: 4000});
   assert.equal(el('planPrice-monthly').textContent, '$200.00 a month'); assert.equal(el('planTerm-monthly').textContent, 'Month to month, cancel any time');
   assert.equal(el('planPrice-walkin').textContent, '$40.00');
   assert.equal(el('planPrice-annual').textContent, '', 'no upfront plan card (#210)');
+  assert.equal(el('annualSoon').textContent, 'Coming soon', 'annual stays closed outside test mode');
+  assert.equal(el('plan-annual').disabled, true);
+  // In Stripe test mode the owner can try it (#488): the card shows the monthly annual price.
+  vm.runInNewContext("catalog = {annual: 'test'}", ctx);
+  ctx.renderPlanCards({monthlyCents: 20000, walkInCents: 4000, annualMonthlyCents: 18000});
+  assert.equal(el('annualSoon').textContent, 'Test mode'); assert.equal(el('plan-annual').disabled, false);
+  assert.equal(el('planPrice-annual').textContent, '$180.00 a month for 12 months');
   assert.doesNotMatch(html, /paid upfront/, 'no upfront year (#210)');
   // The annual membership (12 months, billed monthly, #488) is shown but can't be chosen until it opens.
-  assert.match(html, /<button type="button" id="plan-annual" aria-pressed="false" disabled aria-describedby="annualSoon">Annual membership<small>12 months, billed monthly, with member perks · <span class="soon" id="annualSoon">Coming soon<\/span>/);
+  assert.match(html, /<button type="button" id="plan-annual" aria-pressed="false" disabled aria-describedby="annualSoon">Annual membership<small><span id="planPrice-annual">12 months, billed monthly<\/span>, with member perks · <span class="soon" id="annualSoon">Coming soon<\/span>/);
   assert.doesNotMatch(html, /data-plan="annual"/, 'the annual button never sets the plan while it is closed');
   assert.equal(el('plan-monthly').checked, true); assert.equal(el('plan-walkin').checked, false);
   assert.equal(el('plan-monthly').attrs['aria-pressed'], 'true'); assert.equal(el('plan-walkin').attrs['aria-pressed'], 'false', 'the segment shows which is chosen');

@@ -13,7 +13,7 @@ assert.doesNotMatch(read('app/practice-plans/screen.html'), /Program curricula\.
 // The sample signature page gets the shared look; printable documents stay undecorated.
 const chrome = read('lib/page-chrome.ts');
 assert.doesNotMatch(chrome, /'\/scholarship-signature-preview'/);
-assert.match(chrome, /'\/scholarship-agreement', '\/waiver-copy'/);
+assert.match(chrome, /'\/scholarship-agreement', '\/annual-agreement', '\/waiver-copy'/);
 // Its sandboxed page has an opaque origin, so it needs same-site fonts and images allowed, and fonts sent with CORS.
 assert.match(read('app/scholarship-signature-preview/route.ts'), /font-src 'self'; img-src 'self';/);
 assert.match(read('public/_headers'), /\/fonts\/\*\n\s+Access-Control-Allow-Origin: \*/);

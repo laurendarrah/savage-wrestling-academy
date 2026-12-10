@@ -198,15 +198,17 @@ assert.equal(w.body.outcome, 'partial-refund'); assert.equal(order(second.id).st
 w = await deliver('charge.refunded', {...charge, refunded: true, amount_refunded: 16000});
 assert.equal(w.body.outcome, 'refunded'); assert.equal(order(second.id).status, 'refunded');
 
-// --- No year paid upfront (#210): refused even when CHECKOUT_KINDS still lists "annual" ---
+// --- No year paid upfront (#210), even when CHECKOUT_KINDS still lists "annual". Plan 'annual' is now the 12-month
+// membership billed monthly (#488): in test mode it needs the 12-month box and a signature, and never makes an upfront order.
 let live = await (await post(bookingRoute, {type: 'live', id: 'live-1', date: liveDate, wrestlerId: 'w-1'})).json();
 assert.equal(live.review.cents, 2000, 'non-member price before membership');
 assert.match(env.CHECKOUT_KINDS, /annual/);
 res = await pay({source: 'membership', program: 'Intermediate', plan: 'annual', wrestlerId: 'w-1'});
-body = await res.json(); assert.equal(res.status, 400); assert.match(body.error, /Paying for a full year upfront is no longer offered/);
+body = await res.json(); assert.equal(res.status, 400); assert.match(body.error, /Tick the box to confirm you understand the 12-month commitment/);
 assert.equal(sqlite.prepare("SELECT count(*) n FROM orders WHERE kind='annual'").get().n, 0, 'no upfront order is created');
 res = await post(registrationRoute, {program: 'Intermediate', plan: 'annual', wrestlerId: 'w-1'});
-assert.equal(res.status, 400, 'nor reviewed');
+body = await res.json(); assert.equal(res.status, 200, 'reviewed as the 12-month membership billed monthly');
+assert.equal(body.review.annual.months, 12); assert.equal(body.review.annual.totalCents, body.review.cents * 12, 'billed monthly, never one upfront payment');
 
 // --- A late event for an upfront order started before #210 still records it, with its term and member pricing ---
 sqlite.prepare(`INSERT INTO orders(id,user_id,email,wrestler_id,wrestler_name,kind,program,item_id,item_label,dates,base_cents,discount_cents,amount_cents,currency,pricing,terms_accepted,status,dedupe_key,livemode,created_at,updated_at,stripe_session_id)
