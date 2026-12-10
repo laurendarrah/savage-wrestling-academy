@@ -130,7 +130,7 @@ const contact = {address: '1 Mat Way, Melville, NY 11747', email: 'hello@swa.tes
     return json({});
   }});
   await settle();
-  assert.match(html, /<div class="reviewbar"><p id="price" class="price"><\/p><button class="primary" id="reviewButton">Review selection →<\/button><p id="reviewNote" class="review-note" role="alert" hidden><\/p><\/div>/, 'the note sits in the bar, under the button');
+  assert.match(html, /<div class="reviewbar"><p id="price" class="price"><\/p><p id="stepCount" class="step-count"><\/p><button type="button" class="primary" id="nextButton" hidden>Next →<\/button><button class="primary" id="reviewButton">Review selection →<\/button><p id="nextNote" class="review-note" role="alert" hidden><\/p><p id="reviewNote" class="review-note" role="alert" hidden><\/p><\/div>/, 'the note sits in the bar, under the button');
   el('wrestler').value = 'w-1'; el('program').value = 'Intermediate'; el('plan').value = 'monthly';
   await el('selection').onsubmit({preventDefault() {}}); await settle();
   assert.equal(el('review').hidden, true, 'no review');
