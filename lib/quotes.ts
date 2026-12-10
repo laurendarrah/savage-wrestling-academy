@@ -1,6 +1,8 @@
 // Server-side prices for every purchasable item. The registration and booking review screens and
 // Stripe checkout all use these functions, so a family is always charged exactly what they reviewed.
 // The browser never supplies an amount.
+import {annualAcknowledgment, annualAgreement, annualSummary, annualTerm, ANNUAL_AGREEMENT_IS_DRAFT, ANNUAL_AGREEMENT_VERSION, ANNUAL_MONTHS} from './annual-agreement';
+import {annualSales} from './checkout-config';
 import {env} from 'cloudflare:workers';
 import {teamCodeDiscount} from './academy-validation';
 import {familyProfile, checkCompetitionAccess} from './program-approval';
@@ -103,9 +105,10 @@ export async function isMember(userId: string, wrestlerId: string, today: string
 // A membership is month to month (decided Nov 13, 2026 on #2, issue #314): the program's monthly price, with a team
 // code's discount, charged every month until canceled. A wrestler moving to another program keeps that price.
 export async function quoteMembership(userId: string, input: any, opts?: QuoteOptions): Promise<Quote> {
-  // An old link or page may still ask for the upfront year (#210); say plainly what is offered instead.
-  if (input?.plan === 'annual') return fail(400, 'Paying for a full year upfront is no longer offered. Choose the monthly membership or a walk-in.');
-  if (!input || typeof input.wrestlerId !== 'string' || !(PROGRAM_IDS as readonly string[]).includes(input.program) || !['monthly', 'walkin'].includes(input.plan))
+  // The annual membership (issue #488): 12 months billed monthly, for sale once opened, and in test mode until then. A
+  // year paid upfront is never offered (#210).
+  if (input?.plan === 'annual' && annualSales() === 'closed') return fail(400, 'The annual membership isn’t open yet. Choose month-to-month or a walk-in.');
+  if (!input || typeof input.wrestlerId !== 'string' || !(PROGRAM_IDS as readonly string[]).includes(input.program) || !['monthly', 'walkin', 'annual'].includes(input.plan))
     return fail(400, 'Choose a saved wrestler, program, and plan.');
   const profile = await familyProfile(userId), w = profile?.wrestlers.find(w => w.id === input.wrestlerId);
   if (!w) return fail(404, 'Saved wrestler not found in your family account.');
@@ -123,8 +126,8 @@ export async function quoteMembership(userId: string, input: any, opts?: QuoteOp
   const practice = input.plan === 'walkin' ? catalog.practices.find(s => s.program === input.program && s.date === date && s.id === input.practiceId) : null;
   if (input.plan === 'walkin' && !practice) return fail(409, 'This practice changed or is unavailable. Refresh the schedule.');
   const membership = input.plan !== 'walkin';
-  // Month-to-month (plan 'monthly') has no commitment; the annual membership is added behind its own switch (#488).
-  const commitment = false;
+  // The annual membership is a monthly membership with a 12-month commitment (#488); month-to-month has none.
+  const commitment = input.plan === 'annual';
   // A paused membership (#313) is restarted with a new sign-up from today, with no back pay, even on its last paid day.
   const paused = membership ? await pausedMembership(userId, w.id, p.id) : null;
   const active = membership ? await paidMembership(userId, w.id, today, p.id) : null;
@@ -139,7 +142,8 @@ export async function quoteMembership(userId: string, input: any, opts?: QuoteOp
   if (card) return fail(403, card, {usawRequired: true});
   const waiver = await waiverProblem(userId, w, [input.plan === 'walkin' ? date : today]);
   if (waiver) return fail(403, waiver, {waiverRequired: true});
-  const baseCents = input.plan === 'walkin' ? p.walkInCents : p.monthlyCents;
+  // Annual: the owner's annual price per month (#540), else the monthly price.
+  const baseCents = input.plan === 'walkin' ? p.walkInCents : commitment ? p.annualMonthlyCents : p.monthlyCents;
   const coded = teamCodeDiscount(state.teamCodes ?? [], input.teamCode, p.id, input.plan, baseCents);
   if ('error' in coded) return fail(400, coded.error);
   let pricing = coded, sibling: {percent: number; cents: number} | null = null;
@@ -147,24 +151,32 @@ export async function quoteMembership(userId: string, input: any, opts?: QuoteOp
     const off = Math.round(baseCents * SIBLING_PERCENT / 100);
     if (baseCents - off < coded.cents) { sibling = {percent: SIBLING_PERCENT, cents: off}; pricing = {cents: baseCents - off, discount: null}; }
   }
+  // Annual (#488): the 12 months, the total and the agreement the family signs before paying.
+  const annual = commitment && pricing.cents !== null ? (() => {
+    const facts = {wrestler: w.name, program: p.name, cents: pricing.cents!, start: today, discount: sibling ? `${sibling.percent}% sibling discount` : null};
+    return {...annualTerm(today), totalCents: pricing.cents! * ANNUAL_MONTHS, version: ANNUAL_AGREEMENT_VERSION, draft: ANNUAL_AGREEMENT_IS_DRAFT, testOnly: annualSales() !== 'open',
+      summary: annualSummary(facts), agreement: annualAgreement(facts), acknowledgment: annualAcknowledgment(facts)};
+  })() : null;
   const review = {
     wrestlerName: w.name, grade: w.grade, programName: p.name, programId: p.id, plan: input.plan, baseCents,
     cents: pricing.cents, discount: pricing.discount, sibling, practice,
     // The automatic-renewal terms shown beside the consent tick (NY GBL §527-a), and the first billing day: today.
-    renewal: membership ? 'monthly' : null, termsStatus: membership ? 'final' : null, termsUrl: membership ? '/membership-terms' : null,
-    billingStart: membership ? today : null, restart: !!paused,
-    renewalTerms: membership && pricing.cents !== null ? renewalDisclosure({wrestler: w.name, program: p.name, cents: pricing.cents, start: today}) : null
+    renewal: membership ? (commitment ? 'annual' : 'monthly') : null, termsStatus: membership ? (commitment ? 'draft' : 'final') : null, termsUrl: membership && !commitment ? '/membership-terms' : null,
+    billingStart: membership ? today : null, restart: !!paused, annual,
+    renewalTerms: membership && !commitment && pricing.cents !== null ? renewalDisclosure({wrestler: w.name, program: p.name, cents: pricing.cents, start: today}) : null
   };
   let charge: Charge | null = null;
   if (baseCents !== null && pricing.cents !== null) {
-    const kind: ChargeKind = input.plan;
+    // An annual membership is charged as a monthly membership whose pricing carries the commitment (ANNUAL_SQL).
+    const kind: ChargeKind = commitment ? 'monthly' : input.plan;
     charge = {
       kind, program: p.id,
       itemId: kind === 'walkin' ? String(practice!.id) : p.id,
-      itemLabel: kind === 'walkin' ? `${p.name} walk-in` : `${p.name}: monthly membership`,
+      itemLabel: kind === 'walkin' ? `${p.name} walk-in` : commitment ? `${p.name}: annual membership` : `${p.name}: monthly membership`,
       dates: kind === 'walkin' ? [date] : [],
       baseCents, discountCents: baseCents - pricing.cents, amountCents: pricing.cents,
-      pricing: {plan: kind, teamCode: sibling ? null : input.teamCode ? String(input.teamCode).trim().toUpperCase() : null, discount: pricing.discount ?? null, ...(sibling ? {sibling: true} : {})},
+      pricing: {plan: commitment ? 'annual' : kind, teamCode: sibling ? null : input.teamCode ? String(input.teamCode).trim().toUpperCase() : null, discount: pricing.discount ?? null, ...(sibling ? {sibling: true} : {}),
+        ...(annual ? {commitment: {months: ANNUAL_MONTHS, start: annual.start, end: annual.end, lastPayment: annual.lastPayment, totalCents: annual.totalCents, version: annual.version}} : {})},
       dedupeKey: [userId, w.id, kind, p.id, kind === 'walkin' ? date : today].join('|')
     };
   }

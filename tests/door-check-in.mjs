@@ -198,7 +198,7 @@ assert.match(page, /esc\(\[m\.grade,\.\.\.\(m\.sessions\|\|\[\]\),m\.checkedIn\?
 assert.match(page, /<h2>Type your name<\/h2><p class="sub">Then tap your name in the list\.<\/p>/);
 assert.match(page, /<input id="name" type="text" inputmode="text" autocomplete="off" autocorrect="off" autocapitalize="words" spellcheck="false"/);
 assert.doesNotMatch(page, /parentName|phone|email|allergies/i, 'the check-in screen never draws family details');
-assert.match(readFileSync('lib/page-chrome.ts', 'utf8'), /const SKIP = new Set\(\['\/', '\/scholarship-agreement', '\/waiver-copy', '\/door'\]\);/, 'no menu on the check-in screen');
+assert.match(readFileSync('lib/page-chrome.ts', 'utf8'), /const SKIP = new Set\(\['\/', '\/scholarship-agreement', '\/annual-agreement', '\/waiver-copy', '\/door'\]\);/, 'no menu on the check-in screen');
 assert.match(readFileSync('app/roster/screen.html', 'utf8'), /<a href="\/door" id="doorLink" class="quiet" hidden>Door check-in iPad<\/a>/);
 assert.match(readFileSync('app/roster/screen.html', 'utf8'), /\$\('doorLink'\)\.hidden=data\.role!=='owner'/, 'the link is for the owner');
 const pass = readFileSync('app/pass/screen.html', 'utf8');

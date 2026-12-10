@@ -63,6 +63,7 @@ const worker = (() => {
         if (name.endsWith('/test-orders')) return {retireTestOrdersOnce: async () => {}};
         if (name.endsWith('/api')) return {RECORDED_HEADER: 'X-SWA-Error-Recorded'};
         if (name.endsWith('/coach-retention')) return {cleanupRemovedCoaches: async () => { cleanups++; if (cleanupFails) throw Error('D1 busy'); return {}; }};
+        if (name.endsWith('/stripe-webhook')) return {setAnnualEnds: async () => ({checked: 0, set: 0})};
         if (name.endsWith('/stripe-fees')) return {recordStripeFees: async () => { feeRuns++; return feeRun; }};
         if (name.endsWith('/backup-records')) return {clearStaleStaging: async () => { stagingRuns++; if (stagingFails) throw Error('staging cleanup failed'); }};
         throw Error('unexpected ' + name);

@@ -31,6 +31,9 @@ export async function cancelMembership(orderId: unknown, by: {userId: string; ro
   // A cancellation already asked for: cancel_at on a month-to-month membership. A membership from the earlier 12-month
   // plan carries its planned end there instead, and can still be canceled.
   if (m.payments_total === null && m.cancel_at) return {status: 409, error: `This membership is already canceled. ${m.wrestler_name} can practice through the end of the paid month.`};
+  // An annual membership (issue #488) is a 12-month agreement: a family asks the academy, whose cancellation terms are
+  // being set with the attorney. The owner can still cancel it here.
+  if (m.payments_total !== null && by.role === 'family') return {status: 409, error: 'An annual membership can’t be canceled online. Contact the academy to ask; your cancellation rights are in your signed agreement.'};
   const mode = m.livemode ? 'live' : 'test';
   const key = await storedStripeKeyFor(mode);
   if (!key) return {status: 503, error: 'Canceling online isn’t available right now. Nothing changed. Please try again in a few minutes, or tell the academy and they will cancel it for you.'};

@@ -159,13 +159,14 @@ await step('a refund in Stripe marks the walk-in refunded and takes Sam off that
   const roster = await api(owner, '/api/roster?date=' + ny(1));
   expect(!roster.body.sessions.some(s => s.entries.some(e => e.name === 'Sam Example')), 'still on roster after refund');
 });
-await step('a year paid upfront is refused at checkout and nothing is created (#210)', async () => {
+await step('the annual membership can be tried in test mode; a year paid upfront is never offered (#210, #488)', async () => {
   await family.goto(BASE + '/register'); await family.waitForSelector('#wrestlerChips [data-wrestler]');
-  // The annual membership (12 months billed monthly, #488) shows as coming soon and can't be chosen; no upfront year.
-  expect(await family.isDisabled('#plan-annual') && !(await family.$('[data-plan="annual"]')), 'no upfront plan on the register page');
+  // Stripe is in test mode with its test webhook set, so the annual membership (12 months billed monthly) can be chosen.
+  await waitText(family, '#plan-annual', /Test mode/);
+  expect(!(await family.isDisabled('#plan-annual')), 'annual is choosable in test mode');
   const r = await api(family, '/api/checkout', {source: 'membership', wrestlerId: 'w-sam', program: 'Intermediate', plan: 'annual', acceptTerms: true});
-  expect(r.status === 400 && /no longer offered/.test(r.body?.error), 'upfront checkout ' + JSON.stringify(r));
-  expect(sql("SELECT count(*) n FROM orders WHERE kind='annual'")[0].n === 0, 'no upfront order');
+  expect(r.status === 400 && /12-month commitment/.test(r.body?.error), 'annual checkout needs the commitment box ' + JSON.stringify(r));
+  expect(sql("SELECT count(*) n FROM orders WHERE kind='annual'")[0].n === 0 && !sql("SELECT id FROM orders WHERE pricing LIKE '%commitment%'").length, 'nothing created');
 });
 await step('family starts a month-to-month membership: the renewal terms beside the consent box, then a Stripe subscription checkout', async () => {
   await family.goto(BASE + '/register'); await family.waitForSelector('#wrestlerChips [data-wrestler]');
@@ -372,6 +373,39 @@ await step('with online payment open, a walk-in offers Pay online only; the acad
   const r = await api(family, '/api/checkout', {source: 'membership', wrestlerId: 'w-sam', program: 'Intermediate', plan: 'walkin', date: ny(3), practiceId, acceptTerms: true});
   expect(r.status === 409, 'checkout won’t charge for a practice already paid: ' + JSON.stringify(r.body));
   expect(!sql(`SELECT id FROM orders WHERE kind='walkin' AND status='pending' AND dates LIKE '%${ny(3)}%'`).length, 'no checkout was started');
+});
+
+await step('family buys an annual membership in test mode: the agreement, the commitment box, a signature, then 12 payments with the end set at Stripe (#488)', async () => {
+  // Sam's SWA Advanced year paid upfront (the late-upfront step above) is over, so Advanced is free to join again.
+  sql("UPDATE orders SET term_end='2020-01-01' WHERE id='late-upfront'");
+  await family.goto(BASE + '/register?plan=annual'); await family.waitForSelector('#wrestlerChips [data-wrestler]');
+  await family.selectOption('#program', 'Advanced'); await family.click('#nextButton');
+  await family.click('#plan-annual'); await waitText(family, '#price', /12 months/);
+  expect(await family.isHidden('#teamCodeField'), 'no team code for annual');
+  await family.click('#reviewButton'); await family.waitForSelector('#annualBox', {state: 'visible'});
+  await waitText(family, '#annualSummary', /12 monthly payments of \$200\.00[\s\S]*\$2,400\.00 in all[\s\S]*does not renew by itself/);
+  await waitText(family, '#annualText', /DRAFT for attorney review[\s\S]*Annual Membership Agreement/);
+  expect(await family.isHidden('#renewalTerms'), 'no month-to-month renewal wording on an annual membership');
+  await family.check('#acceptTerms');
+  expect(await family.isDisabled('#payButton'), 'no payment before the commitment box and the signature');
+  await family.check('#annualAck');
+  expect(await family.isDisabled('#payButton'), 'no payment before the signature');
+  await family.fill('#annualSigner', 'Pat Example');
+  if (SHOTS) await family.screenshot({path: `${SHOTS}/pay-review-annual.png`, fullPage: true});
+  await Promise.all([family.waitForURL(/checkout\.stripe\.com/, {timeout: 15000}), family.click('#payButton')]);
+  const o = sql("SELECT id,status,amount_cents,pricing,terms_accepted,stripe_session_id FROM orders WHERE pricing LIKE '%commitment%'")[0];
+  expect(o && o.status === 'pending' && o.amount_cents === 20000 && JSON.parse(o.pricing).commitment.months === 12, 'pending annual order ' + JSON.stringify(o));
+  expect(JSON.parse(o.terms_accepted).agreement.signer === 'Pat Example', 'the signed agreement is kept');
+  const r = await webhook('checkout.session.completed', {id: o.stripe_session_id, object: 'checkout.session', client_reference_id: o.id, metadata: {order_id: o.id}, payment_status: 'paid', amount_total: 20000, currency: 'usd', livemode: false, subscription: 'sub_rehearsal_annual', mode: 'subscription'});
+  expect(r.status === 200 && r.body.outcome === 'paid', 'annual webhook ' + JSON.stringify(r.body));
+  const s = sql(`SELECT * FROM subscriptions WHERE order_id='${o.id}'`)[0];
+  expect(s && s.payments_total === 12 && s.term_end === JSON.parse(o.pricing).commitment.end && s.cancel_at === s.term_end, 'annual subscription, end set at Stripe ' + JSON.stringify(s));
+  await family.goto(BASE + '/family'); await waitText(family, '#membershipCards', /Active annual membership/); await waitText(family, '#membershipCards', /Payments made\s*1 of 12/);
+  const c = await api(family, '/api/memberships', {action: 'cancel', orderId: o.id});
+  expect(c.status === 409 && /can’t be canceled online/.test(c.body?.error), 'no online cancel for annual ' + JSON.stringify(c));
+  // The signed copy opens on its own page (no scripts allowed there).
+  const page = await family.goto(BASE + '/annual-agreement?order=' + o.id);
+  expect(page.status() === 200 && /Pat Example, parent or guardian of Sam Example/.test(await family.locator('body').innerText()), 'the signed agreement opens');
 });
 
 // Last, because it disconnects Stripe (issue #255).

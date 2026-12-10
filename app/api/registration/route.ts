@@ -1,7 +1,7 @@
 import {env} from 'cloudflare:workers';
 import {verifiedAccount,accountReply,sameOrigin} from '../../../lib/account-auth';
 import {quoteMembership} from '../../../lib/quotes';
-import {checkoutKinds} from '../../../lib/checkout-config';
+import {annualSales, checkoutKinds, paymentOpen} from '../../../lib/checkout-config';
 import {registrationCatalog} from '../../../lib/registration-catalog';
 import {withApi} from '../../../lib/api';
 import {holidaysInMonth} from '../../../lib/holidays';
@@ -18,7 +18,8 @@ export const GET = withApi(GET_); async function GET_(request:Request){
  // onlineKinds: which of this page's plans can be paid online now, so the page speaks only about the plan chosen.
  const onlineKinds=[...checkoutKinds()].filter(k=>k==='walkin'||k==='monthly');
  // holidays: the month's U.S. federal holidays, shown on the calendar as a label only (issues #189, #365).
- return accountReply({...registrationCatalog(row?JSON.parse(row.payload):{},month,today),now,onlineKinds,holidays:holidaysInMonth(month)},200,auth.headers);
+ // annual: whether the annual membership can be chosen (issue #488): 'open', 'test' (test mode only) or 'closed'.
+ return accountReply({...registrationCatalog(row?JSON.parse(row.payload):{},month,today),now,onlineKinds,annual:annualSales(),holidays:holidaysInMonth(month)},200,auth.headers);
 }
 
 // Registration review is authorized on the server. A browser flag cannot grant approval.
@@ -32,6 +33,6 @@ export const POST = withApi(POST_); async function POST_(request:Request){
  const kinds=checkoutKinds(),quote=await quoteMembership(auth.user.id,input,{checkoutKinds:kinds});
  if(!quote.ok)return reply({error:quote.error,...(quote.extra??{})},quote.status);
  // Walk-ins are paid online; cash is paid to a coach at the door (#482, replacing the online cash booking of #248).
- return reply({review:quote.review,paymentsEnabled:!!quote.charge&&kinds.has(quote.charge.kind),// No cash option online (#482): a walk-in is paid online, or in cash at the door where a coach records it.
+ return reply({review:quote.review,paymentsEnabled:!!quote.charge&&paymentOpen(quote.charge.kind,!!(quote.review as any)?.annual),// No cash option online (#482): a walk-in is paid online, or in cash at the door where a coach records it.
  cashEnabled:false});
 }

@@ -27,7 +27,7 @@ type Wrestler = {id: string; name: string};
 
 const now = () => new Date().toISOString();
 
-export async function startCheckout(buyer: Buyer, wrestler: Wrestler, charge: Charge, origin: string, termsUrl: string): Promise<{orderId: string; url: string}> {
+export async function startCheckout(buyer: Buyer, wrestler: Wrestler, charge: Charge, origin: string, termsUrl: string, agreement?: Record<string, unknown>): Promise<{orderId: string; url: string}> {
   // A free booking (issue #476) is booked, not paid: the review offers Book instead of Pay online.
   if (charge.amountCents === 0) throw new CheckoutError(400, 'This is free, so there is nothing to pay online. Go back and choose Book.');
   if (charge.amountCents < MIN_CHARGE_CENTS) throw new CheckoutError(400, 'This item has no amount to pay online. Contact the academy.');
@@ -39,7 +39,8 @@ export async function startCheckout(buyer: Buyer, wrestler: Wrestler, charge: Ch
   await releaseStalePending(stripe, charge.dedupeKey);
 
   const id = crypto.randomUUID(), at = now();
-  const terms = JSON.stringify({url: termsUrl, acceptedAt: at, academyDate: academyToday()});
+  // An annual membership keeps the signed agreement with the order (issue #488).
+  const terms = JSON.stringify({url: termsUrl, acceptedAt: at, academyDate: academyToday(), ...(agreement ? {agreement} : {})});
   try {
     await env.DB!.prepare(
       `INSERT INTO orders(id,user_id,email,wrestler_id,wrestler_name,kind,program,item_id,item_label,dates,base_cents,discount_cents,amount_cents,currency,pricing,terms_accepted,status,dedupe_key,livemode,created_at,updated_at)
@@ -72,7 +73,9 @@ export async function startCheckout(buyer: Buyer, wrestler: Wrestler, charge: Ch
       // Month to month (decided Nov 13, 2026 on #2): Stripe charges the same amount every month, on the same day, until
       // the membership is canceled. The price is fixed at checkout, so a later price change never reaches it.
       ? {...common, mode: 'subscription', line_items: [{quantity: 1, price_data: {currency: 'usd', unit_amount: charge.amountCents, recurring: {interval: 'month'}, product_data: product}}],
-         subscription_data: {metadata: {order_id: id}, description: `${charge.itemLabel}, renews every month until canceled`}}
+         // Annual (#488): 12 monthly payments; the webhook sets the end at Stripe once the first payment is in.
+         subscription_data: {metadata: {order_id: id, ...(charge.pricing.commitment ? {annual: '12'} : {})}, description: charge.pricing.commitment
+           ? `${charge.itemLabel}, 12 monthly payments, ends ${(charge.pricing.commitment as any).end}` : `${charge.itemLabel}, renews every month until canceled`}}
       : {...common, mode: 'payment', line_items: [{quantity: 1, price_data: {currency: 'usd', unit_amount: charge.amountCents, product_data: product}}],
          payment_intent_data: {metadata: {order_id: id}}},
       {idempotencyKey: `order-${id}`});

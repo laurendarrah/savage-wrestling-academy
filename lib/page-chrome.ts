@@ -5,7 +5,7 @@
 // top bar (issue #261, lib/owner-shell.ts), including the owner dashboard at "/".
 import {OWNER_SHELL_HEADER, OWNER_SHELL_HEAD, ownerTabs, wrapOwnerBody} from './owner-shell';
 // The door check-in screen (issue #473) is left alone too: a wrestler at the iPad gets no menu or links to wander off to.
-const SKIP = new Set(['/', '/scholarship-agreement', '/waiver-copy', '/door']);
+const SKIP = new Set(['/', '/scholarship-agreement', '/annual-agreement', '/waiver-copy', '/door']);
 const HOMES = new Set(['/family', '/coach']);
 
 export function shouldDecorate(url: URL, contentType: string | null, ownerShell = false) {

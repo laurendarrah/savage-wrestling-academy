@@ -538,7 +538,8 @@ await step('no year paid upfront anywhere; a membership paid upfront before the 
   // The annual membership (12 months billed monthly, #488) shows as coming soon and can't be chosen until it opens.
   expect(await family.isDisabled('#plan-annual') && /Coming soon/.test(await family.innerText('#plan-annual')), 'annual membership: shown, not choosable');
   const refused = await api(family, '/api/registration', {wrestlerId: samId, program: 'Intermediate', plan: 'annual'});
-  expect(refused.status === 400 && /no longer offered/.test(refused.body.error), 'upfront year refused: ' + JSON.stringify(refused.body));
+  // Without Stripe's test webhook (this walkthrough has none) the annual membership can't be bought, even in test mode.
+  expect(refused.status === 400 && /annual membership isn’t open yet/.test(refused.body.error), 'annual refused while closed: ' + JSON.stringify(refused.body));
   await owner.goto(BASE + '/payments');
   await owner.waitForSelector('#kind option', {state: 'attached'});
   expect(!(await owner.$$eval('#kind option', os => os.some(o => o.value === 'annual'))), 'the owner cannot record a year paid upfront');

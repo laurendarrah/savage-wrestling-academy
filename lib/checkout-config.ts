@@ -7,7 +7,7 @@ import {env} from 'cloudflare:workers';
 // if CHECKOUT_KINDS still lists it.
 export const ONLINE_KINDS = ['walkin', 'monthly', 'event', 'live', 'lesson'] as const;
 
-type Env = Cloudflare.Env & {CHECKOUT_KINDS?: string; STRIPE_TEST_WEBHOOK_SECRET?: string; STRIPE_LIVE_WEBHOOK_SECRET?: string; STRIPE_MODE?: string};
+type Env = Cloudflare.Env & {CHECKOUT_KINDS?: string; STRIPE_TEST_WEBHOOK_SECRET?: string; STRIPE_LIVE_WEBHOOK_SECRET?: string; STRIPE_MODE?: string; ANNUAL_SALES?: string};
 
 // Test mode unless STRIPE_MODE is exactly "live" (issue #26). Live keys are only accepted in live mode.
 export type StripeMode = 'test' | 'live';
@@ -27,4 +27,20 @@ export function checkoutKinds(): ReadonlySet<string> {
   if (!webhookSecret(stripeMode())) return new Set();
   const wanted = (e.CHECKOUT_KINDS ?? '').split(',').map(s => s.trim()).filter(Boolean);
   return new Set(wanted.filter(k => (ONLINE_KINDS as readonly string[]).includes(k)));
+}
+
+// The annual membership (issue #488; Justin, Dec 10): 12 months billed monthly, sold as a monthly membership with a
+// 12-month commitment. Until the owner confirms the attorney's approval and ANNUAL_SALES=open is set on the Worker, it can
+// be bought only while Stripe is in test mode, so it can be tried with test cards and no real family can buy it.
+// 'open': for sale. 'test': Stripe is in test mode with its test webhook set, so it can be paid with test cards.
+// 'closed': live mode and not opened yet, or no test webhook to confirm a test payment.
+export function annualSales(): 'open' | 'test' | 'closed' {
+  if ((env as Env).ANNUAL_SALES === 'open') return 'open';
+  return stripeMode() === 'test' && !!webhookSecret('test') ? 'test' : 'closed';
+}
+// Whether online payment is open for a quoted purchase. The annual membership in test mode (issue #488) can be paid with
+// test cards before monthly memberships open online.
+export function paymentOpen(kind: string, annual: boolean): boolean {
+  if (checkoutKinds().has(kind)) return true;
+  return annual && annualSales() === 'test';
 }
