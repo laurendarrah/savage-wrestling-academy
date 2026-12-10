@@ -45,8 +45,21 @@ assert.doesNotMatch(decoratePage(page, '/calendar'), /swa-tabs|href="\/pass"/, '
 assert.match(topBar('/family'), /href="\/" aria-current="page">Home/, 'a home page marks Home as current');
 assert.doesNotMatch(topBar('/register'), /aria-current/);
 // The welcome page's bar (issue #534): its sections, Calendar, Sign in and a red Create account; the logo goes to /welcome.
-assert.match(topBar('/welcome'), /<header class="swa-bar swa-bar--welcome"><div class="swa-bar__inner"><a class="swa-bar__home" href="\/welcome"[\s\S]*<a class="swa-bar__jump" href="#programs">Programs<\/a><a class="swa-bar__jump" href="#memberships">Memberships<\/a><a class="swa-bar__jump" href="#events">Events<\/a><a class="swa-bar__jump" href="\/calendar">Calendar<\/a><a href="\/login">Sign in<\/a><a class="swa-bar__cta" href="\/login\?mode=signup">Create account<\/a>/);
-assert.match(topBar('/calendar'), /<a class="swa-bar__home" href="\/"/, 'other pages keep the logo going home');
+assert.match(topBar('/welcome'), /<header class="swa-bar swa-bar--welcome"><div class="swa-bar__inner"><a class="swa-bar__home" href="\/welcome"[\s\S]*<a class="swa-bar__jump" href="#programs">Programs<\/a><a class="swa-bar__jump" href="#memberships">Memberships<\/a><a class="swa-bar__jump" href="#events">Events<\/a><a class="swa-bar__jump" href="\/calendar">Calendar<\/a><a href="\/login" data-portal-guest>Sign in<\/a><a class="swa-bar__cta" href="\/login\?mode=signup" data-portal-guest>Create account<\/a>/);
+// The other public pages keep the same bar (issue #545): sections go back to the welcome page, the current page is marked,
+// Sign in and Create account carry data-portal-guest (swapped for My account when signed in, public/portal-bar.js).
+for (const path of ['/calendar', '/login', '/help', '/membership-terms']) {
+  const bar = topBar(path);
+  assert.match(bar, /<header class="swa-bar swa-bar--welcome"><div class="swa-bar__inner"><a class="swa-bar__home" href="\/welcome"/, path);
+  assert.match(bar, /href="\/welcome#programs">Programs<\/a><a class="swa-bar__jump" href="\/welcome#memberships">Memberships<\/a><a class="swa-bar__jump" href="\/welcome#events">Events<\/a>/, path);
+  assert.match(bar, /<a href="\/login" data-portal-guest[^>]*>Sign in<\/a><a class="swa-bar__cta" href="\/login\?mode=signup" data-portal-guest>Create account<\/a>/, path);
+}
+assert.match(topBar('/login'), /<a href="\/login" data-portal-guest aria-current="page">Sign in<\/a>/);
+assert.match(decoratePage(page, '/calendar'), /<script src="\/portal-bar\.js" defer><\/script><\/body>/, 'public pages swap in My account when signed in');
+assert.doesNotMatch(decoratePage(page, '/register'), /portal-bar\.js/);
+assert.match(topBar('/coach'), /<a class="swa-bar__home" href="\/"/, 'signed-in pages keep the logo going home');
+assert.doesNotMatch(topBar('/coach'), /Create account/);
+
 
 const u = p => new URL('https://x.test' + p);
 assert.equal(shouldDecorate(u('/family'), 'text/html; charset=utf-8'), true);
