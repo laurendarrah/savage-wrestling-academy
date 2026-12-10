@@ -27,7 +27,29 @@ vm.runInContext(`catalog.programs.push({id:'Advanced',name:'Competition Training
 assert.equal(el('reviewButton').disabled,false);assert.equal(el('approvalGate').hidden,true);assert.equal(el('description').textContent,'Competition');
 vm.runInContext(`approvals=[{id:'approval-test',wrestlerId:'kid',status:'pending'}];update()`,ctx);assert.equal(el('reviewButton').disabled,false);assert.equal(el('approvalGate').hidden,true);
 vm.runInContext(`approvals[0].status='declined';update()`,ctx);assert.equal(el('reviewButton').disabled,false);
-console.log('Passed: catalog privacy, prices, scheduled practices, holiday exclusions, no sample fallback, sign-in, monthly and walk-in review.');
+// One step at a time (issue #532): the open step, Next with the following step's name, finished steps folded with a summary.
+vm.runInContext(`goToStep(1)`,ctx);
+assert.equal(el('body1').hidden,false);assert.equal(el('body2').hidden,true);assert.equal(el('done1').hidden,true);assert.equal(el('done2').hidden,true);
+assert.equal(el('step3').hidden,true,'no practice step for flexible training');
+assert.equal(el('nextButton').hidden,false);assert.equal(el('reviewButton').hidden,true,'Review selection only on the last step');
+assert.equal(el('nextButton').textContent,'Next: how to train →');assert.equal(el('stepCount').textContent,'Step 1 of 3');
+vm.runInContext(`nextStep()`,ctx);
+assert.equal(el('body1').hidden,true);assert.equal(el('done1').hidden,false);assert.match(el('summary1').textContent,/ · Competition Training$/);
+assert.equal(el('body2').hidden,false);assert.equal(el('nextButton').hidden,true);assert.equal(el('reviewButton').hidden,false);
+assert.equal(el('stepCount').textContent,'Step 2 of 3 · then review and pay');
+// A walk-in adds the practice step; Review selection waits there until a practice is chosen.
+el('plan').value='walkin';el('plan').onchange();
+assert.equal(el('step3').hidden,false);assert.equal(el('nextButton').hidden,false);assert.equal(el('nextButton').textContent,'Next: choose your practice →');assert.equal(el('stepCount').textContent,'Step 2 of 4');
+vm.runInContext(`nextStep()`,ctx);
+assert.equal(el('body3').hidden,false);assert.equal(el('done2').hidden,false);assert.equal(el('summary2').textContent,'Walk-in: one practice');
+assert.equal(el('reviewButton').hidden,false);assert.equal(el('reviewButton').disabled,true,'no practice chosen yet');
+// Change opens an earlier step again; Next on a program that doesn't fit the grade says why and stays.
+vm.runInContext(`family.data.wrestlers[0].grade='3';goToStep(1);nextStep()`,ctx);
+assert.equal(el('body1').hidden,false,'stays on step 1');assert.equal(el('nextNote').hidden,false);assert.match(el('nextNote').textContent,/SWA Advanced is for grades 7–12\./);
+vm.runInContext(`family.data.wrestlers[0].grade='7';update()`,ctx);assert.equal(el('nextNote').hidden,true,'the reason goes once the step is fine');
+// Back from the review returns to the last step.
+el('plan').value='monthly';vm.runInContext(`back()`,ctx);assert.equal(el('body2').hidden,false);assert.equal(el('reviewButton').hidden,false);
+console.log('Passed: catalog privacy, prices, scheduled practices, holiday exclusions, no sample fallback, sign-in, monthly and walk-in review, one step at a time.');
 
 const {upgradeProgramNames}=compile('lib/program-names.ts');
 const original={programNamingVersion:1,programs:['Elementary','Intermediate','Advanced'].map((id,i)=>({id,name:'Old '+id,grades:'Old grades',description:'Old description',priceCents:12345+i,walkInPriceCents:4567+i})),seasons:[{program:'Intermediate',start:'2026-12-01'}],custom:'retained'};

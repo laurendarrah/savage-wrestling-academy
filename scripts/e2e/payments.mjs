@@ -83,7 +83,9 @@ await step('a test key that Stripe reports for another account is refused, and t
 });
 await step('family pays for a walk-in: checkout opens a Stripe session', async () => {
   await family.goto(BASE + '/register'); await family.waitForSelector('#wrestlerChips [data-wrestler]');
-  await family.click('#plan-walkin'); await family.selectOption('#program', 'Intermediate');
+  // One step at a time (#532): the program, Next, the plan, Next to the practice.
+  await family.selectOption('#program', 'Intermediate'); await family.click('#nextButton');
+  await family.click('#plan-walkin'); await family.click('#nextButton'); await family.waitForSelector('#body3:not([hidden])');
   // The walk-in calendar shows one month; on a month's last day "tomorrow" is on the next one, so turn the page first.
   await family.waitForSelector('[data-day]');
   if (ny(1).slice(0, 7) !== ny(0).slice(0, 7)) await family.click('#nextMonth');
@@ -167,8 +169,9 @@ await step('a year paid upfront is refused at checkout and nothing is created (#
 });
 await step('family starts a month-to-month membership: the renewal terms beside the consent box, then a Stripe subscription checkout', async () => {
   await family.goto(BASE + '/register'); await family.waitForSelector('#wrestlerChips [data-wrestler]');
-  await family.click('#plan-monthly'); await family.selectOption('#program', 'Intermediate');
-  await family.click('#reviewButton'); await family.waitForSelector('#acceptTerms', {state: 'visible'});
+  // One step at a time (#532): the program, Next, then flexible training is the last step before the review.
+  await family.selectOption('#program', 'Intermediate'); await family.click('#nextButton');
+  await family.click('#plan-monthly'); await family.click('#reviewButton'); await family.waitForSelector('#acceptTerms', {state: 'visible'});
   // NY GBL §527-a (issue #314): what it includes, the price, the monthly renewal and how to cancel, next to the box.
   await waitText(family, '#renewalTerms', /It costs \$200\.00 a month\. It renews automatically[\s\S]*until you cancel[\s\S]*cancel before your next billing day/);
   await waitText(family, '#termsLabel', /automatic monthly renewal described above/);
