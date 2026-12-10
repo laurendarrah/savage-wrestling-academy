@@ -45,59 +45,59 @@ function page(file, {fetch, search = '', hidden = []}) {
   const {el, calls, html} = page('app/welcome/screen.html', {fetch: async url => json(months[url.replace('/api/public-schedule', '')])});
   await settle();
   assert.deepEqual(calls.map(c => c.url), ['/api/public-schedule', '/api/public-schedule?month=2026-12'], 'this month and next month');
-  const cards = el('programs').innerHTML;
-  assert.match(cards, /<span class="grades" style="[^"]*">Grades K–6<\/span><h3>SWA Development<\/h3>/, 'grades fall back to the program rules, shown as a label above the name');
+  // The registration portal (issue #534): one card per program with its own Register button, the options families can
+  // buy, and the next three events. Everything from the settings.
+  const cards = el('programList').innerHTML;
+  assert.match(cards, /<span class="tag grades" style="[^"]*">Grades K–6<\/span><h3>SWA Development<\/h3>/, 'grades fall back to the program rules, shown as a label above the name');
   assert.doesNotMatch(cards, /class="swatch"/, 'no colour square that looks like a checkbox (issue #171)');
-  assert.match(cards, /\$200 a month, month to month/);
+  assert.match(cards, /<p class="price">\$200 a month · \$40 a walk-in<\/p>/);
   assert.doesNotMatch(cards, /upfront|2,400/, 'no year paid upfront (#210)');
-  assert.match(cards, /\$40 for a single walk-in practice/);
   // Weekly practice times on each card, from the published practices (issue #180).
   assert.match(cards, /SWA Development<\/h3><span class="times">Mon · 6:00–7:30 PM<\/span>/);
   assert.match(cards, /SWA Advanced<\/h3><span class="times">Tue · 3:00–4:30 PM<\/span>/, 'next month\'s practices count too');
   assert.match(cards, /\$225\.50 a month/, 'cents shown when the price has them');
-  // SWA Advanced (#527): no approval before joining. Its wording is in the program description only, which the owner
-  // edits (#529): no separate note under the card.
-  assert.doesNotMatch(cards, /class="note"|confirms the fit/, 'no note under a program card');
-  assert.doesNotMatch(cards, /needs coach approval/);
-  assert.match(cards, /">Grades 7–12<\/span><h3>SWA Advanced<\/h3>/);
-  // Coming up is one row in the hero (#282): the soonest session, with sessions at the same time sharing it.
-  const week = el('week').innerHTML;
-  // Since #425 each program has its own box in its color, so the two 6:00 PM practices are two boxes.
-  assert.equal(week, '<span class="lbl">Coming up<b class="today">Today</b></span><span class="swa-practice dark compact prog prog-development"><span class="swa-practice__name what">SWA Development practice</span><span class="swa-practice__time when">6:00 PM</span></span><span class="swa-practice dark compact prog prog-intermediate"><span class="swa-practice__name what">SWA Intermediate practice</span><span class="swa-practice__time when">6:00 PM</span></span><a href="/calendar">Full calendar →</a>', 'the test clock is Nov 30, so the session is today: the red Today line, and the box keeps the time');
-  assert.doesNotMatch(week, /2026-1|18:00/);
-  // Issue #423: every session today is listed, one box per time in order, under the one Today line; the same time shares a box.
+  // Coach approval shows only when the program's grades line asks for it; the tag keeps the grades.
+  assert.match(cards, /">Grades 7–12<\/span><h3>SWA Advanced<\/h3>[\s\S]*<p class="approval">Coach approval required<\/p>/);
+  assert.equal((cards.match(/class="approval"/g) || []).length, 1, 'only the program that asks for it');
+  assert.doesNotMatch(cards, /class="note"|confirms the fit/, 'no note under a program card (#529)');
+  // Each program has its own Register button.
+  assert.match(cards, /<a class="button primary" href="\/register\?program=Elementary" aria-label="Register for SWA Development">Register<\/a>/);
+  assert.equal((cards.match(/>Register<\/a>/g) || []).length, 3);
+  assert.equal(el('programList').className, 'grid three', 'three programs, three across on a wide screen');
+  // Options: month-to-month and walk-in, priced from the programs; the annual membership stays hidden until it opens.
+  const options = el('optionList').innerHTML;
+  assert.equal(el('memberships').hidden, false);
+  assert.match(options, /data-option="monthly"><h3>Month-to-month membership<\/h3><p class="sub">Flexible training<\/p><p class="price">From \$200 a month<\/p>/, 'From the lowest when the programs differ');
+  assert.match(options, /data-option="walkin"><h3>Walk-in<\/h3><p class="sub">One practice<\/p><p class="price">\$40 a practice<\/p>/);
+  assert.match(options, /href="\/register\?plan=monthly">Choose month-to-month<\/a>[\s\S]*href="\/register\?plan=walkin">Choose a walk-in<\/a>/);
+  assert.doesNotMatch(options, /data-option="annual"|Annual membership|Best value/, 'no annual membership while it is not for sale (#488)');
+  // Upcoming events: camps, clinics, events and extra practices, soonest first, never regular practices.
+  const events = el('eventList').innerHTML;
+  assert.match(events, /<span class="tag">Extra practice<\/span><h3>Friday Night Live<\/h3><p class="when">Fri, Dec 4<br>4:00 PM<\/p>[\s\S]*<h3>Winter camp<\/h3>/);
+  assert.doesNotMatch(events, /practice<\/h3>|NaN/, 'no regular practices, and no price when none is set');
+  assert.equal(el('eventState').hidden, true);
+  // The compact banner: Create account (red) and Sign in. The removed sections are gone.
+  assert.match(html, /<p class="eyebrow">Official Registration Portal<\/p>/);
+  assert.match(html, /<div class="actions"><a class="button primary" href="\/login\?mode=signup">Create account<\/a><a class="button quiet" href="\/login">Sign in<\/a><\/div>/);
+  assert.doesNotMatch(html, /Start registration|How to join|Visit the academy|Ways to train|Coming up|hero__media|savage-logo-256\.png/);
+  assert.match(html, /<p class="needs" id="needs">Every wrestler needs a completed registration and a current <a href="https:\/\/www\.usawmembership\.com"/);
+  // Once the annual membership is for sale, it comes first and stands out as the best value.
   {
-    const day = {...months[''], practices: [...months[''].practices, {id: 'Advanced:2026-11-30:19:30', program: 'Advanced', date: '2026-11-30', start: '19:30', end: '21:00'}],
-      liveClasses: [{id: 'fnl', name: 'Friday Night Live', date: '2026-11-30', start: '16:00'}], events: [{id: 'cl', name: 'Single-leg clinic', type: 'Clinic', dates: ['2026-11-30']}]};
-    const busy = page('app/welcome/screen.html', {fetch: async url => json(url.includes('month=') ? months['?month=2026-12'] : day)}); await settle();
-    const rows = busy.el('week').innerHTML;
-    assert.equal((rows.match(/<b class="today">Today<\/b>/g) || []).length, 1, 'one Today line');
-    // One box per time and program (#425), each in its program's color: White, Gray, Black, and the event red.
-    assert.deepEqual((rows.match(/class="swa-practice dark compact prog prog-[a-z]+"/g) || []).map(c => c.match(/prog-([a-z]+)"/)[1]), ['event', 'development', 'intermediate', 'advance', 'event'], 'five boxes in time order, each colored');
-    assert.match(rows, /prog-event"><span class="swa-practice__name what">Friday Night Live<\/span><span class="swa-practice__time when">4:00 PM<\/span>[\s\S]*prog-development"><span class="swa-practice__name what">SWA Development practice<\/span><span class="swa-practice__time when">6:00 PM<\/span>[\s\S]*prog-intermediate"><span class="swa-practice__name what">SWA Intermediate practice<\/span><span class="swa-practice__time when">6:00 PM<\/span>[\s\S]*prog-advance"><span class="swa-practice__name what">SWA Advanced practice<\/span><span class="swa-practice__time when">7:30 PM<\/span>[\s\S]*prog-event"><span class="swa-practice__name what">Single-leg clinic \(clinic\)<\/span><span class="swa-practice__time when">Time to be announced<\/span>/, 'in time order, a session without a time last');
-    // The colors come from the program tokens, with each color's own text color; black keeps a light outline.
-    for (const [k, tok] of [['development', 'development'], ['intermediate', 'intermediate'], ['advance', 'advance'], ['event', 'event']])
-      assert.match(busy.html, new RegExp(`html body \\.hero__next \\.swa-practice\\.prog-${k}\\{background:var\\(--swa-prog-${tok}\\);color:var\\(--swa-prog-${tok}-ink\\)\\}`), k);
-    assert.match(busy.html, /html body \.hero__next \.swa-practice\.prog\{border:1px solid rgba\(255,255,255,\.35\)\}/);
-    assert.match(busy.html, /html body \.hero__next \.swa-practice\.prog \.swa-practice__time\{color:inherit\}/, 'the time takes the box’s text color');
-    assert.doesNotMatch(rows, /Tue, Dec 1/, 'only today, not tomorrow');
-    assert.match(rows, /<a href="\/calendar">Full calendar →<\/a>$/);
-    assert.match(busy.html, /html body \.hero__next \.swa-practice\.compact \.swa-practice__time\{font-size:var\(--swa-t-20\)\}/, 'a smaller time when several are listed');
+    const open = page('app/welcome/screen.html', {fetch: async url => json({...months[url.replace('/api/public-schedule', '')], annualOpen: true})}); await settle();
+    assert.match(open.el('optionList').innerHTML, /^<article class="tile option is-featured" data-option="annual"><span class="tag best">Best value<\/span><h3>Annual membership<\/h3><p class="price">From \$200 a month for 12 months<\/p>/);
+    assert.equal(open.el('optionList').className, 'grid three');
   }
-  // The rest of the list is still computed (next month included), for the row to reach into December when November is over.
-  const groups = vm.runInContext('upcoming(__s,"2026-11-30",5)', Object.assign(page('app/welcome/screen.html', {fetch: async () => json({}, false)}).ctx, {__s: [months[''], months['?month=2026-12']]}));
-  assert.equal(JSON.stringify(groups.map(g => g.date + ' ' + g.items.map(i => i.title).join('+'))), JSON.stringify(['2026-11-30 SWA Development practice+SWA Intermediate practice', '2026-12-01 SWA Advanced practice', '2026-12-04 Friday Night Live', '2026-12-20 Winter camp (camp)']));
-  // One red button in the first screen: Join; Sign in is the quiet link. The mark lives in the top bar only.
-  assert.match(html, /<div class="actions"><a class="button primary" href="\/login\?mode=signup">Join the academy<\/a><a class="button quiet" href="\/login">Sign in<\/a><\/div>/);
-  assert.doesNotMatch(html, /savage-logo-256\.png/, 'no second mark in the hero');
-  assert.match(html, /<div class="hero__media" aria-hidden="true"><\/div>/, 'the photo slot for Phase 5');
-  // The programs are one comparison card with a switch on a phone; the first program shows until the switch is tapped.
-  assert.match(cards, /^<article class="program is-on" data-program="Elementary">/); assert.match(cards, /<article class="program" data-program="Intermediate">/);
-  assert.match(el('programSwitch').innerHTML, /<button type="button" data-program="Elementary" aria-pressed="true">Development<\/button><button type="button" data-program="Intermediate" aria-pressed="false">Intermediate<\/button>/);
-  assert.equal(el('programSwitch').hidden, false);
-  assert.match(cards, /<a class="button quiet" href="\/register\?program=Elementary">Choose SWA Development<\/a>/, 'a quiet Choose on each');
-  assert.doesNotMatch(cards, /primary/, 'the red button comes once, after the card');
-  assert.match(html, /<p class="compare-cta"><a class="button primary" href="\/login\?mode=signup">Start registration<\/a>/);
+  // No programs or events yet: a short line, and no options.
+  {
+    const empty = page('app/welcome/screen.html', {fetch: async url => json({...months[''], programs: [], practices: [], liveClasses: [], events: []})}); await settle();
+    assert.equal(empty.el('programState').hidden, false); assert.match(empty.el('programState').innerHTML, /listed here soon/);
+    assert.equal(empty.el('memberships').hidden, true); assert.match(empty.el('eventState').innerHTML, /No camps, clinics or events/);
+  }
+  // A failed load says so, with Try again.
+  {
+    const failed = page('app/welcome/screen.html', {fetch: async () => json({error: 'Down for a moment.'}, false)}); await settle();
+    assert.match(failed.el('programState').innerHTML, /Down for a moment\. Check your connection\.<br><button type="button" data-retry>Try again<\/button>/);
+  }
   assert.equal(vm.runInContext("nextMonth('2026-12')", page('app/welcome/screen.html', {fetch: async () => json({}, false)}).ctx), '2027-01');
 }
 

@@ -183,14 +183,14 @@ const wrestlers = [{id: 'w1', name: 'Sam Example', grade: '8'}, {id: 'w2', name:
   assert.match(w.el('list').innerHTML, /^<ul class="swa-rows"><li><div class="d">Mon, Jan 5<small>6:00 PM<\/small><\/div><div class="t">SWA Intermediate<small>Membership<\/small><\/div><div class="r">Practice<\/div><\/li>/);
 }
 
-// ---------- Welcome: the program switch on a phone ----------
+// ---------- Welcome: every program stacked on a phone, each with its Register (#534) ----------
 {
   const schedule = {month: '2026-11', today: '2026-11-09', programs: [{id: 'Elementary', name: 'SWA Development', monthlyCents: 20000, walkInCents: 4000}, {id: 'Intermediate', name: 'SWA Intermediate', monthlyCents: 20000, walkInCents: 4000}, {id: 'Advanced', name: 'SWA Advanced', monthlyCents: 20000, walkInCents: 4000}], practices: [], events: [], liveClasses: []};
   const p = page('app/welcome/screen.html', {fetch: async () => json(schedule)});
   await settle();
-  assert.equal(p.el('programSwitch').hidden, false);
-  assert.deepEqual([...p.el('programSwitch').innerHTML.matchAll(/data-program="(\w+)" aria-pressed="(\w+)"/g)].map(m => m[1] + ':' + m[2]), ['Elementary:true', 'Intermediate:false', 'Advanced:false']);
-  assert.equal((p.el('programs').innerHTML.match(/class="program is-on"/g) || []).length, 1, 'one column shows on a phone until the switch is tapped');
+  assert.equal((p.el('programList').innerHTML.match(/<article class="tile program"/g) || []).length, 3, 'every program shows, stacked on a phone');
+  assert.deepEqual([...p.el('programList').innerHTML.matchAll(/href="\/register\?program=(\w+)"/g)].map(m => m[1]), ['Elementary', 'Intermediate', 'Advanced']);
+  assert.doesNotMatch(p.html, /programSwitch/, 'no program switch any more');
 }
 
 // ---------- Public calendar: the doors and one Choose per day ----------
@@ -210,4 +210,4 @@ const wrestlers = [{id: 'w1', name: 'Sam Example', grade: '8'}, {id: 'w2', name:
   assert.doesNotMatch(p.el('calendar').innerHTML, /SWA Intermediate/);
 }
 
-console.log('Parent journey (#282): tab bar badge and Account tab, wrestler chips and plan segment, the booking and lesson receipts, the inbox captions, the pass with its next session, ten rows on the wrestler view, the welcome switch and the calendar doors');
+console.log('Parent journey (#282): tab bar badge and Account tab, wrestler chips and plan segment, the booking and lesson receipts, the inbox captions, the pass with its next session, ten rows on the wrestler view, the welcome program cards and the calendar doors');

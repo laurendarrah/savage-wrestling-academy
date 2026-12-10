@@ -9,6 +9,10 @@ export const dynamic='force-dynamic';
 export const LOGIN_PER_MINUTE=10,LOGIN_PER_HOUR=30,LOGIN_PER_ADDRESS=30,SESSION_ACTIONS_PER_ADDRESS=60;
 // One answer for a wrong password and an unconfirmed email (issue #274), so the sign-in page never says which
 // addresses have an account waiting for confirmation.
+// Where a new family was going when they signed up (issue #534): a program, plan, practice, event or lesson on
+// /register, /booking or /lesson, as public/registration-return.js keeps it. It is saved with the new account, so the
+// first sign-in after confirming the email goes back there on any device, and then it is forgotten.
+export function registrationPath(v:unknown){if(typeof v!=='string'||v.length>1500||!v.startsWith('/')||v.startsWith('//')||/[\\\r\n]/.test(v))return '';try{const u=new URL(v,'https://academy.invalid');return u.origin==='https://academy.invalid'&&['/register','/booking','/lesson'].includes(u.pathname)?u.pathname+u.search:''}catch{return ''}}
 export const LOGIN_FAILED='Email or password is incorrect. If you just signed up, confirm your email first.';
 export const GET = withApi(GET_); async function GET_(request:Request){
  const auth=await verifiedAccount(request),user=auth.user;
@@ -38,7 +42,8 @@ export const POST = withApi(POST_); async function POST_(request:Request){
  try{
  if(action==='logout'){const {error}=await auth.client.auth.signOut({scope:'local'});if(error&&error.status!==403)return reply({error:'Sign-out could not finish. Try again.'},502);return reply({ok:true})}
  if(action==='signup'){
- const {error}=await auth.client.auth.signUp({email,password:input.password,options:{emailRedirectTo:appOrigin()+'/auth/confirm'}});
+ const next=registrationPath(input.next);
+ const {error}=await auth.client.auth.signUp({email,password:input.password,options:{emailRedirectTo:appOrigin()+'/auth/confirm',...(next?{data:{registration_next:next}}:{})}});
  if(error)return reply({error:error.code==='over_email_send_rate_limit'?'Email limit reached. Please wait before trying again.':'Account creation could not finish. Check your details or try signing in.'},400);
  return reply({message:'Check your email to confirm your account, then return here to sign in. Not there in a few minutes? Check your Spam or Junk folder, or choose Didn’t get the confirmation email? on the sign-in page.'});
  }
@@ -53,6 +58,9 @@ export const POST = withApi(POST_); async function POST_(request:Request){
  // Someone invited as a coach gets coach access now and goes to coach home (issues #190, #392). If that could not
  // finish, the invite page says why.
  if(role==='family'&&data.user.email_confirmed_at&&await hasOpenInvite(data.user.email))return reply({redirect:await acceptOpenInvite(data.user).catch(()=>false)?'/coach':'/coach-join'});
+ // A family's first sign-in after signing up from a program, plan or event goes back to it (issue #534), once.
+ const next=role==='family'?registrationPath(data.user.user_metadata?.registration_next):'';
+ if(next){try{await auth.client.auth.updateUser({data:{registration_next:null}})}catch{}return reply({redirect:next,registration:true})}
  // The password is the whole sign-in (issues #306, #347): everyone goes straight to their own home.
  return reply({redirect:roleDestination(role)});
  }

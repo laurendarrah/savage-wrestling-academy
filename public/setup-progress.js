@@ -9,6 +9,12 @@
   const PAGES = ['/family', '/waiver', '/consent', '/register'];
   const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
   const COMPLETE = 'All steps complete — you’re ready to train!';
+  // Choose training leads to the program, plan or practice the family picked before signing up (issue #534), when this
+  // browser remembers one (public/registration-return.js).
+  function stepHref(href) {
+    const saved = root.SavageReturn && typeof root.SavageReturn.peek === 'function' ? root.SavageReturn.peek() : '';
+    return href === '/register' && saved.startsWith('/register') ? saved : href;
+  }
 
   // The bar's markup for a progress answer, or '' when nothing should show.
   function html(p, here) {
@@ -23,7 +29,7 @@
       const label = '<span class="sp-mark" aria-hidden="true">' + (s.done ? '✓' : i + 1) + '</span><span class="sp-name">' + esc(s.title) + '</span>'
         + '<span class="sp-sr"> — ' + (s.done ? 'done' : 'still to do') + '</span>';
       const isHere = here && s.href.split('#')[0] === here;
-      const body = isHere ? '<span class="sp-step">' + label + '</span>' : '<a class="sp-step" href="' + esc(s.href) + '">' + label + '</a>';
+      const body = isHere ? '<span class="sp-step">' + label + '</span>' : '<a class="sp-step" href="' + esc(stepHref(s.href)) + '">' + label + '</a>';
       return '<li class="sp-' + state + '"' + (isHere ? ' aria-current="step"' : '') + '>' + body + '</li>';
     }).join('');
     return head + '<div class="sp-bar" role="progressbar" aria-label="Registration progress" aria-valuemin="0" aria-valuemax="' + total

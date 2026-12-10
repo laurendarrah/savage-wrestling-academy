@@ -393,20 +393,43 @@ await step('owner publishes a waiver; family is blocked until they sign it on /w
 const phoneAs = async name => { const ctx = await browser.newContext({viewport: {width: 390, height: 844}, deviceScaleFactor: SHOTS ? 3 : 1, isMobile: true, hasTouch: true});
   if (name) { const c = sessionCookie(name, AUTH); await ctx.addCookies([{name: c.name, value: c.value, url: BASE}]); }
   const p = await ctx.newPage(); p.on('pageerror', e => onPageError(p, e)); return p; };
-await step('a signed-out visitor lands on the welcome page with programs, steps and what is coming up', async () => {
+await step('a signed-out visitor lands on the registration portal: programs with Register, the options, upcoming events (#534)', async () => {
   const visitor = await phoneAs(null);
   await visitor.goto(BASE + '/'); expect(new URL(visitor.url()).pathname === '/welcome', 'signed-out home should be /welcome, got ' + visitor.url());
+  await at(visitor, '.portal', /Official Registration Portal[\s\S]*Savage Wrestling Academy[\s\S]*Register for wrestling programs, memberships, camps, clinics, and special events\./);
   await waitText(visitor, '#programs', /SWA Development[\s\S]*SWA Intermediate[\s\S]*SWA Advanced/);
-  await waitText(visitor, '#programs', /\$200 a month[\s\S]*\$40 for a single walk-in practice/);
+  await waitText(visitor, '#programs', /\$200 a month · \$40 a walk-in/);
   // The SWA Advanced wording is in its description, which the owner edits; no separate note (#529).
   await waitText(visitor, '#programs', /experienced varsity wrestlers[\s\S]*a coach confirms the fit at the first practice and may move a wrestler to SWA Intermediate/);
   expect(!(await visitor.$('#programs .note')), 'no separate note under a program card');
-  await waitText(visitor, '#week', /practice/);
-  expect(!/\d{4}-\d{2}-\d{2}|\d{2}:\d{2}(?! [AP]M)/.test(await visitor.locator('#week').innerText()), 'coming up reads like "Mon, Nov 9 · 6:00 PM"');
-  expect(await visitor.getAttribute('a:has-text("Join the academy")', 'href') === '/login?mode=signup', 'join link');
-  expect(await visitor.getAttribute('main a[href="/login"], .actions a[href="/login"]', 'href') === '/login', 'sign-in link');
+  expect(await visitor.locator('#programList a.button.primary', {hasText: 'Register'}).count() >= 3, 'a Register button on each program');
+  // Options families can buy now: month-to-month and walk-in; the annual membership stays hidden until it is for sale.
+  await at(visitor, '#memberships', /Month-to-month membership[\s\S]*\$200 a month[\s\S]*Walk-in[\s\S]*\$40 a practice/);
+  expect(!(await visitor.$('[data-option="annual"]')), 'no annual option while it is not for sale');
+  // Upcoming events: camps, clinics, events and Friday Night Live, then the full calendar.
+  await at(visitor, '#events', /Upcoming events/); await visitor.waitForSelector('#eventList .event');
+  expect(await visitor.locator('#eventList .event').count() <= 3, 'at most three events');
+  expect(!/\d{4}-\d{2}-\d{2}|\d{2}:\d{2}(?! [AP]M)/.test(await visitor.locator('#eventList').innerText()), 'events read like "Mon, Nov 9" and "6:00 PM"');
+  expect(await visitor.getAttribute('#events a:has-text("View full calendar")', 'href') === '/calendar', 'one View full calendar');
+  await at(visitor, '#needs', /USA Wrestling membership/);
+  await at(visitor, 'footer.site-foot', /20 Railroad St[\s\S]*Directions[\s\S]*Main academy website[\s\S]*Terms and conditions[\s\S]*© \d{4} Savage Wrestling Academy/);
+  expect(await visitor.getAttribute('.portal .actions a.button.primary', 'href') === '/login?mode=signup', 'Create account');
+  expect(await visitor.getAttribute('.portal .actions a[href="/login"]', 'href') === '/login', 'Sign in');
+  expect(await visitor.isVisible('.swa-bar__cta') && !(await visitor.isVisible('.swa-bar__jump')), 'on a phone the bar keeps Sign in and Create account');
   const over = await visitor.evaluate(() => document.documentElement.scrollWidth - 390); expect(over <= 1, `/welcome scrolls sideways by ${over}px`);
   if (SHOTS) await visitor.screenshot({path: `${SHOTS}/phone-welcome.png`, fullPage: true});
+  // Tablet and desktop: no sideways scroll; the bar's section links show on a desktop and scroll to their sections.
+  for (const [width, height, name] of [[768, 1024, 'tablet'], [1280, 900, 'desk']]) {
+    await visitor.setViewportSize({width, height}); await visitor.waitForTimeout(150);
+    const side = await visitor.evaluate(w => document.documentElement.scrollWidth - w, width); expect(side <= 1, `/welcome scrolls sideways by ${side}px at ${width}px`);
+    if (SHOTS) await visitor.screenshot({path: `${SHOTS}/${name}-welcome.png`, fullPage: true});
+  }
+  expect(await visitor.isVisible('.swa-bar__jump[href="#memberships"]'), 'Memberships in the bar on a desktop');
+  await visitor.click('.swa-bar__jump[href="#events"]'); await visitor.waitForFunction(() => location.hash === '#events');
+  // Register while signed out: sign-in keeps the program, so the family comes back to it.
+  await visitor.click('#programList a[href="/register?program=Intermediate"]'); await visitor.waitForURL(/\/login\?next=/);
+  expect(decodeURIComponent(new URL(visitor.url()).searchParams.get('next')) === '/register?program=Intermediate', 'sign-in keeps the chosen program: ' + visitor.url());
+  expect(await visitor.evaluate(() => globalThis.SavageReturn?.peek()) === '/register?program=Intermediate', 'remembered for after sign-in or sign-up');
   await visitor.context().close();
 });
 await step('the owner\'s first sign-in goes straight to the dashboard: a password is the whole sign-in (#306, #347)', async () => {
@@ -1024,10 +1047,10 @@ await step('the owner adds himself as a coach, opens Coach view and posts an ope
 await step('a visitor sees the fixed welcome, programs, sign-in and the academy\'s address; the team page and the website editor are gone', async () => {
   const visitor = await phoneAs(null);
   await visitor.goto(BASE + '/'); expect(new URL(visitor.url()).pathname === '/welcome', 'signed-out home is still /welcome');
-  await at(visitor, 'h1', /Savage Wrestling Academy/); await at(visitor, '.lede', /Wrestling for kindergarten through 12th grade/);
+  await at(visitor, 'h1', /Savage Wrestling Academy/); await at(visitor, '.lede', /Register for wrestling programs/);
   await at(visitor, '#programs', /SWA Development/);
   expect(await visitor.isVisible('.actions a[href="/login"]'), 'sign in stays on the home page');
-  await at(visitor, '#visit', /20 Railroad St, Huntington Station, NY 11746/);
+  await at(visitor, 'footer.site-foot', /20 Railroad St, Huntington Station, NY 11746/);
   expect((await visitor.getAttribute('link[rel=canonical]', 'href')) === BASE + '/welcome', 'canonical address from APP_ORIGIN');
   expect(!(await visitor.locator('a[href="/team"]').count()) && !(await visitor.locator('.teaser, .herolink').count()), 'no team link or teaser');
   expect(!/Lee Tran|Ten years coaching|Sam Example/.test(await visitor.content()), 'no coach or wrestler named on the welcome page');
