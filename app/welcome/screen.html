@@ -43,6 +43,7 @@ html body .wcard .push .button{width:100%;justify-content:center;min-height:48px
 /* Options: the annual membership, when it is for sale, stands out as the best value. */
 .option.is-featured{border:2px solid var(--swa-red);box-shadow:var(--swa-shadow)}
 .best{background:var(--swa-red);color:#fff}
+.soon{background:var(--swa-ink);color:#fff}
 .option .sub{color:var(--swa-muted);font-weight:600;font-size:var(--swa-t-15)}
 .terms{margin:var(--swa-s-12) 0 0;font-size:var(--swa-t-15)}
 /* Events */
@@ -123,12 +124,13 @@ function programCard(p,schedules=[],today=''){
   +'<p class="push"><a class="button primary" href="/register?program='+encodeURIComponent(p.id)+'" aria-label="Register for '+esc(p.name)+'">Register</a></p></article>'}
 // The price of an option across the programs: one price, or "From" the lowest.
 function fromPrice(list,unit){const c=list.filter(x=>x!=null);if(!c.length)return '';const low=Math.min(...c);return (c.every(x=>x===low)?'':'From ')+money(low)+' '+unit}
-// The options families can buy now (issue #534): only what the academy offers. The annual membership (issue #488) shows
-// only once it is for sale (annualOpen), as the best value; month-to-month and walk-in show when a program has that
-// price. Prices come from the programs; the terms page has the cancellation rules.
+// The training options (issue #534): month-to-month and walk-in show when a program has that price. The annual membership
+// (issue #488) shows with its perks on both this page and Register (issue #536; Justin, Dec 10: "put annual on both"):
+// marked Coming soon, not choosable, until it is for sale (annualOpen); then first, as the best value, with its button.
+// Prices come from the programs; the terms page has the cancellation rules.
 function optionCards(programs,annualOpen){
  const monthly=fromPrice(programs.map(p=>p.monthlyCents),'a month'),walk=fromPrice(programs.map(p=>p.walkInCents),'a practice'),cards=[];
- if(annualOpen&&monthly)cards.push('<article class="wcard option is-featured" data-option="annual"><span class="tag best">Best value</span><h3>Annual membership</h3><p class="price">'+esc(monthly)+' for 12 months</p><ul><li>12-month commitment, billed monthly</li><li>Every scheduled practice in your program</li><li>Free Friday Night Live</li><li>10% off camps and clinics</li><li>10% sibling discount</li><li>Members-only opportunities</li></ul><p class="push"><a class="button primary" href="/register?plan=annual">Choose annual</a></p></article>');
+ if(monthly)cards.push('<article class="wcard option'+(annualOpen?' is-featured':' is-soon')+'" data-option="annual">'+(annualOpen?'<span class="tag best">Best value</span>':'<span class="tag soon">Coming soon</span>')+'<h3>Annual membership</h3><p class="price">'+esc(monthly)+' for 12 months</p><ul><li>12-month commitment, billed monthly</li><li>Every scheduled practice in your program</li><li>Free Friday Night Live</li><li>10% off camps and clinics</li><li>10% sibling discount</li><li>Members-only opportunities</li></ul><p class="push">'+(annualOpen?'<a class="button primary" href="/register?plan=annual">Choose annual</a>':'<span class="button is-full" aria-disabled="true">Coming soon</span>')+'</p></article>');
  if(monthly)cards.push('<article class="wcard option" data-option="monthly"><h3>Month-to-month membership</h3><p class="sub">Flexible training</p><p class="price">'+esc(monthly)+'</p><ul><li>Monthly recurring payments</li><li>No annual commitment: cancel future months anytime</li><li>Every scheduled practice in your program</li></ul><p class="push"><a class="button" href="/register?plan=monthly">Choose month-to-month</a></p></article>');
  if(walk)cards.push('<article class="wcard option" data-option="walkin"><h3>Walk-in</h3><p class="sub">One practice</p><p class="price">'+esc(walk)+'</p><ul><li>Single-practice registration</li><li>No recurring payments</li><li>No membership commitment</li></ul><p class="push"><a class="button" href="/register?plan=walkin">Choose a walk-in</a></p></article>');
  return cards.join('')}

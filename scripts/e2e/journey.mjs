@@ -405,7 +405,9 @@ await step('a signed-out visitor lands on the registration portal: programs with
   expect(await visitor.locator('#programList a.button.primary', {hasText: 'Register'}).count() >= 3, 'a Register button on each program');
   // Options families can buy now: month-to-month and walk-in; the annual membership stays hidden until it is for sale.
   await at(visitor, '#memberships', /Month-to-month membership[\s\S]*\$200 a month[\s\S]*Walk-in[\s\S]*\$40 a practice/);
-  expect(!(await visitor.$('[data-option="annual"]')), 'no annual option while it is not for sale');
+  // The annual membership shows as coming soon, with its perks and no button, until it is for sale (#536).
+  await at(visitor, '[data-option="annual"]', /Coming soon[\s\S]*Annual membership[\s\S]*Free Friday Night Live/);
+  expect(!(await visitor.$('a[href="/register?plan=annual"]')), 'annual is not choosable yet');
   // Upcoming events: camps, clinics, events and Friday Night Live, then the full calendar.
   await at(visitor, '#events', /Upcoming events/); await visitor.waitForSelector('#eventList .event');
   expect(await visitor.locator('#eventList .event').count() <= 3, 'at most three events');
