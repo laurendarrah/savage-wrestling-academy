@@ -89,7 +89,7 @@ html body .cal .cal-item .vh{position:absolute;width:1px;height:1px;margin:-1px;
 <div id="payArea" class="confirm"><button class="primary" id="pay" disabled>Confirm and pay</button><label class="check"><input type="checkbox" id="acceptTerms"> <span>I have read the <a href="/membership-terms#lessons" target="_blank" rel="noopener">refund policy</a>.</span></label></div>
 <div id="notOpen" hidden><p class="calm">Online payment for lessons isn’t open yet. Tell the academy you want this spot and they’ll be in touch about how to pay. Nothing is reserved until the academy records your payment.</p><div id="interestBox"><button class="primary" id="interestButton" type="button">Tell the academy I want this</button><p class="contact-line" id="contactLine">Or reach the academy at 20 Railroad St, Huntington Station, NY 11746 · <a href="mailto:savagewrestlingclub@gmail.com">savagewrestlingclub@gmail.com</a></p></div></div><div id="interestDone" class="interest-done" hidden></div>
 <div id="requestArea" class="confirm" hidden><button class="primary" id="requestGroup">Ask for this private group</button><p class="calm">Nothing is charged now. You get an invite link to send to the families you want in the group. Each family pays the academy for their own wrestler, and each spot is confirmed once the academy records that payment.</p></div></section>
-</main><script>
+</main><script src="/registration-return.js"></script><script>
 const $=id=>document.getElementById(id),esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money=c=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(c/100);
 const clock=t=>{const [h,m]=t.split(':').map(Number);return (h%12||12)+':'+String(m).padStart(2,'0')+' '+(h<12?'AM':'PM')};
@@ -327,7 +327,7 @@ if(typeof MutationObserver==='function')new MutationObserver(()=>{const t=$('sta
   const ways=['one','group','request'].filter(p=>c[p].length);if(!path&&ways.length===1&&!(data.mine||[]).length)path=ways[0];
   if(path==='request'&&!kind)kind=defaultKind();
   if(!/Invite|invite/.test($('status').textContent))$('status').textContent='';
-  render();
+  render();globalThis.SavageReturn?.arrived?.();
   if(path==='join')check();
  }catch(e){$('status').textContent=e.message}
 })();

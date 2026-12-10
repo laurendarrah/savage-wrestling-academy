@@ -25,13 +25,18 @@ const FAMILY_PAGES = new Set(['/family', '/family/calendar', '/register', '/book
 export function familyPage(pathname: string) { return FAMILY_PAGES.has(pathname); }
 const current = (pathname: string, href: string) => (href === pathname || (href === '/' && HOMES.has(pathname)) ? ' aria-current="page"' : '');
 
+// The welcome page is the registration portal (issue #534): its bar jumps to the page's Programs, Memberships and
+// Events, then Calendar, Sign in and a red Create account. On a phone the bar keeps Sign in and Create account; the
+// sections are right below.
+const WELCOME_LINKS = '<a class="swa-bar__jump" href="#programs">Programs</a><a class="swa-bar__jump" href="#memberships">Memberships</a><a class="swa-bar__jump" href="#events">Events</a>'
+  + '<a class="swa-bar__jump" href="/calendar">Calendar</a><a href="/login">Sign in</a><a class="swa-bar__cta" href="/login?mode=signup">Create account</a>';
 export function topBar(pathname: string) {
-  const family = familyPage(pathname), at = (href: string) => current(pathname, href);
-  const links = family
+  const family = familyPage(pathname), welcome = pathname === '/welcome', at = (href: string) => current(pathname, href);
+  const links = welcome ? WELCOME_LINKS : family
     ? `<a href="/"${at('/')}>Home</a><a href="/family/calendar"${at('/family/calendar')}>Calendar</a>${ENTRY_PASSES ? `<a href="/pass"${at('/pass')}>Pass</a>` : ''}<a href="/inbox"${at('/inbox')}>Messages<span class="swa-bar__badge" data-inbox-badge hidden></span></a>`
     : `<a href="/calendar"${at('/calendar')}>Calendar</a><a href="/"${at('/')}>Home</a>`;
-  return `<header class="swa-bar${family ? ' swa-bar--family' : ''}"><div class="swa-bar__inner">`
-    + '<a class="swa-bar__home" href="/" aria-label="Savage Wrestling Academy home"><img src="/brand/savage-logo-128.png" alt="" width="40" height="40"><span class="swa-bar__word">SAVAGE</span></a>'
+  return `<header class="swa-bar${family ? ' swa-bar--family' : welcome ? ' swa-bar--welcome' : ''}"><div class="swa-bar__inner">`
+    + `<a class="swa-bar__home" href="${welcome ? '/welcome' : '/'}" aria-label="Savage Wrestling Academy home"><img src="/brand/savage-logo-128.png" alt="" width="40" height="40"><span class="swa-bar__word">SAVAGE</span></a>`
     + `<nav class="swa-bar__links" aria-label="Site">${links}</nav>`
     + '</div></header>';
 }

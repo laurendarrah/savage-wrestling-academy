@@ -1,140 +1,98 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><!--slot:head--><link rel="stylesheet" href="/responsive.css"><style>
-/* The welcome page (issue #196; redesign Phase 2, issue #282): the hero on the texture with a photo slot ready for
-   Phase 5, one red button in the first screen, the next session as one row in the hero, the programs as one comparison
-   card (one row on a desk, issue #454; a switch on a phone), then the steps, the team and the visit details.
-   Design pass (issue #340), after the academy's own posts: the next session in the hero is the practice box (a thin
-   outline with the red bar on its left, the session in caps and the time larger under it), with one red "Today" line
-   when it is today; section titles carry a thin rule; the page's columns line up with the hero's. */
-body{margin:0;background:var(--swa-ground);color:var(--swa-ink)}
-.hero{position:relative;color:#fff;padding:var(--swa-s-48) 16px;border-bottom:2px solid var(--swa-red);overflow:hidden}
-.hero .in,main{max-width:var(--swa-width-wide);margin:0 auto}
-.hero .in{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--swa-s-32);align-items:center}
-/* The photo slot (Phase 5 drops a photograph in here; until then the texture shows through) */
-.hero__media{display:none;min-height:320px;border-radius:var(--swa-r-card);background:rgba(255,255,255,.04);border:1px solid var(--swa-dark-line)}
-.hero__media.has-photo{display:block;background-size:cover;background-position:center}
-.eyebrow{color:var(--swa-silver);margin:0}
-/* The academy's name on one line (issue #417): no width cap, and a size that follows the screen so the 24 letters fit
-   from a phone up; on the narrowest screens it may still wrap rather than run off the side. */
-html body .hero h1{margin:var(--swa-s-8) 0 var(--swa-s-12);color:#fff;font-size:clamp(24px,7.6vw,64px);overflow-wrap:anywhere;max-width:none;text-wrap:nowrap}
-@supports not (text-wrap:nowrap){html body .hero h1{white-space:nowrap}}
-@media(max-width:340px){html body .hero h1{text-wrap:balance;white-space:normal}}
-.hero p.lede{margin:0 0 var(--swa-s-24);color:#E4E7EB;font-size:var(--swa-t-20);max-width:44ch;line-height:1.4}
-.actions{display:flex;flex-wrap:wrap;gap:var(--swa-s-8) var(--swa-s-16);align-items:center}
-html body .actions a.button{min-height:var(--swa-h-big);padding:0 var(--swa-s-32);display:inline-flex;align-items:center;text-decoration:none}
-html body .actions a.button.quiet{color:#fff;min-height:44px;padding:0 var(--swa-s-8);text-decoration-color:rgba(255,255,255,.5)}
-html body .actions a.button.quiet:hover{color:var(--swa-silver)}
-.herolink{display:inline-flex;align-items:center;min-height:44px;margin-top:var(--swa-s-8);color:var(--swa-silver)!important;font-weight:700;font-size:var(--swa-t-13);letter-spacing:1.4px;text-transform:uppercase;text-decoration:none}
-.herolink:hover{color:#fff!important}
-/* Coming up: one row in the hero */
-.hero__next{display:flex;flex-direction:column;align-items:flex-start;gap:var(--swa-s-8);margin:var(--swa-s-24) 0 0;padding-top:var(--swa-s-16);border-top:1px solid var(--swa-dark-line);font-size:var(--swa-t-15);color:#D7DBE0;max-width:440px}
-.hero__next .lbl{font-weight:700;font-size:var(--swa-t-13);letter-spacing:1.6px;text-transform:uppercase;color:var(--swa-silver)}
-.hero__next .lbl .today{display:block;margin-top:2px;color:var(--swa-red-on-dark);font-size:var(--swa-t-20);letter-spacing:1.2px;line-height:1.2}
-.hero__next .swa-practice{display:block;align-self:stretch}
-.hero__next .swa-practice__name,.hero__next .swa-practice__time{display:block}
-html body .hero__next .swa-practice__time{font-size:var(--swa-t-29);color:#fff}
-/* Several sessions today (issue #423): one box per time, in order, with a smaller time so the list stays short. */
-html body .hero__next .swa-practice.compact .swa-practice__time{font-size:var(--swa-t-20)}
-/* Each box in its program's color (issue #425): White, Gray and Black as on the calendar, events in the event red. A thin
-   light outline keeps the black box visible on the dark hero; the text takes the color's own ink. */
-html body .hero__next .swa-practice.prog{border:1px solid rgba(255,255,255,.35)}
-html body .hero__next .swa-practice.prog-development{background:var(--swa-prog-development);color:var(--swa-prog-development-ink)}
-html body .hero__next .swa-practice.prog-intermediate{background:var(--swa-prog-intermediate);color:var(--swa-prog-intermediate-ink)}
-html body .hero__next .swa-practice.prog-advance{background:var(--swa-prog-advance);color:var(--swa-prog-advance-ink)}
-html body .hero__next .swa-practice.prog-women{background:var(--swa-prog-women);color:var(--swa-prog-women-ink)}
-html body .hero__next .swa-practice.prog-event{background:var(--swa-prog-event);color:var(--swa-prog-event-ink)}
-html body .hero__next .swa-practice.prog .swa-practice__time{color:inherit}
-.hero__next .what{overflow-wrap:anywhere}
-html body .hero__next a{display:inline-flex;align-items:center;min-height:44px;color:#fff;font-weight:600;white-space:nowrap}
-/* The page's column starts where the hero's text does */
-main{max-width:calc(var(--swa-width-wide) + 32px);padding:var(--swa-s-32) 16px 56px;display:flex;flex-direction:column;gap:var(--swa-s-48)}
-/* A section title with a thin rule under it */
-html body main>section.plain>h2{padding-bottom:var(--swa-s-8);border-bottom:1px solid #D5D8DD}
-html body #programs>.empty{padding:var(--swa-s-16)}
-main>section{display:flex;flex-direction:column;gap:var(--swa-s-16)}
-html body main>section.plain{background:none;border:0;border-radius:0}
-h2{margin:0}
-/* Programs: one comparison card */
-.compare-switch{max-width:100%}
-html body .compare{display:grid;grid-template-columns:1fr;gap:0;padding:0;overflow:hidden}
-.program{padding:var(--swa-s-16);display:flex;flex-direction:column;gap:var(--swa-s-8);min-width:0}
-.program h3{margin:0;font-size:var(--swa-t-20)}
-.program p{margin:0;font-size:var(--swa-t-15);color:var(--swa-muted)}
-.program .times{font-weight:600;font-size:var(--swa-t-15);color:var(--swa-ink)}
-.program .times::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--swa-ink);margin-right:8px;vertical-align:1px}
-/* A program with no practices published yet says so, quietly (issue #231). */
-.program .times.soon{font-weight:600;color:var(--swa-muted)}
-.program .times.soon::before{background:none;box-shadow:inset 0 0 0 1.5px var(--swa-muted)}
-.grades{align-self:flex-start;font-size:12px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;padding:5px 10px;border-radius:999px}
-.program .prices{display:flex;flex-direction:column;gap:2px;margin-top:auto;padding-top:var(--swa-s-8);border-top:1px solid var(--swa-line)}
-.program .price{font-weight:600;font-size:var(--swa-t-15)}
-.program .note{border-left:3px solid var(--swa-red);padding-left:10px;font-size:var(--swa-t-13)}
-html body .program a.button.quiet{align-self:flex-start;min-height:44px;padding:0;font-size:var(--swa-t-15);text-decoration-color:var(--swa-line)}
-.compare-cta{margin:0;display:flex;flex-wrap:wrap;gap:var(--swa-s-8) var(--swa-s-16);align-items:center}
-html body .compare-cta a.button{min-height:var(--swa-h-big);padding:0 var(--swa-s-32);display:inline-flex;align-items:center;text-decoration:none}
-.compare-cta span{font-size:var(--swa-t-15);color:var(--swa-muted)}
-@media (max-width:759px){html body .compare .program:not(.is-on){display:none}}
-@media (min-width:760px){.compare-switch{display:none}html body .compare{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}.program{padding:var(--swa-s-24)}.program+.program{border-left:1px solid var(--swa-line)}}
-.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));padding:0;margin:0;counter-reset:s;background:var(--swa-surface);border:1px solid var(--swa-hair);border-radius:var(--swa-r-card);overflow:hidden;box-shadow:var(--swa-shadow)}
-.steps li{list-style:none;padding:18px 20px;border-top:1px solid var(--swa-line);margin-top:-1px;display:flex;flex-direction:column;gap:4px;counter-increment:s}
-.steps li::before{content:counter(s);font-family:var(--swa-display);font-weight:800;font-size:32px;line-height:1;color:var(--swa-red)}
-.steps li span{font-size:var(--swa-t-15);color:var(--swa-muted)}
-footer{color:var(--swa-muted);font-size:var(--swa-t-15);text-align:center;padding:0 16px 32px}
-/* The owner's website content (issue #196): mission, a look at the team, visit details. */
-html body main>section.mission{border-left:4px solid var(--swa-red);display:grid;grid-template-columns:minmax(0,220px) minmax(0,1fr);gap:8px 32px;align-items:start}
-html body .mission h2{color:var(--swa-red);margin:0}
-.mission__text p{margin:0 0 12px;font-size:clamp(19px,2.4vw,23px);line-height:1.5;color:var(--swa-ink);overflow-wrap:anywhere}
-.mission__text p:last-child{margin:0}
-html body main>section.teaser{background:var(--swa-texture);color:#fff;border:0;border-bottom:2px solid var(--swa-red);padding:clamp(22px,4vw,36px)}
-.teaser__in{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:20px 36px;align-items:center}
-html body .teaser .eyebrow{color:var(--swa-silver);margin:0 0 6px}
-html body .teaser h2{color:#fff;margin:0}
-.teaser__count{margin:6px 0 0;color:#C9CED4}
-.teaser__names{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
-.teaser__names li{display:flex;align-items:center;gap:10px;font-weight:700;overflow-wrap:anywhere}
-/* The team row's initials (Phase 5 swaps these for photographs: a .mono with a background-image) */
-.mono{flex:none;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--swa-dark-2);color:#fff;border:2px solid var(--swa-red);font-family:var(--swa-display);font-weight:800;font-size:14px;letter-spacing:.5px;background-size:cover;background-position:center}
-html body .teaser a.button{min-height:50px;padding:0 22px;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;white-space:nowrap;background:transparent;color:#fff;border-color:rgba(255,255,255,.4);box-shadow:none}
-html body .teaser a.button:hover{border-color:#fff;color:#fff}
-.visit__card{padding:18px 22px;display:flex;flex-wrap:wrap;gap:12px 40px}
-.visit__line{margin:0;display:flex;flex-direction:column;overflow-wrap:anywhere}
-.visit__label{font-size:12px;font-weight:700;letter-spacing:1.4px;text-transform:uppercase;color:var(--swa-muted)}
-@media (min-width:900px){.hero .in:has(.hero__media.has-photo){grid-template-columns:minmax(0,7fr) minmax(0,5fr)}.hero .in:has(.hero__media.has-photo) .hero__media{display:block}}
-@media (max-width:760px){html body main>section.mission{grid-template-columns:1fr}.teaser__in{grid-template-columns:1fr}html body .teaser a.button{width:100%}}
-@media (max-width:640px){.hero{padding:var(--swa-s-32) 16px}main{gap:var(--swa-s-32)}html body .actions a.button.primary{flex:1 1 auto;justify-content:center}}
-/* Membership perks (issue #485, Justin's list of Dec 3): two across on a wide screen. */
-.perks{list-style:none;padding:0;margin:var(--swa-s-12) 0 0;display:grid;gap:var(--swa-s-12)}.perks li{background:var(--swa-surface);border:1px solid var(--swa-line);border-radius:var(--swa-r-card);padding:var(--swa-s-16);line-height:1.45}.perks strong{display:block;font-size:var(--swa-t-17);margin-bottom:4px}
-@media (min-width:760px){.perks{grid-template-columns:1fr 1fr}.perks.options{grid-template-columns:1fr 1fr 1fr}}
-/* Ways to train (issue #488): annual membership, flexible training and walk-in. "Coming soon" until annual opens. */
-.perks.options{margin-bottom:var(--swa-s-24)}.soon{display:inline-block;margin-left:4px;font-weight:700;color:var(--swa-red,#c8102e)}.soon[hidden]{display:none}
+/* The welcome page is the academy's registration portal (issue #534; Justin, Dec 10), not its marketing website: a
+   compact banner, the programs with their own Register buttons, the membership and training options families can buy,
+   the next three events, one line on what every wrestler needs, and the footer. Everything shown comes from the
+   owner's settings through /api/public-schedule; nothing about programs, prices or events is written here. Black,
+   white, gray and red, with red for the main calls to action. Phone first: one column, then two, then the full row. */
+html body{background:var(--swa-ground)}
+main{max-width:var(--swa-width-wide);margin:0 auto;padding:0 16px var(--swa-s-32);display:flex;flex-direction:column;gap:var(--swa-s-32)}
+html body main>section{margin:0;padding:0;scroll-margin-top:84px}
+html body main h2{margin:0 0 4px;font-family:var(--swa-display);font-weight:800;font-size:var(--swa-t-29);line-height:1.05;text-transform:uppercase;letter-spacing:.3px}
+.section-lede{margin:0 0 var(--swa-s-16);color:var(--swa-muted);max-width:62ch}
+/* The banner: compact, so the programs start in the first screen. */
+.portal{background:var(--swa-dark-0,#0D0D0F);color:#fff;padding:var(--swa-s-24) 16px;margin:0 0 var(--swa-s-24)}
+.portal .in{max-width:var(--swa-width-wide);margin:0 auto}
+.portal .eyebrow{margin:0 0 6px;font-weight:700;font-size:var(--swa-t-13);letter-spacing:1.6px;text-transform:uppercase;color:var(--swa-red-on-dark,#FF5A5F)}
+/* The academy's name on one line from 320px up (issue #417's measured size), capped lower so the banner stays compact. */
+html body .portal h1{margin:0;max-width:none;color:#fff;font-family:var(--swa-display);font-weight:800;text-transform:uppercase;font-size:clamp(24px,7.6vw,52px);line-height:1;letter-spacing:.3px;white-space:nowrap;text-wrap:nowrap}
+.portal .lede{margin:8px 0 var(--swa-s-16);color:var(--swa-dark-text,#D6D9DE);font-size:var(--swa-t-17);max-width:56ch}
+.portal .actions{display:flex;flex-wrap:wrap;gap:10px}
+html body .portal .actions a.button{min-height:48px}
+html body .portal .actions a.button.quiet{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.55)}
+html body .portal .actions a.button.quiet:hover{background:rgba(255,255,255,.08)}
+/* Cards: one size and style for programs, options and events. */
+.grid{display:grid;grid-template-columns:1fr;gap:var(--swa-s-16)}
+.wcard{background:var(--swa-surface);border:1px solid var(--swa-hair);border-radius:var(--swa-r-card);box-shadow:var(--swa-shadow-sm);padding:var(--swa-s-16) var(--swa-s-16) var(--swa-s-16);display:flex;flex-direction:column;gap:8px;min-width:0;overflow-wrap:anywhere}
+html body .wcard h3{margin:0;font-family:var(--swa-display);font-weight:800;font-size:var(--swa-t-24);line-height:1.05;text-transform:uppercase;letter-spacing:.2px}
+.wcard p{margin:0;line-height:1.45}
+.wcard .push{margin-top:auto;padding-top:8px}
+html body .wcard .push .button{width:100%;justify-content:center;min-height:48px}
+.wcard ul{margin:0;padding:0 0 0 1.1em;line-height:1.45}.wcard li{margin:0 0 4px}
+.tag{align-self:flex-start;display:inline-block;padding:3px 10px;border-radius:999px;font-size:var(--swa-t-13);font-weight:700;letter-spacing:.2px}
+.price{font-weight:700;font-size:var(--swa-t-17)}
+.muted{color:var(--swa-muted)}
+/* Program cards: the program's color as the top edge and the grade tag (white, gray, black, red). */
+.program{border-top:6px solid var(--prog,var(--swa-ink))}
+.program[data-program=Elementary]{--prog:var(--swa-prog-development-line,#C9CCD2)}
+.program[data-program=Intermediate]{--prog:var(--swa-prog-intermediate)}
+.program[data-program=Advanced]{--prog:var(--swa-prog-advance)}
+.program[data-program=Womens]{--prog:var(--swa-prog-women)}
+.times{display:block;font-weight:600}
+.times.soon{color:var(--swa-muted);font-weight:500}
+.approval{font-weight:600;color:var(--swa-warn-ink,#7A4B00)}
+/* Options: the annual membership, when it is for sale, stands out as the best value. */
+.option.is-featured{border:2px solid var(--swa-red);box-shadow:var(--swa-shadow)}
+.best{background:var(--swa-red);color:#fff}
+.option .sub{color:var(--swa-muted);font-weight:600;font-size:var(--swa-t-15)}
+.terms{margin:var(--swa-s-12) 0 0;font-size:var(--swa-t-15)}
+/* Events */
+.event .when{font-weight:700}
+.event .tag{background:var(--swa-prog-event,#E7B416);color:var(--swa-prog-event-ink,#141416)}
+.event .elig{font-size:var(--swa-t-15);color:var(--swa-ink-2,#2A2B30)}
+html body .wcard .button.is-full{background:var(--swa-surface-2);color:var(--swa-muted);border-color:var(--swa-hair);cursor:default;pointer-events:none}
+.more{margin:var(--swa-s-16) 0 0}
+/* The one line on what every wrestler needs. */
+.needs{margin:0;padding:12px 16px;border-left:4px solid var(--swa-ink);background:var(--swa-surface);border-radius:var(--swa-r-control);font-size:var(--swa-t-15);line-height:1.45}
+.needs a{color:inherit;text-decoration:underline}
+/* Loading, empty and error states. */
+.state{padding:var(--swa-s-16);background:var(--swa-surface);border:1px dashed var(--swa-hair);border-radius:var(--swa-r-card);color:var(--swa-muted)}
+.state[hidden]{display:none}
+.state button{margin-top:10px}
+main>section[hidden]{display:none}
+/* The footer: logo, address and directions, contact, the main website and terms, the copyright. */
+.site-foot{background:var(--swa-dark-0,#0D0D0F);color:var(--swa-dark-text,#D6D9DE);padding:var(--swa-s-24) 16px calc(var(--swa-s-24) + env(safe-area-inset-bottom,0px))}
+.site-foot__in{max-width:var(--swa-width-wide);margin:0 auto;display:grid;gap:var(--swa-s-16)}
+.site-foot__logo{display:inline-flex;align-items:center;gap:10px;color:#fff;font-family:var(--swa-display);font-weight:800;font-size:var(--swa-t-20);text-transform:uppercase;text-decoration:none}
+.site-foot__cols{display:grid;grid-template-columns:1fr;gap:var(--swa-s-12)}
+.site-foot__cols p{margin:0;line-height:1.6}
+.site-foot a{color:#fff}
+.site-foot__label{display:block;font-size:var(--swa-t-13);font-weight:700;letter-spacing:1.2px;text-transform:uppercase;color:var(--swa-dark-muted,#9AA0A8)}
+.site-foot__copy{margin:0;font-size:var(--swa-t-13);color:var(--swa-dark-muted,#9AA0A8)}
+@media (min-width:640px){.grid.two,.grid.three,.grid.four{grid-template-columns:1fr 1fr}.site-foot__cols{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (min-width:1000px){.grid.three{grid-template-columns:repeat(3,minmax(0,1fr))}.grid.four{grid-template-columns:repeat(4,minmax(0,1fr))}.portal{padding:var(--swa-s-32) 16px}}
+@media (prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
 </style></head><body>
-<section class="hero" aria-labelledby="welcomeHeading"><div class="in"><div class="hero__text">
-<p class="eyebrow">Huntington Station, NY</p>
+<section class="portal" aria-labelledby="welcomeHeading"><div class="in">
+<p class="eyebrow">Official Registration Portal</p>
 <h1 id="welcomeHeading"><!--slot:headline--></h1>
 <p class="lede"><!--slot:intro--></p>
-<div class="actions"><a class="button primary" href="/login?mode=signup">Join the academy</a><a class="button quiet" href="/login">Sign in</a></div>
-<!--slot:herolink-->
-<p class="hero__next" id="week"><span class="lbl">Coming up</span><span class="what">Loading the schedule…</span></p>
-</div><div class="hero__media" aria-hidden="true"></div></div></section>
+<div class="actions"><a class="button primary" href="/login?mode=signup">Create account</a><a class="button quiet" href="/login">Sign in</a></div>
+</div></section>
 <main>
-<!--slot:mission-->
-<section class="plain" aria-labelledby="programsTitle"><h2 id="programsTitle">Programs</h2><div class="swa-seg compare-switch" id="programSwitch" role="group" aria-label="Program" hidden></div><div class="compare card" id="programs"><p class="muted">Loading the programs…</p></div><p class="compare-cta"><a class="button primary" href="/login?mode=signup">Start registration</a><span>Create your account, add your wrestler, choose a program.</span></p></section>
-<section class="plain" aria-labelledby="perksTitle"><h2 id="optionsTitle">Ways to train</h2><ul class="perks options"><li><strong>Annual membership</strong> – 12 months, billed monthly. Every practice in your program, plus the member perks below. <span class="soon" data-annual-soon>Coming soon.</span></li><li><strong>Flexible training</strong> – Billed monthly with no commitment: cancel future months anytime. Every practice in your program, without the member perks.</li><li><strong>Walk-in</strong> – Pay for one practice at a time. No commitment and no member perks.</li></ul><h2 id="perksTitle">Annual membership perks</h2><p>Being a member of Savage Wrestling Academy comes with more than just world-class wrestling instruction. Annual members receive the following exclusive benefits:</p><ul class="perks"><li><strong>FREE Friday Night Live</strong> – Additional live wrestling and competitive match experience at no extra cost.</li><li><strong>10% Off Camps &amp; Clinics</strong> – Save on all SWA-hosted camps and clinics.</li><li><strong>10% Sibling Discount</strong> – Receive a discount on each additional sibling’s annual membership.</li><li><strong>Exclusive Members-Only Opportunities</strong> – Access to special training sessions, guest clinicians, events and other exclusive wrestling opportunities.</li></ul></section>
-<section class="plain" aria-labelledby="joinTitle"><h2 id="joinTitle">How to join</h2>
-<ol class="steps">
-<li><b>Create your account</b><span>Sign up with your email address, then confirm it from the email we send you.</span></li>
-<li><b>Add your wrestler</b><span>Enter their grade and their USA Wrestling card number and expiration date.</span></li>
-<li><b>Sign the waiver</b><span>When the academy asks for a waiver, sign it once for each wrestler, right on your phone.</span></li>
-<li><b>Choose training</b><span>Choose a membership or a single walk-in practice, then pay to confirm your spot.</span></li>
-</ol>
-<p>Every wrestler needs a current <a href="https://www.usawmembership.com" target="_blank" rel="noopener">USA Wrestling card</a> before they can book. <a href="/calendar">See the full calendar →</a></p>
-</section>
-<!--slot:team-->
-<!--slot:visit-->
+<section id="programs" class="plain" aria-labelledby="programsTitle"><h2 id="programsTitle">Wrestling programs</h2><p class="section-lede">Choose a program to register. Programs match grades.</p>
+<div class="grid" id="programList"></div><p class="state" id="programState" role="status">Loading the programs…</p></section>
+<section id="memberships" class="plain" aria-labelledby="optionsTitle" hidden><h2 id="optionsTitle">Membership &amp; training options</h2><p class="section-lede">How your wrestler trains. You pick the program when you register.</p>
+<div class="grid" id="optionList"></div><p class="terms"><a href="/membership-terms">Membership, cancellation and refund terms</a></p></section>
+<section id="events" class="plain" aria-labelledby="eventsTitle"><h2 id="eventsTitle">Upcoming events</h2><p class="section-lede">Camps, clinics, Friday Night Live and special sessions.</p>
+<div class="grid three" id="eventList"></div><p class="state" id="eventState" role="status">Loading the events…</p>
+<p class="more"><a class="button" href="/calendar">View full calendar</a></p></section>
+<p class="needs" id="needs">Every wrestler needs a completed registration and a current <a href="https://www.usawmembership.com" target="_blank" rel="noopener">USA Wrestling membership</a> before their first practice.</p>
 </main>
-<footer>Savage Wrestling Academy · Huntington Station, NY</footer>
+<!--slot:footer-->
 <script>
 const $=id=>document.getElementById(id),esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-// Program colors from the shared tokens (public/savage.css), as on the calendar: Development white, Intermediate gray, Advanced black.
+// Program colors from the shared tokens (public/savage.css), as on the calendar: Development white, Intermediate gray,
+// Advanced black, Women's freestyle red.
 const swatch={Elementary:'background:var(--swa-prog-development);color:var(--swa-prog-development-ink);box-shadow:inset 0 0 0 1.5px var(--swa-prog-development-line)',Intermediate:'background:var(--swa-prog-intermediate);color:var(--swa-prog-intermediate-ink)',Advanced:'background:var(--swa-prog-advance);color:var(--swa-prog-advance-ink)',Womens:'background:var(--swa-prog-women);color:var(--swa-prog-women-ink)'};
 // Program grades follow lib/program-approval.ts; the academy's own wording is used when it has one.
 const GRADES={Elementary:'Grades K–6',Intermediate:'Grades 7–12',Advanced:'Grades 7–12',Womens:'Grades 7–12 · Girls'};
@@ -143,69 +101,70 @@ const money=c=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',mi
 const clock=t=>{const m=/^(\d{1,2}):(\d{2})/.exec(String(t||''));if(!m)return '';const h=Number(m[1]);return (h%12||12)+':'+m[2]+' '+(h<12?'AM':'PM')};
 const dayLabel=d=>new Date(d+'T12:00:00Z').toLocaleDateString('en-US',{timeZone:'UTC',weekday:'short',month:'short',day:'numeric'});
 const nextMonth=ym=>{const [y,m]=ym.split('-').map(Number);return m===12?(y+1)+'-01':y+'-'+String(m+1).padStart(2,'0')};
-// Program cards come from the academy's own settings, so names and prices are always current.
-// When a program practises, from the published practices (issue #180): "Mon, Wed & Fri · 6:00–7:30 PM", one line per time slot.
 const DAY=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],ORDER=[1,2,3,4,5,6,0];
 function span(a,b){const x=clock(a),y=clock(b);if(!x||!y)return x;return x.slice(-2)===y.slice(-2)?x.slice(0,-3)+'–'+y:x+'–'+y}
+// When a program practises, from the published practices (issue #180): "Mon, Wed & Fri · 6:00–7:30 PM", one line per time.
 function weeklyTimes(id,schedules,today){
  const slots=new Map();
  for(const d of schedules)for(const p of d.practices||[])if(p.program===id&&p.date>=today){const k=p.start+'|'+(p.end||'');if(!slots.has(k))slots.set(k,new Set());slots.get(k).add(new Date(p.date+'T12:00:00Z').getUTCDay())}
  const first=days=>Math.min(...[...days].map(d=>ORDER.indexOf(d)));
  return [...slots].sort((a,b)=>first(a[1])-first(b[1])||a[0].localeCompare(b[0])).map(([k,days])=>{const [st,en]=k.split('|'),names=ORDER.filter(d=>days.has(d)).map(d=>DAY[d]);return (names.length>1?names.slice(0,-1).join(', ')+' & '+names.at(-1):names[0])+' · '+span(st,en)})
 }
-// One line per weekly time, or "Practice times coming soon" until the academy publishes practices (issue #231).
 function timesLines(times){return times.length?times.map(t=>'<span class="times">'+esc(t)+'</span>').join(''):'<span class="times soon">Practice times coming soon</span>'}
-// One column of the comparison card (issue #282): the grade band, the name, when it practises, one sentence, the two
-// prices and a quiet Choose. The first program is the one shown on a phone until the switch is tapped.
-function programCard(p,schedules=[],today='',on=false){
- const grades=String(p.grades||GRADES[p.id]||'').replace(/\s*·\s*Coach approval required/i,'');
- const prices=[p.monthlyCents!=null?money(p.monthlyCents)+' a month, month to month':'',p.walkInCents!=null?money(p.walkInCents)+' for a single walk-in practice':''].filter(Boolean);
- return '<article class="program'+(on?' is-on':'')+'" data-program="'+esc(p.id)+'">'+(grades?'<span class="grades" style="'+(swatch[p.id]||'background:var(--swa-prog-event);color:var(--swa-prog-event-ink)')+'">'+esc(grades)+'</span>':'')+'<h3>'+esc(p.name)+'</h3>'+timesLines(weeklyTimes(p.id,schedules,today))+(p.description?'<p>'+esc(p.description)+'</p>':'')+'<div class="prices">'+prices.map(x=>'<span class="price">'+esc(x)+'</span>').join('')+'</div>'+'<a class="button quiet" href="/register?program='+encodeURIComponent(p.id)+'">Choose '+esc(p.name)+'</a></article>'}
-// The phone switch: one button per program; tapping one shows its column.
-function renderSwitch(programs){const sw=$('programSwitch');sw.hidden=programs.length<2;sw.innerHTML=programs.map((p,i)=>'<button type="button" data-program="'+esc(p.id)+'" aria-pressed="'+(i===0)+'">'+esc(p.name.replace(/^SWA /,''))+'</button>').join('')}
-function showProgram(id){document.querySelectorAll('#programs .program').forEach(a=>a.classList.toggle('is-on',a.dataset.program===id));document.querySelectorAll('#programSwitch button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.program===id)))}
-if(typeof document.addEventListener==='function')document.addEventListener('click',e=>{const b=e.target&&e.target.closest?e.target.closest('#programSwitch [data-program]'):null;if(b)showProgram(b.dataset.program)});
-// The next sessions from today, soonest first: practices, extra practices and the first day of each event.
-function upcoming(schedules,today,limit=6){
- const items=[],seen=new Set(),programs=schedules[0]?.programs||[];
+const gridClass=n=>'grid'+(n>=4?' four':n===3?' three':n===2?' two':'');
+// One program (issue #534): its color, grades, name, practice times, description, prices, coach approval when its grades
+// line asks for it, and its own Register button. Signed out, Register goes through sign-in and comes back here.
+function programCard(p,schedules=[],today=''){
+ const raw=String(p.grades||GRADES[p.id]||''),approval=/coach approval/i.test(raw),grades=raw.replace(/\s*·\s*Coach approval required/i,'');
+ const prices=[p.monthlyCents!=null?money(p.monthlyCents)+' a month':'',p.walkInCents!=null?money(p.walkInCents)+' a walk-in':''].filter(Boolean);
+ return '<article class="wcard program" data-program="'+esc(p.id)+'">'+(grades?'<span class="tag grades" style="'+(swatch[p.id]||'background:var(--swa-prog-event);color:var(--swa-prog-event-ink)')+'">'+esc(grades)+'</span>':'')
+  +'<h3>'+esc(p.name)+'</h3>'+timesLines(weeklyTimes(p.id,schedules,today))+(p.description?'<p>'+esc(p.description)+'</p>':'')
+  +(approval?'<p class="approval">Coach approval required</p>':'')+(prices.length?'<p class="price">'+esc(prices.join(' · '))+'</p>':'')
+  +'<p class="push"><a class="button primary" href="/register?program='+encodeURIComponent(p.id)+'" aria-label="Register for '+esc(p.name)+'">Register</a></p></article>'}
+// The price of an option across the programs: one price, or "From" the lowest.
+function fromPrice(list,unit){const c=list.filter(x=>x!=null);if(!c.length)return '';const low=Math.min(...c);return (c.every(x=>x===low)?'':'From ')+money(low)+' '+unit}
+// The options families can buy now (issue #534): only what the academy offers. The annual membership (issue #488) shows
+// only once it is for sale (annualOpen), as the best value; month-to-month and walk-in show when a program has that
+// price. Prices come from the programs; the terms page has the cancellation rules.
+function optionCards(programs,annualOpen){
+ const monthly=fromPrice(programs.map(p=>p.monthlyCents),'a month'),walk=fromPrice(programs.map(p=>p.walkInCents),'a practice'),cards=[];
+ if(annualOpen&&monthly)cards.push('<article class="wcard option is-featured" data-option="annual"><span class="tag best">Best value</span><h3>Annual membership</h3><p class="price">'+esc(monthly)+' for 12 months</p><ul><li>12-month commitment, billed monthly</li><li>Every scheduled practice in your program</li><li>Free Friday Night Live</li><li>10% off camps and clinics</li><li>10% sibling discount</li><li>Members-only opportunities</li></ul><p class="push"><a class="button primary" href="/register?plan=annual">Choose annual</a></p></article>');
+ if(monthly)cards.push('<article class="wcard option" data-option="monthly"><h3>Month-to-month membership</h3><p class="sub">Flexible training</p><p class="price">'+esc(monthly)+'</p><ul><li>Monthly recurring payments</li><li>No annual commitment: cancel future months anytime</li><li>Every scheduled practice in your program</li></ul><p class="push"><a class="button" href="/register?plan=monthly">Choose month-to-month</a></p></article>');
+ if(walk)cards.push('<article class="wcard option" data-option="walkin"><h3>Walk-in</h3><p class="sub">One practice</p><p class="price">'+esc(walk)+'</p><ul><li>Single-practice registration</li><li>No recurring payments</li><li>No membership commitment</li></ul><p class="push"><a class="button" href="/register?plan=walkin">Choose a walk-in</a></p></article>');
+ return cards.join('')}
+// The next three events from today, soonest first (issue #534): camps, clinics and events by their next day, and each
+// date of Friday Night Live and other extra practices. Past, archived and disabled ones never reach the page.
+function nextEvents(schedules,today,annualOpen,limit=3){
+ const items=[],seen=new Set();
  for(const d of schedules){
-  for(const p of d.practices||[])if(p.date>=today&&!seen.has('p'+p.id)){seen.add('p'+p.id);items.push({date:p.date,start:p.start,title:(programs.find(x=>x.id===p.program)?.name||p.program)+' practice',color:swatch[p.program],prog:p.program})}
-  for(const l of d.liveClasses||[])if(l.date>=today&&!seen.has('l'+l.id+l.date)){seen.add('l'+l.id+l.date);items.push({date:l.date,start:l.start,title:l.name,color:'background:var(--swa-prog-event)',prog:'event'})}
-  // An event day shows its own time (issue #189), or "Time to be announced" until the owner sets one.
-  for(const e of d.events||[]){const first=(e.dates||[]).find(x=>x>=today);if(first&&!seen.has('e'+e.id)){seen.add('e'+e.id);const t=(e.schedule||[]).find(x=>x.date===first);items.push({date:first,start:t?t.start:'',tba:!t,title:e.name+(e.type?' ('+e.type.toLowerCase()+')':''),color:'background:var(--swa-prog-event)',prog:'event'})}}
+  for(const e of d.events||[]){const left=(e.dates||[]).filter(x=>x>=today);if(!left.length||seen.has('e'+e.id))continue;seen.add('e'+e.id);const t=(e.schedule||[]).find(x=>x.date===left[0]);
+   const price=[e.cents!=null?money(e.cents)+(e.dates.length>1?' for all '+e.dates.length+' days':''):'',e.dayCents!=null?money(e.dayCents)+' a day':''].filter(Boolean).join(' · ');
+   items.push({date:left[0],start:t?t.start:'',time:t?span(t.start,t.end):'Time to be announced',days:left.length,type:e.type,name:e.name,price,elig:[e.gradeRange,e.membersOnly?(annualOpen?'Annual members only':'Members only'):''].filter(Boolean).join(' · '),full:e.full,href:'/booking?type=event&id='+encodeURIComponent(e.id)})}
+  for(const l of d.liveClasses||[]){if(l.date<today||seen.has('l'+l.id+l.date))continue;seen.add('l'+l.id+l.date);
+   const price=l.nonMemberCents==null?'':l.nonMemberCents===0?'Free':money(l.nonMemberCents)+(annualOpen&&l.memberCents!=null&&l.memberCents<l.nonMemberCents?(l.memberCents===0?' · free for annual members':' · '+money(l.memberCents)+' annual members'):'');
+   items.push({date:l.date,start:l.start,time:span(l.start,l.end),days:1,type:'Extra practice',name:l.name,price,elig:l.gradeRange||'',full:false,href:'/booking?type=live&id='+encodeURIComponent(l.id)+'&date='+l.date})}
  }
- // Sessions at the same day and time share one row, so the list reaches further ahead.
- const groups=[];for(const i of items.sort((a,b)=>(a.date+(a.start||'99')).localeCompare(b.date+(b.start||'99')))){const last=groups[groups.length-1];if(last&&last.date===i.date&&last.start===i.start)last.items.push(i);else groups.push({date:i.date,start:i.start,items:[i]})}
- return groups.slice(0,limit)}
-// Coming up, as one row in the hero: the soonest session (or sessions at the same time) and a link to the calendar.
-// On a day with sessions, every session today is listed, one box per time (issue #423): todayRows below.
-// It is the academy's practice box (issue #340): the session in caps, the day and time larger under it, and one red
-// "Today" line beside the label when the session is today.
-// Each session's box in its program's color (issue #425): a box per program, so sessions at the same time in two
-// programs get one box each. The class names the color token.
-const PROG_CLASS={Elementary:'development',Intermediate:'intermediate',Advanced:'advance',Womens:'women'};
-const timeOf=g=>g.start?clock(g.start):g.items.some(i=>i.tba)?'Time to be announced':'';
-function boxes(g,when,compact){const by=[];for(const i of g.items){const k=PROG_CLASS[i.prog]||'event',b=by.find(x=>x.k===k);if(b)b.items.push(i);else by.push({k,items:[i]})}
- return by.map(b=>'<span class="swa-practice dark'+(compact?' compact':'')+' prog prog-'+b.k+'"><span class="swa-practice__name what">'+b.items.map(i=>esc(i.title)).join(', ')+'</span><span class="swa-practice__time when">'+esc(when)+'</span></span>').join('')}
-const boxCount=gs=>gs.reduce((n,g)=>n+new Set(g.items.map(i=>PROG_CLASS[i.prog]||'event')).size,0);
-function nextRow(g,today){const now=g.date===today,time=timeOf(g);
- return '<span class="lbl">Coming up'+(now?'<b class="today">Today</b>':'')+'</span>'+boxes(g,[now&&time?'':dayLabel(g.date),time].filter(Boolean).join(' · '),boxCount([g])>1)+'<a href="/calendar">Full calendar →</a>'}
-// Every session today, in time order (issue #423). One box per time and program; with several, a smaller time each, under
-// the one red Today line.
-function todayRows(groups){const compact=boxCount(groups)>1;
- return '<span class="lbl">Coming up<b class="today">Today</b></span>'+groups.map(g=>boxes(g,timeOf(g),compact)).join('')+'<a href="/calendar">Full calendar →</a>'}
-async function get(url){const r=await fetch(url,{cache:'no-store'}),d=await r.json();if(!r.ok)throw Error(d.error||'The schedule could not be loaded. Refresh the page to try again.');return d}
+ return items.sort((a,b)=>(a.date+(a.start||'99')).localeCompare(b.date+(b.start||'99'))).slice(0,limit)}
+function eventCard(i){
+ return '<article class="wcard event"><span class="tag">'+esc(i.type)+'</span><h3>'+esc(i.name)+'</h3><p class="when">'+esc(dayLabel(i.date)+(i.days>1?' · '+i.days+' days':''))+'<br>'+esc(i.time)+'</p>'
+  +(i.price?'<p class="price">'+esc(i.price)+'</p>':'')+(i.elig?'<p class="elig">'+esc(i.elig)+'</p>':'')
+  +'<p class="push">'+(i.full?'<span class="button is-full" aria-disabled="true">Full</span>':'<a class="button primary" href="'+esc(i.href)+'" aria-label="Register for '+esc(i.name)+'">Register</a>')+'</p></article>'}
+async function get(url){const r=await fetch(url,{cache:'no-store'}),d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.error||'The programs and events could not be loaded.');return d}
+function show(id,text,retry){const el=$(id);el.hidden=!text;el.innerHTML=text?esc(text)+(retry?'<br><button type="button" data-retry>Try again</button>':''):''}
 async function load(){
+ show('programState','Loading the programs…');show('eventState','Loading the events…');
  try{
   const now=await get('/api/public-schedule');
   // Near the end of a month the next sessions are in next month, so read both.
   let later=null;try{later=await get('/api/public-schedule?month='+nextMonth(now.month||now.today.slice(0,7)))}catch{}
-  const programs=now.programs||[];
-  $('programs').innerHTML=programs.map((p,i)=>programCard(p,[now,later].filter(Boolean),now.today,i===0)).join('')||'<div class="empty"><p>The programs will be listed here soon. The calendar shows what is on now.</p><a class="button" href="/calendar">See the calendar</a></div>';
-  renderSwitch(programs);
-  const next=upcoming([now,later].filter(Boolean),now.today,40),today=next.filter(g=>g.date===now.today);
-  $('week').innerHTML=today.length?todayRows(today):next.length?nextRow(next[0],now.today):'<span class="lbl">Coming up</span><span class="what">Nothing is scheduled in the next few weeks.</span><a href="/calendar">Full calendar →</a>';
- }catch(e){$('programs').innerHTML='<p style="padding:16px">'+esc(e.message)+'</p>';$('week').innerHTML='<span class="what">'+esc(e.message)+'</span>'}
+  const schedules=[now,later].filter(Boolean),programs=now.programs||[],annualOpen=now.annualOpen===true;
+  const list=$('programList');list.className=gridClass(programs.length);list.innerHTML=programs.map(p=>programCard(p,schedules,now.today)).join('');
+  show('programState',programs.length?'':'Programs open for registration will be listed here soon.');
+  const options=optionCards(programs,annualOpen),count=(options.match(/data-option=/g)||[]).length,opt=$('optionList');opt.className=gridClass(count);opt.innerHTML=options;$('memberships').hidden=!count;
+  const events=nextEvents(schedules,now.today,annualOpen);$('eventList').innerHTML=events.map(eventCard).join('');
+  show('eventState',events.length?'':'No camps, clinics or events are scheduled right now. The calendar shows every practice.');
+ }catch(e){show('programState',e.message+' Check your connection.',true);show('eventState','');$('memberships').hidden=true}
 }
+if(typeof document.addEventListener==='function')document.addEventListener('click',e=>{if(e.target&&e.target.closest&&e.target.closest('[data-retry]'))load()});
 load();
 </script></body></html>

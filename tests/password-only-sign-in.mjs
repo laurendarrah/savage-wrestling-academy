@@ -155,7 +155,9 @@ const html = readFileSync('app/security/screen.html', 'utf8');
 // ---------- The pages around it ----------
 {
   const login = readFileSync('app/login/screen.html', 'utf8');
-  assert.match(login, /if\(body\.redirect\)\{location\.assign\(globalThis\.SavageReturn\?\.take\(\)\|\|body\.redirect\);return\}/, 'sign-in goes to the saved place or home, with no stop on the way');
+  // A family goes to the saved place (a program, plan or event picked on the welcome page, #534) or home; the owner and
+  // coaches always go home. No stop on the way.
+  assert.match(login, /if\(body\.redirect\)\{const R=globalThis\.SavageReturn,family=body\.registration\|\|body\.redirect==='\/family';if\(body\.registration\)R\?\.keep\?\.\(body\.redirect\);location\.assign\(family&&R\?\.peek\(\)\|\|body\.redirect\);return\}/, 'sign-in goes to the saved place or home, with no stop on the way');
   const join = readFileSync('app/coach-join/screen.html', 'utf8');
   assert.match(join, /say\('Coach access added\. Opening coach home…'\);location\.assign\(r\.redirect\)/);
   assert.match(readFileSync('lib/coach-invites.ts', 'utf8'), /Open this link to create your coach account \(or sign in with \$\{row\.email\}\):\\n/);

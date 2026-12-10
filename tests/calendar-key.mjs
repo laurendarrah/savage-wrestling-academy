@@ -35,6 +35,6 @@ assert.match(coach, /title:l\.name\+' \(extra practice\)',cls:'p-extra'\}/);
 const sandbox = {}; vm.runInNewContext(read('public/program-color.js'), sandbox);
 assert.equal(sandbox.ProgramColor.cls({type: 'event'}), sandbox.ProgramColor.cls({type: 'live'}));
 assert.match(sandbox.ProgramColor.cls({type: 'live'}), /prog-event/);
-assert.match(welcome, /title:l\.name,color:'background:var\(--swa-prog-event\)',prog:'event'/);
+assert.match(welcome, /\.event \.tag\{background:var\(--swa-prog-event,#E7B416\);color:var\(--swa-prog-event-ink,#141416\)\}/, 'the welcome page’s events and extra practices are gold too (#534)');
 
 console.log('Passed: every calendar keys gold as Camps, clinics & events, and camps, clinics, events and extra practices are all gold.');

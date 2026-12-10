@@ -44,6 +44,9 @@ assert.match(famCal, /<nav class="swa-tabs" aria-label="Family">[\s\S]*<a href="
 assert.doesNotMatch(decoratePage(page, '/calendar'), /swa-tabs|href="\/pass"/, 'the public calendar has no family tabs');
 assert.match(topBar('/family'), /href="\/" aria-current="page">Home/, 'a home page marks Home as current');
 assert.doesNotMatch(topBar('/register'), /aria-current/);
+// The welcome page's bar (issue #534): its sections, Calendar, Sign in and a red Create account; the logo goes to /welcome.
+assert.match(topBar('/welcome'), /<header class="swa-bar swa-bar--welcome"><div class="swa-bar__inner"><a class="swa-bar__home" href="\/welcome"[\s\S]*<a class="swa-bar__jump" href="#programs">Programs<\/a><a class="swa-bar__jump" href="#memberships">Memberships<\/a><a class="swa-bar__jump" href="#events">Events<\/a><a class="swa-bar__jump" href="\/calendar">Calendar<\/a><a href="\/login">Sign in<\/a><a class="swa-bar__cta" href="\/login\?mode=signup">Create account<\/a>/);
+assert.match(topBar('/calendar'), /<a class="swa-bar__home" href="\/"/, 'other pages keep the logo going home');
 
 const u = p => new URL('https://x.test' + p);
 assert.equal(shouldDecorate(u('/family'), 'text/html; charset=utf-8'), true);

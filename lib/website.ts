@@ -13,6 +13,10 @@ import {appOrigin} from './account-auth';
 
 export const ACADEMY = 'Savage Wrestling Academy';
 export const WELCOME_INTRO = 'Wrestling for kindergarten through 12th grade, from first-time wrestlers to experienced competitors.';
+// The welcome page is the academy's registration portal (issue #534; Justin, Dec 10), not its marketing website, which
+// lives at the academy's own address below.
+export const PORTAL_LINE = 'Register for wrestling programs, memberships, camps, clinics, and special events.';
+export const ACADEMY_WEBSITE = 'https://savagewrestlingacademy.com';
 export type PublicCoach = {name: string; bio: string; specialties: string[]};
 
 export const esc = (v: unknown) => String(v ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'})[c]!);
@@ -61,19 +65,28 @@ export function seoHead(title: string, description: string, path: string, origin
 }
 export function siteOrigin() { try { return appOrigin(); } catch { return null; } }
 
-// Where to find the academy, under the welcome.
-function visitSection(c: Contact) {
-  const map = c.address ? `<p class="visit__line"><span class="visit__label">Address</span>${esc(c.address)}</p>` : '';
-  const mail = c.email ? `<p class="visit__line"><span class="visit__label">Email</span><a href="mailto:${esc(c.email)}">${esc(c.email)}</a></p>` : '';
-  return map || mail ? `<section class="plain visit" id="visit" aria-labelledby="visitTitle"><h2 id="visitTitle">Visit the academy</h2><div class="visit__card card">${map}${mail}</div></section>` : '';
+// The footer (issue #534): the logo, the address with directions, the email, the academy's main website, the terms and
+// the copyright. The address and email are the academy's (academyContact), never a person's.
+export function welcomeFooter(c: Contact, year: number) {
+  const directions = c.address ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(c.address)}` : '';
+  return '<footer class="site-foot" aria-label="About the academy"><div class="site-foot__in">'
+    + `<a class="site-foot__logo" href="/welcome"><img src="/brand/savage-logo-128.png" alt="" width="44" height="44"><span>${ACADEMY}</span></a>`
+    + '<div class="site-foot__cols">'
+    + (c.address ? `<p><span class="site-foot__label">Address</span>${esc(c.address)}<br><a href="${esc(directions)}" target="_blank" rel="noopener">Directions</a></p>` : '')
+    + (c.email ? `<p><span class="site-foot__label">Contact</span><a href="mailto:${esc(c.email)}">${esc(c.email)}</a></p>` : '')
+    + `<p><span class="site-foot__label">More</span><a href="${ACADEMY_WEBSITE}" target="_blank" rel="noopener">Main academy website</a><br><a href="/membership-terms">Terms and conditions</a></p>`
+    + '</div>'
+    + `<p class="site-foot__copy">© ${year} ${ACADEMY}. All rights reserved.</p>`
+    + '</div></footer>';
 }
 
-// The welcome page: the fixed welcome and the visit details, around the programs, steps and calendar that the page's own
-// script loads. The template's mission, team and team-link slots stay empty (issue #412).
-export function renderWelcome(template: string, contact: Contact, origin: string | null) {
+// The welcome page: the fixed banner and the footer around the programs, options and events that the page's own script
+// loads (issue #534). The year is New York's, like everything else the academy shows.
+export function renderWelcome(template: string, contact: Contact, origin: string | null, now = new Date()) {
+  const year = Number(new Intl.DateTimeFormat('en-US', {timeZone: 'America/New_York', year: 'numeric'}).format(now));
   return fill(template, {
-    head: seoHead(`${ACADEMY} | Wrestling in Huntington Station, NY`, clip(WELCOME_INTRO), '/welcome', origin),
-    headline: esc(ACADEMY), intro: esc(WELCOME_INTRO), mission: '', herolink: '', team: '', visit: visitSection(contact)});
+    head: seoHead(`${ACADEMY} | Registration portal`, PORTAL_LINE, '/welcome', origin),
+    headline: esc(ACADEMY), intro: esc(PORTAL_LINE), footer: welcomeFooter(contact, year)});
 }
 
 // ---------- The academy's contact ----------

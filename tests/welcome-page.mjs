@@ -32,9 +32,13 @@ for (const f of ['lib/owner-nav.ts', 'lib/owner-shell.ts', 'lib/launch-checklist
 let w = await page();
 assert.equal(w.status, 200);
 assert.match(w.html, /<h1[^>]*>Savage Wrestling Academy<\/h1>/);
-assert.match(w.html, /Wrestling for kindergarten through 12th grade, from first-time wrestlers to experienced competitors\./);
-assert.match(w.html, /<title>Savage Wrestling Academy \| Wrestling in Huntington Station, NY<\/title>/);
-assert.match(w.html, /<h2 id="visitTitle">Visit the academy<\/h2>[\s\S]*20 Railroad St, Huntington Station, NY 11746[\s\S]*mailto:savagewrestlingclub@gmail\.com/);
+// The registration portal (issue #534): the banner's line, and the address, directions, email, main website, terms and
+// copyright in the footer.
+assert.match(w.html, /<p class="eyebrow">Official Registration Portal<\/p>[\s\S]*<p class="lede">Register for wrestling programs, memberships, camps, clinics, and special events\.<\/p>/);
+assert.match(w.html, /<title>Savage Wrestling Academy \| Registration portal<\/title>/);
+assert.match(w.html, /<footer class="site-foot"[\s\S]*20 Railroad St, Huntington Station, NY 11746<br><a href="https:\/\/www\.google\.com\/maps\/search\/\?api=1&amp;query=20%20Railroad%20St%2C%20Huntington%20Station%2C%20NY%2011746" target="_blank" rel="noopener">Directions<\/a>[\s\S]*mailto:savagewrestlingclub@gmail\.com[\s\S]*href="https:\/\/savagewrestlingacademy\.com"[\s\S]*href="\/membership-terms">Terms and conditions<\/a>[\s\S]*© \d{4} Savage Wrestling Academy\. All rights reserved\./);
+assert.doesNotMatch(w.html, /Visit the academy|How to join|Start registration/, 'the removed sections are gone');
+assert.match(W.renderWelcome('<!--slot:footer-->', {address: 'A', email: 'b@example.test'}, null, new Date('2027-01-01T03:00:00Z')), /© 2026 Savage Wrestling Academy/, 'the year is New York’s');
 assert.doesNotMatch(w.html, /class="teaser"|class="herolink"|Meet the team|Our mission|<!--slot:/, 'no team teaser, team link, mission or unfilled slot');
 assert.match(w.headers.get('Content-Security-Policy'), /img-src 'self'/, 'no images from other sites');
 assert.match(w.headers.get('Content-Security-Policy'), /frame-ancestors 'self' https:\/\/savagewrestlingacademy\.com/, 'still embeddable on the academy’s own site');
@@ -58,8 +62,8 @@ assert.match((await page()).html, /&lt;b&gt;1 Main&lt;\/b&gt;/);
 // Issue #417: the academy's name on one line. No 16-character cap, and a size that follows the screen; measured in
 // Chromium at 320, 360, 390, 768 and 1280px wide: one line, no sideways scrolling.
 {
-  const css = readFileSync('app/welcome/screen.html', 'utf8').match(/html body \.hero h1\{[^}]*\}/)[0];
-  assert.doesNotMatch(css, /max-width:16ch/); assert.match(css, /max-width:none/); assert.match(css, /text-wrap:nowrap/); assert.match(css, /font-size:clamp\(24px,7\.6vw,64px\)/);
+  const css = readFileSync('app/welcome/screen.html', 'utf8').match(/html body \.portal h1\{[^}]*\}/)[0];
+  assert.doesNotMatch(css, /max-width:16ch/); assert.match(css, /max-width:none/); assert.match(css, /text-wrap:nowrap/); assert.match(css, /font-size:clamp\(24px,7\.6vw,52px\)/, 'the measured size, capped lower for a compact banner (#534)');
 }
 // The coach card stays for the coach's own profile page ("What families see").
 assert.match(W.coachCard({name: 'Lee <Tran>', bio: 'One.\n\nTwo.', specialties: ['Takedowns']}), /<h3>Lee &lt;Tran&gt;<\/h3>[\s\S]*<li>Takedowns<\/li>[\s\S]*<p>One\.<\/p><p>Two\.<\/p>/);

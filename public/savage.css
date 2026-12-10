@@ -421,6 +421,12 @@ html body[data-swa-page="/wrestler"] .swa-tabs a[aria-current],html body[data-sw
 /* The unread count beside Messages on a desk (issue #440), the same red badge as the phone tab bar's. */
 .swa-bar__badge{display:inline-block;min-width:18px;height:18px;margin-left:6px;padding:0 5px;border-radius:var(--swa-r-chip);background:var(--swa-red);color:#FFFFFF;font-size:11px;font-weight:700;line-height:18px;text-align:center}
 .swa-bar__badge[hidden]{display:none}
+/* The welcome page's bar (issue #534): Programs, Memberships, Events, Calendar, Sign in and a red Create account. On a
+   phone the bar keeps Sign in and Create account; the page's sections are right below. */
+.swa-bar__links a.swa-bar__cta{background:var(--swa-red);color:#FFFFFF;margin-left:6px}
+.swa-bar__links a.swa-bar__cta:hover{background:var(--swa-red-dark,#9E1B22);color:#FFFFFF}
+@media (max-width:899px){.swa-bar--welcome .swa-bar__jump{display:none}.swa-bar--welcome .swa-bar__links a{padding:0 10px}}
+@media (max-width:359px){.swa-bar--welcome .swa-bar__word{display:none}}
 
 /* Calendars and date grids (issue #189). Today gets a red ring (big day cells) or a red underline (small date buttons)
    and a small "Today" tag, using the New York date. A holiday is a quiet label on its day: it never adds or removes a
