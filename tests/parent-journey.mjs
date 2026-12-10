@@ -188,7 +188,7 @@ const wrestlers = [{id: 'w1', name: 'Sam Example', grade: '8'}, {id: 'w2', name:
   const schedule = {month: '2026-11', today: '2026-11-09', programs: [{id: 'Elementary', name: 'SWA Development', monthlyCents: 20000, walkInCents: 4000}, {id: 'Intermediate', name: 'SWA Intermediate', monthlyCents: 20000, walkInCents: 4000}, {id: 'Advanced', name: 'SWA Advanced', monthlyCents: 20000, walkInCents: 4000}], practices: [], events: [], liveClasses: []};
   const p = page('app/welcome/screen.html', {fetch: async () => json(schedule)});
   await settle();
-  assert.equal((p.el('programList').innerHTML.match(/<article class="tile program"/g) || []).length, 3, 'every program shows, stacked on a phone');
+  assert.equal((p.el('programList').innerHTML.match(/<article class="wcard program"/g) || []).length, 3, 'every program shows, stacked on a phone');
   assert.deepEqual([...p.el('programList').innerHTML.matchAll(/href="\/register\?program=(\w+)"/g)].map(m => m[1]), ['Elementary', 'Intermediate', 'Advanced']);
   assert.doesNotMatch(p.html, /programSwitch/, 'no program switch any more');
 }

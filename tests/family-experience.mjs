@@ -84,7 +84,7 @@ function page(file, {fetch, search = '', hidden = []}) {
   // Once the annual membership is for sale, it comes first and stands out as the best value.
   {
     const open = page('app/welcome/screen.html', {fetch: async url => json({...months[url.replace('/api/public-schedule', '')], annualOpen: true})}); await settle();
-    assert.match(open.el('optionList').innerHTML, /^<article class="tile option is-featured" data-option="annual"><span class="tag best">Best value<\/span><h3>Annual membership<\/h3><p class="price">From \$200 a month for 12 months<\/p>/);
+    assert.match(open.el('optionList').innerHTML, /^<article class="wcard option is-featured" data-option="annual"><span class="tag best">Best value<\/span><h3>Annual membership<\/h3><p class="price">From \$200 a month for 12 months<\/p>/);
     assert.equal(open.el('optionList').className, 'grid three');
   }
   // No programs or events yet: a short line, and no options.
