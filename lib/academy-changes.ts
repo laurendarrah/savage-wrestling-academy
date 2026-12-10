@@ -93,6 +93,7 @@ export function changeSummary(oldState: any, newState: any): string {
     if (was.name !== p.name) out.push(`${was.name} renamed ${p.name}`);
     if (was.priceCents !== p.priceCents) out.push(`${p.name} monthly ${money(was.priceCents)} → ${money(p.priceCents)}`);
     if (was.walkInPriceCents !== p.walkInPriceCents) out.push(`${p.name} walk-in ${money(was.walkInPriceCents)} → ${money(p.walkInPriceCents)}`);
+    if (was.annualPriceCents !== p.annualPriceCents) out.push(`${p.name} annual ${money(was.annualPriceCents ?? was.priceCents)} → ${money(p.annualPriceCents ?? p.priceCents)} a month`);
   }
   // The owner's own name for a program (issue #363). The line names the program by its grades, because the built-in
   // name in a stored line is shown as the owner's current name like everywhere else.

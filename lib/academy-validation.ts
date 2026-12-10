@@ -22,6 +22,7 @@ export function validState(d: any): boolean {
  if(d.programs && (!Array.isArray(d.programs) || (d.programs.length !== 3 && d.programs.length !== 4) || d.programs.some((p:any,i:number)=>!p || typeof p !== "object" || p.id !== ["Elementary","Intermediate","Advanced","Womens"][i] || (p.hidden!==undefined && typeof p.hidden!=="boolean") || typeof p.name !== "string" || !p.name.trim() || p.name.length>100 || typeof p.description !== "string" || p.description.length>2000 || !Number.isInteger(p.priceCents) || p.priceCents<0 || p.priceCents>1000000))) return false;
  // The owner's own names for the programs (issue #363): only names that pass the same check as the form's.
  if(d.programNames!==undefined){const checked=programNamesFrom(d.programNames);if(!('names' in checked)||JSON.stringify(checked.names)!==JSON.stringify(d.programNames))return false}
+ if(d.programs?.some((p:any)=>p.annualPriceCents!==undefined&&(!Number.isInteger(p.annualPriceCents)||p.annualPriceCents<0||p.annualPriceCents>1000000))) return false;
  if(d.programs?.some((p:any)=>p.walkInPriceCents!==undefined&&(!Number.isInteger(p.walkInPriceCents)||p.walkInPriceCents<0||p.walkInPriceCents>1000000))) return false;
  if(d.teamCodes!==undefined&&!validTeamCodes(d.teamCodes))return false;
  if(d.messages.some((m:any)=>!m||typeof m!=='object'||(m.archived!==undefined&&typeof m.archived!=='boolean')))return false;

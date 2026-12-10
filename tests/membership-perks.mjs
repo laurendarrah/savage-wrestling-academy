@@ -8,7 +8,8 @@ const read = f => readFileSync(f, 'utf8');
 const welcome = read('app/welcome/screen.html'), register = read('app/register/screen.html');
 // Listed once (issue #540): in the annual membership option on the welcome page, marked coming soon until it is for sale,
 // then featured (#536). Register says it in one line and links there.
-assert.match(welcome, /<h3>Annual membership<\/h3><ul><li>12-month commitment, billed monthly<\/li><li>Every scheduled practice in your program<\/li><li>Free Friday Night Live<\/li><li>10% off camps and clinics<\/li><li>10% sibling discount<\/li><li>Members-only opportunities<\/li><\/ul>/);
+assert.match(welcome, /<h3>Annual membership<\/h3><ul><li>12-month commitment, billed monthly<\/li><li>Every scheduled practice in your program<\/li><li>'\+esc\(fnl\)\+'<\/li><li>10% off camps and clinics<\/li><li>'\+esc\(sibling\)\+'<\/li><li>Members-only opportunities<\/li><\/ul>/);
+assert.match(welcome, /const fnl='Free Friday Night Live'\+\(fnlCents\?' \(a '\+money\(fnlCents\)\+' value each time\)':''\);/, 'each perk says what it is worth (#540)');
 assert.match(welcome, /if\(monthly\)cards\.push\('<article class="wcard option'\+\(annualOpen\?' is-featured':' is-soon'\)/, 'coming soon until the annual membership is for sale, then featured (#536)');
 assert.doesNotMatch(welcome, /<h2 id="perksTitle">/, 'no standalone perks section');
 assert.match(register, /<p><strong>Annual membership<\/strong> <span class="soon">\(coming soon\)<\/span> adds the member perks: free Friday Night Live, 10% off camps and clinics, a sibling discount and members-only events\. <a href="\/welcome#memberships" target="_blank" rel="noopener">See what each option includes<\/a>\.<\/p>/);

@@ -29,17 +29,21 @@ export function dollarsText(cents: number): string {
 
 const validCents = (n: number) => Number.isFinite(n) && n >= 0 && n <= MAX_PRICE_CENTS;
 
-// Programs & pricing: a name and a monthly price, and a walk-in price or none. Other fields stay as saved.
+// Programs & pricing: a name and a monthly price, a walk-in price or none, and an annual price per month or none (the
+// monthly price). Other fields stay as saved.
 export function programFromForm(saved: Program, form: FormValues): Checked<Program> {
   const v = form as Record<string, string>, priceCents = centsFromDollars(v.price);
   if (!validCents(priceCents)) return {error: 'Enter a valid price.'};
   const walkInPriceCents = v.walkInPrice === '' ? undefined : centsFromDollars(v.walkInPrice);
   if (walkInPriceCents !== undefined && !validCents(walkInPriceCents)) return {error: 'Enter a valid walk-in price.'};
+  // The annual membership's price per month (issue #540; Justin, Dec 10). Empty means the same as the monthly price.
+  const annualPriceCents = v.annualPrice === undefined || v.annualPrice === '' ? undefined : centsFromDollars(v.annualPrice);
+  if (annualPriceCents !== undefined && !validCents(annualPriceCents)) return {error: 'Enter a valid annual price.'};
   // Inside the document the name stays the built-in one (issue #355); the owner's own name is saved beside it by
   // programNamesFromForm below (issue #363).
   // Show on the site (issue #450): only a card that offers the switch (SWA Red, or a program that is hidden) changes it.
   const visibility = v.visibility === '1' ? (v.shown ? {hidden: false} : {hidden: true}) : {};
-  return {value: {...saved, walkInPriceCents, name: programName(saved.id) === saved.id ? saved.name : programName(saved.id), grades: v.grades.trim(), description: v.description.trim(), priceCents, ...visibility}};
+  return {value: {...saved, walkInPriceCents, annualPriceCents, name: programName(saved.id) === saved.id ? saved.name : programName(saved.id), grades: v.grades.trim(), description: v.description.trim(), priceCents, ...visibility}};
 }
 
 // The owner's own name for one program, typed on Programs & pricing (issue #363). Returns every renamed program's name

@@ -73,7 +73,14 @@ function page(file, {fetch, search = '', hidden = []}) {
   assert.match(options, /^<article class="wcard option is-soon" data-option="annual"><span class="tag soon">Coming soon<\/span><h3>Annual membership<\/h3><ul><li>12-month commitment, billed monthly<\/li>[\s\S]*<li>Free Friday Night Live<\/li>/);
   assert.match(options, /data-option="monthly"><h3>Month-to-month<\/h3><ul><li>Monthly recurring payments<\/li>/);
   assert.match(options, /data-option="walkin"><h3>Walk-in<\/h3><ul><li>One practice, paid once<\/li>/);
-  assert.doesNotMatch(options, /\$|class="button|href=/, 'no prices or buttons repeated from the program cards');
+  assert.doesNotMatch(options, /class="price"|class="button|href=/, 'no prices or buttons repeated from the program cards');
+  // The perks say what they are worth, from the settings: 10% of the lowest monthly price; Friday Night Live's own price.
+  assert.match(options, /<li>10% sibling discount \(from \$20 a month off each extra wrestler\)<\/li>/);
+  assert.match(options, /<li>Free Friday Night Live<\/li>/, 'no value when Friday Night Live has no price set');
+  {
+    const priced = page('app/welcome/screen.html', {fetch: async url => { const m = months[url.replace('/api/public-schedule', '')]; return json({...m, liveClasses: (m.liveClasses || []).map(l => ({...l, memberCents: 0, nonMemberCents: 2000}))}); }}); await settle();
+    assert.match(priced.el('optionList').innerHTML, /<li>Free Friday Night Live \(a \$20 value each time\)<\/li>/);
+  }
   assert.equal(el('optionList').className, 'grid three');
   // Upcoming events: the next three practices (#538) and the next three camps, clinics, events and extra practices,
   // soonest first. A practice is in its program's color and Register opens that day's walk-in.
