@@ -37,7 +37,7 @@ export function membershipAcknowledgment(f: AcknowledgmentFacts) {
     subject: `Your monthly membership for ${f.wrestler}: please keep this email`,
     body: [
       `This confirms ${f.wrestler}’s ${f.program} membership at Savage Wrestling Academy, which started on ${fullDate(f.start)}. Please keep this email for your records.`,
-      `What it includes: every regular scheduled practice in ${f.program}. This is flexible training, which doesn’t include the annual member perks: Friday Night Live (book each date ahead on the calendar), camps, clinics and private lessons are separate purchases.`,
+      `What it includes: every regular scheduled practice in ${f.program}. A month-to-month membership doesn’t include the annual member perks: Friday Night Live (book each date ahead on the calendar), camps, clinics and private lessons are separate purchases.`,
       `Price: ${price} a month${f.discount ? ` (${f.discount})` : ''}. Your first payment of ${price} was charged on ${fullDate(f.start)}.`,
       `Automatic renewal: the membership is month to month, with no contract and no end date. It renews automatically and charges ${price} to the same card every month on ${billingDay(f.start)}, until you cancel. Your next payment is on ${fullDate(f.nextBilling)}.`,
       `How to cancel: any time, online in your family account (${f.origin}/family#memberships, then Cancel membership), or by email to ${f.email}, by phone, or in person at the academy, ${f.address}. To stop the next payment, cancel before ${fullDate(f.nextBilling)}, and before each later billing day after that. When you cancel, no more payments are taken and ${f.wrestler} can keep training through the end of the month already paid for. There is no partial refund and no fee for canceling.`,

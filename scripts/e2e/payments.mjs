@@ -169,7 +169,7 @@ await step('a year paid upfront is refused at checkout and nothing is created (#
 });
 await step('family starts a month-to-month membership: the renewal terms beside the consent box, then a Stripe subscription checkout', async () => {
   await family.goto(BASE + '/register'); await family.waitForSelector('#wrestlerChips [data-wrestler]');
-  // One step at a time (#532): the program, Next, then flexible training is the last step before the review.
+  // One step at a time (#532): the program, Next, then month-to-month is the last step before the review.
   await family.selectOption('#program', 'Intermediate'); await family.click('#nextButton');
   await family.click('#plan-monthly'); await family.click('#reviewButton'); await family.waitForSelector('#acceptTerms', {state: 'visible'});
   // NY GBL §527-a (issue #314): what it includes, the price, the monthly renewal and how to cancel, next to the box.

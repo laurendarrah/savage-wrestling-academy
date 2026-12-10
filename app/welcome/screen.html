@@ -15,11 +15,7 @@ html body main h2{margin:0 0 4px;font-family:var(--swa-display);font-weight:800;
 .portal .eyebrow{margin:0 0 6px;font-weight:700;font-size:var(--swa-t-13);letter-spacing:1.6px;text-transform:uppercase;color:var(--swa-red-on-dark,#FF5A5F)}
 /* The academy's name on one line from 320px up (issue #417's measured size), capped lower so the banner stays compact. */
 html body .portal h1{margin:0;max-width:none;color:#fff;font-family:var(--swa-display);font-weight:800;text-transform:uppercase;font-size:clamp(24px,7.6vw,52px);line-height:1;letter-spacing:.3px;white-space:nowrap;text-wrap:nowrap}
-.portal .lede{margin:8px 0 var(--swa-s-16);color:var(--swa-dark-text,#D6D9DE);font-size:var(--swa-t-17);max-width:56ch}
-.portal .actions{display:flex;flex-wrap:wrap;gap:10px}
-html body .portal .actions a.button{min-height:48px}
-html body .portal .actions a.button.quiet{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.55)}
-html body .portal .actions a.button.quiet:hover{background:rgba(255,255,255,.08)}
+.portal .lede{margin:8px 0 0;color:var(--swa-dark-text,#D6D9DE);font-size:var(--swa-t-17);max-width:56ch}
 /* Cards: one size and style for programs, options and events. */
 .grid{display:grid;grid-template-columns:1fr;gap:var(--swa-s-16)}
 .wcard{background:var(--swa-surface);border:1px solid var(--swa-hair);border-radius:var(--swa-r-card);box-shadow:var(--swa-shadow-sm);padding:var(--swa-s-16) var(--swa-s-16) var(--swa-s-16);display:flex;flex-direction:column;gap:8px;min-width:0;overflow-wrap:anywhere}
@@ -81,14 +77,13 @@ main>section[hidden]{display:none}
 <p class="eyebrow">Official Registration Portal</p>
 <h1 id="welcomeHeading"><!--slot:headline--></h1>
 <p class="lede"><!--slot:intro--></p>
-<div class="actions"><a class="button primary" href="/login?mode=signup">Create account</a><a class="button quiet" href="/login">Sign in</a></div>
 </div></section>
 <main>
 <section id="programs" class="plain" aria-labelledby="programsTitle"><h2 id="programsTitle">Wrestling programs</h2><p class="section-lede">Choose a program to register. Programs match grades.</p>
 <div class="grid" id="programList"></div><p class="state" id="programState" role="status">Loading the programs…</p></section>
-<section id="memberships" class="plain" aria-labelledby="optionsTitle" hidden><h2 id="optionsTitle">Membership &amp; training options</h2><p class="section-lede">How your wrestler trains. You pick the program when you register.</p>
+<section id="memberships" class="plain" aria-labelledby="optionsTitle" hidden><h2 id="optionsTitle">Membership &amp; training options</h2><p class="section-lede">What each way to train includes. Each program above lists its prices; choose how to train when you register.</p>
 <div class="grid" id="optionList"></div><p class="terms"><a href="/membership-terms">Membership, cancellation and refund terms</a></p></section>
-<section id="events" class="plain" aria-labelledby="eventsTitle"><h2 id="eventsTitle">Upcoming events</h2><p class="section-lede">Practices, camps, clinics, Friday Night Live and special sessions.</p>
+<section id="events" class="plain" aria-labelledby="eventsTitle"><h2 id="eventsTitle">Upcoming events</h2><p class="section-lede"><strong id="eventDay"></strong></p>
 <div class="grid three" id="eventList"></div><p class="state" id="eventState" role="status">Loading the events…</p>
 <p class="more"><a class="button" href="/calendar">View full calendar</a></p></section>
 <p class="needs" id="needs">Every wrestler needs a completed registration and a current <a href="https://www.usawmembership.com" target="_blank" rel="noopener">USA Wrestling membership</a> before their first practice.</p>
@@ -122,22 +117,25 @@ const gridClass=n=>'grid'+(n>=4?' four':n===3?' three':n===2?' two':'');
 // lines"), and its own Register button. Signed out, Register goes through sign-in and comes back here.
 function programCard(p,schedules=[],today='',annualOpen=false){
  const raw=String(p.grades||GRADES[p.id]||''),approval=/coach approval/i.test(raw),grades=raw.replace(/\s*·\s*Coach approval required/i,'');
- const costs=[p.monthlyCents!=null?['Annual membership',money(p.monthlyCents)+'/month',!annualOpen]:null,p.monthlyCents!=null?['Month-to-month',money(p.monthlyCents)+'/month',false]:null,p.walkInCents!=null?['Walk-in',money(p.walkInCents)+'/practice',false]:null].filter(Boolean);
+ const costs=[(p.annualMonthlyCents??p.monthlyCents)!=null?['Annual membership',money(p.annualMonthlyCents??p.monthlyCents)+'/month',!annualOpen]:null,p.monthlyCents!=null?['Month-to-month',money(p.monthlyCents)+'/month',false]:null,p.walkInCents!=null?['Walk-in',money(p.walkInCents)+'/practice',false]:null].filter(Boolean);
  return '<article class="wcard program" data-program="'+esc(p.id)+'">'+(grades?'<span class="tag grades" style="'+(swatch[p.id]||'background:var(--swa-prog-event);color:var(--swa-prog-event-ink)')+'">'+esc(grades)+'</span>':'')
   +'<h3>'+esc(p.name)+'</h3>'+timesLines(weeklyTimes(p.id,schedules,today))+(p.description?'<p>'+esc(p.description)+'</p>':'')
   +(approval?'<p class="approval">Coach approval required</p>':'')+(costs.length?'<ul class="costs" aria-label="Cost">'+costs.map(c=>'<li><span>'+esc(c[0])+(c[2]?' <small>coming soon</small>':'')+'</span><b>'+esc(c[1])+'</b></li>').join('')+'</ul>':'')
   +'<p class="push"><a class="button primary" href="/register?program='+encodeURIComponent(p.id)+'" aria-label="Register for '+esc(p.name)+'">Register</a></p></article>'}
-// The price of an option across the programs: one price, or "From" the lowest.
-function fromPrice(list,unit){const c=list.filter(x=>x!=null);if(!c.length)return '';const low=Math.min(...c);return (c.every(x=>x===low)?'':'From ')+money(low)+' '+unit}
-// The training options (issue #534): month-to-month and walk-in show when a program has that price. The annual membership
-// (issue #488) shows with its perks on both this page and Register (issue #536; Justin, Dec 10: "put annual on both"):
-// marked Coming soon, not choosable, until it is for sale (annualOpen); then first, as the best value, with its button.
-// Prices come from the programs; the terms page has the cancellation rules.
-function optionCards(programs,annualOpen){
- const monthly=fromPrice(programs.map(p=>p.monthlyCents),'a month'),walk=fromPrice(programs.map(p=>p.walkInCents),'a practice'),cards=[];
- if(monthly)cards.push('<article class="wcard option'+(annualOpen?' is-featured':' is-soon')+'" data-option="annual">'+(annualOpen?'<span class="tag best">Best value</span>':'<span class="tag soon">Coming soon</span>')+'<h3>Annual membership</h3><p class="price">'+esc(monthly)+' for 12 months</p><ul><li>12-month commitment, billed monthly</li><li>Every scheduled practice in your program</li><li>Free Friday Night Live</li><li>10% off camps and clinics</li><li>10% sibling discount</li><li>Members-only opportunities</li></ul><p class="push">'+(annualOpen?'<a class="button primary" href="/register?plan=annual">Choose annual</a>':'<span class="button is-full" aria-disabled="true">Coming soon</span>')+'</p></article>');
- if(monthly)cards.push('<article class="wcard option" data-option="monthly"><h3>Month-to-month membership</h3><p class="sub">Flexible training</p><p class="price">'+esc(monthly)+'</p><ul><li>Monthly recurring payments</li><li>No annual commitment: cancel future months anytime</li><li>Every scheduled practice in your program</li></ul><p class="push"><a class="button" href="/register?plan=monthly">Choose month-to-month</a></p></article>');
- if(walk)cards.push('<article class="wcard option" data-option="walkin"><h3>Walk-in</h3><p class="sub">One practice</p><p class="price">'+esc(walk)+'</p><ul><li>Single-practice registration</li><li>No recurring payments</li><li>No membership commitment</li></ul><p class="push"><a class="button" href="/register?plan=walkin">Choose a walk-in</a></p></article>');
+// What each way to train includes (issue #534; less repetition, issue #540): no prices and no buttons here. Each program
+// card above lists its own costs and its Register button, the one way in. Month-to-month and walk-in show when a
+// program has that price. The annual membership (issue #488) shows with its perks, marked Coming soon until it is for
+// sale (annualOpen; issue #536, on Register too), then Best value.
+// The perks say what they are worth (issue #540; Justin agreed Dec 10): Friday Night Live at its own non-member price,
+// and the sibling discount as 10% of the lowest monthly price. Both come from the settings.
+function optionCards(programs,annualOpen,fnlCents=null){
+ const monthly=programs.some(p=>p.monthlyCents!=null),walk=programs.some(p=>p.walkInCents!=null),cards=[];
+ const prices=programs.map(p=>p.monthlyCents).filter(c=>c!=null),low=prices.length?Math.min(...prices):null,sib=low==null?null:Math.round(low/10);
+ const fnl='Free Friday Night Live'+(fnlCents?' (a '+money(fnlCents)+' value each time)':'');
+ const sibling='10% sibling discount'+(sib?' ('+(prices.every(c=>c===low)?'':'from ')+money(sib)+' a month off each extra wrestler)':'');
+ if(monthly)cards.push('<article class="wcard option'+(annualOpen?' is-featured':' is-soon')+'" data-option="annual">'+(annualOpen?'<span class="tag best">Best value</span>':'<span class="tag soon">Coming soon</span>')+'<h3>Annual membership</h3><ul><li>12-month commitment, billed monthly</li><li>Every scheduled practice in your program</li><li>'+esc(fnl)+'</li><li>10% off camps and clinics</li><li>'+esc(sibling)+'</li><li>Members-only opportunities</li></ul></article>');
+ if(monthly)cards.push('<article class="wcard option" data-option="monthly"><h3>Month-to-month</h3><ul><li>Monthly recurring payments</li><li>No annual commitment: cancel future months anytime</li><li>Every scheduled practice in your program</li></ul></article>');
+ if(walk)cards.push('<article class="wcard option" data-option="walkin"><h3>Walk-in</h3><ul><li>One practice, paid once</li><li>No recurring payments</li><li>No membership commitment</li></ul></article>');
  return cards.join('')}
 // The next three events from today, soonest first (issue #534): camps, clinics and events by their next day, and each
 // date of Friday Night Live and other extra practices. Past, archived and disabled ones never reach the page.
@@ -146,10 +144,10 @@ function nextEvents(schedules,today,annualOpen,limit=3){
  for(const d of schedules){
   for(const e of d.events||[]){const left=(e.dates||[]).filter(x=>x>=today);if(!left.length||seen.has('e'+e.id))continue;seen.add('e'+e.id);const t=(e.schedule||[]).find(x=>x.date===left[0]);
    const price=[e.cents!=null?money(e.cents)+(e.dates.length>1?' for all '+e.dates.length+' days':''):'',e.dayCents!=null?money(e.dayCents)+' a day':''].filter(Boolean).join(' · ');
-   items.push({date:left[0],start:t?t.start:'',time:t?span(t.start,t.end):'Time to be announced',days:left.length,type:e.type,name:e.name,price,elig:[e.gradeRange,e.membersOnly?(annualOpen?'Annual members only':'Members only'):''].filter(Boolean).join(' · '),full:e.full,href:'/booking?type=event&id='+encodeURIComponent(e.id)})}
+   items.push({date:left[0],start:t?t.start:'',end:t?t.end:'',time:t?span(t.start,t.end):'Time to be announced',days:left.length,type:e.type,name:e.name,price,elig:[e.gradeRange,e.membersOnly?(annualOpen?'Annual members only':'Members only'):''].filter(Boolean).join(' · '),full:e.full,href:'/booking?type=event&id='+encodeURIComponent(e.id)})}
   for(const l of d.liveClasses||[]){if(l.date<today||seen.has('l'+l.id+l.date))continue;seen.add('l'+l.id+l.date);
    const price=l.nonMemberCents==null?'':l.nonMemberCents===0?'Free':money(l.nonMemberCents)+(annualOpen&&l.memberCents!=null&&l.memberCents<l.nonMemberCents?(l.memberCents===0?' · free for annual members':' · '+money(l.memberCents)+' annual members'):'');
-   items.push({date:l.date,start:l.start,time:span(l.start,l.end),days:1,type:'Extra practice',name:l.name,price,elig:l.gradeRange||'',full:false,href:'/booking?type=live&id='+encodeURIComponent(l.id)+'&date='+l.date})}
+   items.push({date:l.date,start:l.start,end:l.end||'',time:span(l.start,l.end),days:1,type:'Extra practice',name:l.name,price,elig:l.gradeRange||'',full:false,href:'/booking?type=live&id='+encodeURIComponent(l.id)+'&date='+l.date})}
  }
  return items.sort((a,b)=>(a.date+(a.start||'99')).localeCompare(b.date+(b.start||'99'))).slice(0,limit)}
 // The next regular practices (issue #538; Justin, Dec 10: "also include practices in upcoming events"): each in its
@@ -157,13 +155,18 @@ function nextEvents(schedules,today,annualOpen,limit=3){
 function nextPractices(schedules,today,limit=3){
  const items=[],seen=new Set(),programs=schedules[0]?.programs||[];
  for(const d of schedules)for(const p of d.practices||[]){if(p.date<today||seen.has(p.id))continue;seen.add(p.id);const prog=programs.find(x=>x.id===p.program);if(!prog)continue;
-  items.push({date:p.date,start:p.start,time:span(p.start,p.end),days:1,type:'Practice',tag:swatch[p.program]||'',name:prog.name,price:prog.walkInCents!=null?money(prog.walkInCents)+' walk-in · included in memberships':'Included in memberships',elig:String(prog.grades||GRADES[p.program]||'').replace(/\s*·\s*Coach approval required/i,''),full:false,href:'/register?program='+encodeURIComponent(p.program)+'&plan=walkin&date='+p.date})}
+  items.push({date:p.date,start:p.start,end:p.end||'',time:span(p.start,p.end),days:1,type:'Practice',tag:swatch[p.program]||'',name:prog.name,price:prog.walkInCents!=null?money(prog.walkInCents)+' walk-in · included in memberships':'Included in memberships',elig:String(prog.grades||GRADES[p.program]||'').replace(/\s*·\s*Coach approval required/i,''),full:false,href:'/register?program='+encodeURIComponent(p.program)+'&plan=walkin&date='+p.date})}
  return items.sort((a,b)=>(a.date+(a.start||'99')).localeCompare(b.date+(b.start||'99'))).slice(0,limit)}
-// Upcoming: the next three practices and the next three camps, clinics, events and extra practices, soonest first, so
-// practices running every day never push the events off the page.
-const upcoming=(schedules,today,annualOpen)=>[...nextPractices(schedules,today),...nextEvents(schedules,today,annualOpen)].sort((a,b)=>(a.date+(a.start||'99')).localeCompare(b.date+(b.start||'99')));
+// Upcoming: only the next day with something on (issue #541; Justin, Dec 10: "only show upcoming for the next day"):
+// today while a practice or event is still to come, else the next day with one. Everything that day, soonest first;
+// the full calendar has the rest. A session today that has ended (New York time) is left out.
+const nyClock=(d=new Date())=>new Intl.DateTimeFormat('en-GB',{timeZone:'America/New_York',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(d);
+function upcoming(schedules,today,annualOpen,now=nyClock()){
+ const all=[...nextPractices(schedules,today,Infinity),...nextEvents(schedules,today,annualOpen,Infinity)].filter(i=>!(i.date===today&&i.end&&i.end<=now));
+ const day=all.map(i=>i.date).sort()[0];
+ return {day,items:all.filter(i=>i.date===day).sort((a,b)=>(a.start||'99').localeCompare(b.start||'99'))}}
 function eventCard(i){
- return '<article class="wcard event'+(i.type==='Practice'?' practice':'')+'"><span class="tag"'+(i.tag?' style="'+i.tag+'"':'')+'>'+esc(i.type)+'</span><h3>'+esc(i.name)+'</h3><p class="when">'+esc(dayLabel(i.date)+(i.days>1?' · '+i.days+' days':''))+'<br>'+esc(i.time)+'</p>'
+ return '<article class="wcard event'+(i.type==='Practice'?' practice':'')+'"><span class="tag"'+(i.tag?' style="'+i.tag+'"':'')+'>'+esc(i.type)+'</span><h3>'+esc(i.name)+'</h3><p class="when">'+esc(i.time+(i.days>1?' · '+i.days+' days':''))+'</p>'
   +(i.price?'<p class="price">'+esc(i.price)+'</p>':'')+(i.elig?'<p class="elig">'+esc(i.elig)+'</p>':'')
   +'<p class="push">'+(i.full?'<span class="button is-full" aria-disabled="true">Full</span>':'<a class="button primary" href="'+esc(i.href)+'" aria-label="Register for '+esc(i.name)+'">Register</a>')+'</p></article>'}
 async function get(url){const r=await fetch(url,{cache:'no-store'}),d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.error||'The programs and events could not be loaded.');return d}
@@ -177,8 +180,11 @@ async function load(){
   const schedules=[now,later].filter(Boolean),programs=now.programs||[],annualOpen=now.annualOpen===true;
   const list=$('programList');list.className=gridClass(programs.length);list.innerHTML=programs.map(p=>programCard(p,schedules,now.today,annualOpen)).join('');
   show('programState',programs.length?'':'Programs open for registration will be listed here soon.');
-  const options=optionCards(programs,annualOpen),count=(options.match(/data-option=/g)||[]).length,opt=$('optionList');opt.className=gridClass(count);opt.innerHTML=options;$('memberships').hidden=!count;
-  const events=upcoming(schedules,now.today,annualOpen);$('eventList').innerHTML=events.map(eventCard).join('');
+  // Friday Night Live's value: the non-member price of an extra practice whose member price is $0.
+  const fnlCents=schedules.flatMap(d=>d.liveClasses||[]).filter(l=>l.memberCents===0&&l.nonMemberCents>0).map(l=>l.nonMemberCents).sort((a,b)=>a-b)[0]??null;
+  const options=optionCards(programs,annualOpen,fnlCents),count=(options.match(/data-option=/g)||[]).length,opt=$('optionList');opt.className=gridClass(count);opt.innerHTML=options;$('memberships').hidden=!count;
+  const next=upcoming(schedules,now.today,annualOpen),events=next.items;$('eventList').innerHTML=events.map(eventCard).join('');
+  $('eventDay').textContent=next.day?(next.day===now.today?'Today, ':'')+dayLabel(next.day):'';
   show('eventState',events.length?'':'Nothing is scheduled right now. The calendar shows what is coming.');
  }catch(e){show('programState',e.message+' Check your connection.',true);show('eventState','');$('memberships').hidden=true}
 }

@@ -10,6 +10,8 @@ export type Program = {
   description: string;
   priceCents: number;
   walkInPriceCents?: number;
+  // The annual membership's price per month (issue #540); empty means the same as the monthly price.
+  annualPriceCents?: number;
   [key: string]: unknown;
 };
 

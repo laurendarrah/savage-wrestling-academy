@@ -405,21 +405,24 @@ await step('a signed-out visitor lands on the registration portal: programs with
   expect(!(await visitor.$('#programs .note')), 'no separate note under a program card');
   expect(await visitor.locator('#programList a.button.primary', {hasText: 'Register'}).count() >= 3, 'a Register button on each program');
   // Options families can buy now: month-to-month and walk-in; the annual membership stays hidden until it is for sale.
-  await at(visitor, '#memberships', /Month-to-month membership[\s\S]*\$200 a month[\s\S]*Walk-in[\s\S]*\$40 a practice/);
+  // What each way to train includes, with no prices or buttons repeated from the program cards (#540).
+  await at(visitor, '#memberships', /Annual membership[\s\S]*Month-to-month[\s\S]*Walk-in/);
+  expect(!(await visitor.locator('#memberships a.button, #optionList .price').count()), 'no buttons or prices in the options');
   // The annual membership shows as coming soon, with its perks and no button, until it is for sale (#536).
   await at(visitor, '[data-option="annual"]', /Coming soon[\s\S]*Annual membership[\s\S]*Free Friday Night Live/);
   expect(!(await visitor.$('a[href="/register?plan=annual"]')), 'annual is not choosable yet');
   // Upcoming events: camps, clinics, events and Friday Night Live, then the full calendar.
   await at(visitor, '#events', /Upcoming events/); await visitor.waitForSelector('#eventList .event');
-  // The next three practices and the next three camps, clinics, events and extra practices (#538).
-  expect(await visitor.locator('#eventList .event').count() <= 6, 'at most six');
+  // Only the next day with something on (#541), its day in the heading; practices are listed too (#538).
+  await at(visitor, '#eventDay', /^(Today, )?(Mon|Tue|Wed|Thu|Fri|Sat|Sun), [A-Z][a-z]{2} \d{1,2}$/);
   expect(await visitor.locator('#eventList .event.practice').count() >= 1, 'practices are listed too');
   expect(!/\d{4}-\d{2}-\d{2}|\d{2}:\d{2}(?! [AP]M)/.test(await visitor.locator('#eventList').innerText()), 'events read like "Mon, Nov 9" and "6:00 PM"');
   expect(await visitor.getAttribute('#events a:has-text("View full calendar")', 'href') === '/calendar', 'one View full calendar');
   await at(visitor, '#needs', /USA Wrestling membership/);
   await at(visitor, 'footer.site-foot', /20 Railroad St[\s\S]*Directions[\s\S]*Main academy website[\s\S]*Terms and conditions[\s\S]*© \d{4} Savage Wrestling Academy/);
-  expect(await visitor.getAttribute('.portal .actions a.button.primary', 'href') === '/login?mode=signup', 'Create account');
-  expect(await visitor.getAttribute('.portal .actions a[href="/login"]', 'href') === '/login', 'Sign in');
+  // Create account and Sign in are in the top bar only (#540).
+  expect(await visitor.getAttribute('.swa-bar__cta', 'href') === '/login?mode=signup', 'Create account');
+  expect(!(await visitor.locator('.portal a').count()), 'no second Create account and Sign in in the banner');
   expect(await visitor.isVisible('.swa-bar__cta') && !(await visitor.isVisible('.swa-bar__jump')), 'on a phone the bar keeps Sign in and Create account');
   const over = await visitor.evaluate(() => document.documentElement.scrollWidth - 390); expect(over <= 1, `/welcome scrolls sideways by ${over}px`);
   if (SHOTS) await visitor.screenshot({path: `${SHOTS}/phone-welcome.png`, fullPage: true});
@@ -1054,7 +1057,7 @@ await step('a visitor sees the fixed welcome, programs, sign-in and the academy\
   await visitor.goto(BASE + '/'); expect(new URL(visitor.url()).pathname === '/welcome', 'signed-out home is still /welcome');
   await at(visitor, 'h1', /Savage Wrestling Academy/); await at(visitor, '.lede', /Register for wrestling programs/);
   await at(visitor, '#programs', /SWA Development/);
-  expect(await visitor.isVisible('.actions a[href="/login"]'), 'sign in stays on the home page');
+  expect(await visitor.isVisible('.swa-bar a[href="/login"]'), 'sign in stays on the home page (in the top bar, #540)');
   await at(visitor, 'footer.site-foot', /20 Railroad St, Huntington Station, NY 11746/);
   expect((await visitor.getAttribute('link[rel=canonical]', 'href')) === BASE + '/welcome', 'canonical address from APP_ORIGIN');
   expect(!(await visitor.locator('a[href="/team"]').count()) && !(await visitor.locator('.teaser, .herolink').count()), 'no team link or teaser');
