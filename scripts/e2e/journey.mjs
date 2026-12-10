@@ -438,6 +438,12 @@ await step('a signed-out visitor lands on the registration portal: programs with
   await visitor.click('#programList a[href="/register?program=Intermediate"]'); await visitor.waitForURL(/\/login\?next=/);
   expect(decodeURIComponent(new URL(visitor.url()).searchParams.get('next')) === '/register?program=Intermediate', 'sign-in keeps the chosen program: ' + visitor.url());
   expect(await visitor.evaluate(() => globalThis.SavageReturn?.peek()) === '/register?program=Intermediate', 'remembered for after sign-in or sign-up');
+  // The sign-in page and the calendar keep the welcome header (#545): sections go back to the welcome page.
+  await visitor.waitForSelector('.swa-bar--welcome .swa-bar__cta');
+  expect(await visitor.isVisible('.swa-bar__jump[href="/welcome#programs"]') && await visitor.isVisible('.swa-bar a[href="/calendar"]'), 'sign-in keeps the welcome header');
+  await visitor.click('.swa-bar a[href="/calendar"]'); await visitor.waitForURL(/\/calendar$/);
+  await visitor.waitForSelector('.swa-bar--welcome .swa-bar__cta'); expect(await visitor.getAttribute('.swa-bar a[href="/calendar"]', 'aria-current') === 'page', 'Calendar marked as the current page');
+  await visitor.click('.swa-bar__jump[href="/welcome#memberships"]'); await visitor.waitForURL(/\/welcome#memberships$/);
   await visitor.context().close();
 });
 await step('the owner\'s first sign-in goes straight to the dashboard: a password is the whole sign-in (#306, #347)', async () => {

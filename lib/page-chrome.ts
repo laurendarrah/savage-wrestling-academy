@@ -27,12 +27,20 @@ const current = (pathname: string, href: string) => (href === pathname || (href 
 
 // The welcome page is the registration portal (issue #534): its bar jumps to the page's Programs, Memberships and
 // Events, then Calendar, Sign in and a red Create account. On a phone the bar keeps Sign in and Create account; the
-// sections are right below.
-const WELCOME_LINKS = '<a class="swa-bar__jump" href="#programs">Programs</a><a class="swa-bar__jump" href="#memberships">Memberships</a><a class="swa-bar__jump" href="#events">Events</a>'
-  + '<a class="swa-bar__jump" href="/calendar">Calendar</a><a href="/login">Sign in</a><a class="swa-bar__cta" href="/login?mode=signup">Create account</a>';
+// sections are right below. The other public pages keep the same bar (issue #545; Justin, Dec 10: "the header stays
+// and the page we select shows up below"): their section links go back to the welcome page's sections, and someone
+// already signed in sees My account instead of Sign in and Create account (public/portal-bar.js).
+const PORTAL_PAGES = new Set(['/welcome', '/calendar', '/login', '/help', '/membership-terms']);
+export function portalPage(pathname: string) { return PORTAL_PAGES.has(pathname); }
+function portalLinks(pathname: string) {
+  const back = pathname === '/welcome' ? '' : '/welcome', at = (href: string) => current(pathname, href);
+  return `<a class="swa-bar__jump" href="${back}#programs">Programs</a><a class="swa-bar__jump" href="${back}#memberships">Memberships</a><a class="swa-bar__jump" href="${back}#events">Events</a>`
+    + `<a class="swa-bar__jump" href="/calendar"${at('/calendar')}>Calendar</a><a href="/login" data-portal-guest${at('/login')}>Sign in</a><a class="swa-bar__cta" href="/login?mode=signup" data-portal-guest>Create account</a>`;
+}
+const PORTAL_BAR = '<script src="/portal-bar.js" defer></script>';
 export function topBar(pathname: string) {
-  const family = familyPage(pathname), welcome = pathname === '/welcome', at = (href: string) => current(pathname, href);
-  const links = welcome ? WELCOME_LINKS : family
+  const family = familyPage(pathname), welcome = portalPage(pathname), at = (href: string) => current(pathname, href);
+  const links = welcome ? portalLinks(pathname) : family
     ? `<a href="/"${at('/')}>Home</a><a href="/family/calendar"${at('/family/calendar')}>Calendar</a>${ENTRY_PASSES ? `<a href="/pass"${at('/pass')}>Pass</a>` : ''}<a href="/inbox"${at('/inbox')}>Messages<span class="swa-bar__badge" data-inbox-badge hidden></span></a>`
     : `<a href="/calendar"${at('/calendar')}>Calendar</a><a href="/"${at('/')}>Home</a>`;
   return `<header class="swa-bar${family ? ' swa-bar--family' : welcome ? ' swa-bar--welcome' : ''}"><div class="swa-bar__inner">`
@@ -166,6 +174,7 @@ export function decoratePage(html: string, pathname: string, ownerShell = false)
   // Inside the owner shell every page opens with the title row, the owner guide under /help included.
   if (ownerShell && body) return wrapOwnerBody(dashboard ? out.replace(body[0], tagged) : pageHead(out.replace(body[0], tagged), pathname, {band: false, after: ownerTabs(pathname)}), pathname);
   out = body ? out.replace(body[0], tagged + topBar(pathname)) : topBar(pathname) + out;
+  if (portalPage(pathname)) out = out.includes('</body>') ? out.replace('</body>', PORTAL_BAR + '</body>') : out + PORTAL_BAR;
   if (familyPage(pathname)) { const tail = familyTabs(pathname) + INBOX_BADGE; out = out.includes('</body>') ? out.replace('</body>', tail + '</body>') : out + tail; }
   return pageHead(out, pathname);
 }
