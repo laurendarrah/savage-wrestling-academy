@@ -16,7 +16,7 @@ for (const item of [
   assert.ok(list.includes(item), item);
 // The welcome page (issue #534) shows the perks inside the annual membership option, only once it is for sale.
 assert.match(welcome, /<li>12-month commitment, billed monthly<\/li><li>Every scheduled practice in your program<\/li><li>Free Friday Night Live<\/li><li>10% off camps and clinics<\/li><li>10% sibling discount<\/li><li>Members-only opportunities<\/li>/);
-assert.match(welcome, /if\(annualOpen&&monthly\)cards\.push\(/, 'only while the annual membership is for sale');
+assert.match(welcome, /if\(monthly\)cards\.push\('<article class="wcard option'\+\(annualOpen\?' is-featured':' is-soon'\)/, 'coming soon until the annual membership is for sale, then featured (#536)');
 assert.doesNotMatch(welcome, /<h2 id="perksTitle">/, 'no standalone perks section');
 assert.match(register, /<strong>Annual membership perks<\/strong> <span class="soon">\(annual membership coming soon\)<\/span>\. Flexible training and walk-ins don’t include them\./);
 assert.match(register, /Extra practices such as Friday Night Live are booked one date at a time; Friday Night Live is free for annual members\./);

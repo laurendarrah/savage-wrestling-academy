@@ -64,13 +64,16 @@ function page(file, {fetch, search = '', hidden = []}) {
   assert.match(cards, /<a class="button primary" href="\/register\?program=Elementary" aria-label="Register for SWA Development">Register<\/a>/);
   assert.equal((cards.match(/>Register<\/a>/g) || []).length, 3);
   assert.equal(el('programList').className, 'grid three', 'three programs, three across on a wide screen');
-  // Options: month-to-month and walk-in, priced from the programs; the annual membership stays hidden until it opens.
+  // Options: month-to-month and walk-in, priced from the programs; the annual membership shows as coming soon, with its
+  // perks and no button, until it opens (#536).
   const options = el('optionList').innerHTML;
   assert.equal(el('memberships').hidden, false);
   assert.match(options, /data-option="monthly"><h3>Month-to-month membership<\/h3><p class="sub">Flexible training<\/p><p class="price">From \$200 a month<\/p>/, 'From the lowest when the programs differ');
   assert.match(options, /data-option="walkin"><h3>Walk-in<\/h3><p class="sub">One practice<\/p><p class="price">\$40 a practice<\/p>/);
   assert.match(options, /href="\/register\?plan=monthly">Choose month-to-month<\/a>[\s\S]*href="\/register\?plan=walkin">Choose a walk-in<\/a>/);
-  assert.doesNotMatch(options, /data-option="annual"|Annual membership|Best value/, 'no annual membership while it is not for sale (#488)');
+  assert.match(options, /^<article class="wcard option is-soon" data-option="annual"><span class="tag soon">Coming soon<\/span><h3>Annual membership<\/h3><p class="price">From \$200 a month for 12 months<\/p><ul><li>12-month commitment, billed monthly<\/li>[\s\S]*<li>Free Friday Night Live<\/li>[\s\S]*<span class="button is-full" aria-disabled="true">Coming soon<\/span>/, 'annual: coming soon while it is not for sale (#488)');
+  assert.doesNotMatch(options, /Best value|plan=annual/, 'not choosable yet');
+  assert.equal(el('optionList').className, 'grid three');
   // Upcoming events: camps, clinics, events and extra practices, soonest first, never regular practices.
   const events = el('eventList').innerHTML;
   assert.match(events, /<span class="tag">Extra practice<\/span><h3>Friday Night Live<\/h3><p class="when">Fri, Dec 4<br>4:00 PM<\/p>[\s\S]*<h3>Winter camp<\/h3>/);
