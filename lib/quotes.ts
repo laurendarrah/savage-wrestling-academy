@@ -74,13 +74,13 @@ export async function paidMembership(userId: string, wrestlerId: string, today: 
   return row ?? null;
 }
 // Annual membership (issue #488; Justin, Dec 9): 12 months, billed monthly. It is a monthly membership whose pricing
-// carries a `commitment`; a membership paid upfront for the year before #210 ('annual') counts too. Flexible training
+// carries a `commitment`; a membership paid upfront for the year before #210 ('annual') counts too. Month-to-month
 // (month to month, no commitment) is a monthly membership without one. Pass the orders table's alias, if any.
 export const ANNUAL_SQL = (t = '') => `(${t}kind='annual' OR (${t}kind='monthly' AND json_extract(${t}pricing,'$.commitment.months') IS NOT NULL))`;
 // Sibling discount (issue #486; Justin, Dec 3: "10% Sibling Discount – Receive a membership discount for each additional
 // sibling enrolled at SWA"). Annual memberships only (issue #488; Justin, Dec 9): a wrestler signing up for an annual
 // membership while a brother or sister in the same family account has an active full-price annual membership gets 10%
-// off, for as long as a full-price sibling stays active (lib/siblings.ts keeps that true later). Flexible training has no
+// off, for as long as a full-price sibling stays active (lib/siblings.ts keeps that true later). Month-to-month has no
 // sibling discount. Not combined with a team code: the bigger discount applies.
 export const SIBLING_PERCENT = 10;
 export async function fullPriceSibling(userId: string, wrestlerId: string, today: string) {
@@ -89,7 +89,7 @@ export async function fullPriceSibling(userId: string, wrestlerId: string, today
 }
 // The member perks (issue #488; Justin, Dec 9): Friday Night Live free, 10% off camps and clinics, members-only events.
 // Only an active annual membership whose paid term covers today, or an active scholarship (which keeps the perks it had
-// until Justin decides otherwise on #488). Flexible training and walk-ins pay the non-member prices. A paused annual
+// until Justin decides otherwise on #488). Month-to-month and walk-ins pay the non-member prices. A paused annual
 // membership is still the wrestler's membership and keeps member prices.
 export async function annualMembership(userId: string, wrestlerId: string, today: string) {
   return !!(await env.DB!.prepare(`SELECT 1 FROM orders WHERE user_id=? AND wrestler_id=? AND status='paid' AND ${ANNUAL_SQL()}
@@ -123,7 +123,7 @@ export async function quoteMembership(userId: string, input: any, opts?: QuoteOp
   const practice = input.plan === 'walkin' ? catalog.practices.find(s => s.program === input.program && s.date === date && s.id === input.practiceId) : null;
   if (input.plan === 'walkin' && !practice) return fail(409, 'This practice changed or is unavailable. Refresh the schedule.');
   const membership = input.plan !== 'walkin';
-  // Flexible training (plan 'monthly') has no commitment; the annual membership is added behind its own switch (#488).
+  // Month-to-month (plan 'monthly') has no commitment; the annual membership is added behind its own switch (#488).
   const commitment = false;
   // A paused membership (#313) is restarted with a new sign-up from today, with no back pay, even on its last paid day.
   const paused = membership ? await pausedMembership(userId, w.id, p.id) : null;

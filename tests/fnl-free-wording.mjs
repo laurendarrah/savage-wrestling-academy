@@ -15,13 +15,13 @@ for (const f of files) {
 }
 
 // The confirmation email after a flexible training sign-up: no perks.
-assert.match(read('lib/membership-renewal.ts'), /This is flexible training, which doesn’t include the annual member perks: Friday Night Live \(book each date ahead on the calendar\), camps, clinics and private lessons are separate purchases\./);
+assert.match(read('lib/membership-renewal.ts'), /A month-to-month membership doesn’t include the annual member perks: Friday Night Live \(book each date ahead on the calendar\), camps, clinics and private lessons are separate purchases\./);
 // The family page: the membership card's perks line (annual or flexible) and the Purchases note.
 const family = read('app/family/screen.html');
-assert.match(family, /const perks=m\.kind==='annual'\|\|m\.commitment\?'Friday Night Live is free for annual members; camps and clinics are 10% off; private lessons are separate purchases\.':'Flexible training doesn’t include the annual member perks: Friday Night Live, camps, clinics and private lessons are separate purchases\.'/);
+assert.match(family, /const perks=m\.kind==='annual'\|\|m\.commitment\?'Friday Night Live is free for annual members; camps and clinics are 10% off; private lessons are separate purchases\.':'Month-to-month doesn’t include the annual member perks: Friday Night Live, camps, clinics and private lessons are separate purchases\.'/);
 assert.match(family, /Friday Night Live is booked one date at a time: free for annual members, paid each date otherwise\./);
 // The terms page.
-assert.match(read('app/membership-terms/screen.html'), /Free Friday Night Live, 10% off camps and clinics, the sibling discount and members-only events are perks of the annual membership; flexible training doesn’t include them\./);
+assert.match(read('app/membership-terms/screen.html'), /Free Friday Night Live, 10% off camps and clinics, the sibling discount and members-only events are perks of the annual membership; the month-to-month membership doesn’t include them\./);
 // The booking page shows "Free for annual members" when the member price is $0, and the prices otherwise.
 const booking = read('app/booking/screen.html');
 assert.match(booking, /\(selected\.memberCents===0\?'Free for annual members':money\(selected\.memberCents\)\+' annual members'\)\+' \/ '\+money\(selected\.nonMemberCents\)\+' everyone else\. Book each date ahead\.'/);
@@ -29,6 +29,6 @@ assert.match(booking, /r\.memberCents===0\?'An annual membership perk · Everyon
 // The review tells everyone else that it is free for annual members and the regular price applies.
 assert.match(read('lib/quotes.ts'), /: session\.memberCents === 0 \? `\$\{session\.name\} is free for annual members\. \$\{w\.name\} doesn’t have an active annual membership, so the regular price applies\.`/);
 // The owner's editor says to keep Friday Night Live's member price at $0, and who pays the non-member price.
-assert.match(read('app/portal.html'), /Friday Night Live is free for annual members \(an annual membership perk\): keep its member price at \$0\. Flexible training and walk-ins pay the non-member price\./);
+assert.match(read('app/portal.html'), /Friday Night Live is free for annual members \(an annual membership perk\): keep its member price at \$0\. Month-to-month and walk-ins pay the non-member price\./);
 
 console.log('Passed: Friday Night Live reads free for annual members and paid for flexible training and walk-ins everywhere a family looks, and the owner is told to keep its member price at $0.');

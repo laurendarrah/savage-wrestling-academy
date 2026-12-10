@@ -20,7 +20,7 @@ assert.equal((await res.json()).programs[0].monthlyCents,20000);
 const nodes=new Map();const el=id=>{if(!nodes.has(id))nodes.set(id,{value:id==='plan'?'monthly':'',hidden:false,innerHTML:'',textContent:'',replaceChildren(...items){this.value=items[0]?.value??''},focus(){},scrollIntoView(){}});return nodes.get(id)};
 const script=readFileSync('app/register/screen.html','utf8').match(/<script>([\s\S]*)<\/script>/)[1];let slotButtons=[];
 const ctx=vm.createContext({Intl,Date,URL,URLSearchParams,location:{search:''},document:{getElementById:el,createElement:()=>({}),querySelectorAll:()=>slotButtons},ApprovalChat:{open(){},close(){}},fetch:async (url,options)=>({ok:true,status:200,json:async()=>options?.method==='POST'?{review:{wrestlerName:'Test Wrestler',grade:'5',programName:'Elementary',programId:'Elementary',plan:JSON.parse(options.body).plan,cents:JSON.parse(options.body).plan==='walkin'?4000:20000,practice:catalog.practices[0]}}:url==='/api/program-approvals'?{approvals:[]}:url==='/api/family'?{data:{wrestlers:[{id:'kid',name:'Test Wrestler',grade:'5', usawNumber: 'TEST-1234', usawExpires: '2099-12-31'}]}}:catalog})});
-vm.runInContext(script,ctx);await new Promise(resolve=>setImmediate(resolve));assert.equal(el('wrestler').value,'kid');assert.equal(el('program').value,'Elementary');await el('selection').onsubmit({preventDefault(){}});assert.match(el('reviewDetails').innerHTML,/Flexible training, month to month/);assert.match(el('reviewDetails').innerHTML,/\$200.00/);vm.runInContext('back()',ctx);el('plan').value='walkin';el('plan').onchange();assert.equal(el('reviewButton').disabled,true);vm.runInContext("selected='Elementary:2026-12-11:18:00';update()",ctx);assert.equal(el('reviewButton').disabled,false);await el('selection').onsubmit({preventDefault(){}});assert.match(el('reviewDetails').innerHTML,/Single-practice walk-in/);assert.match(el('reviewDetails').innerHTML,/6:00 PM–7:30 PM/);assert.match(el('reviewDetails').innerHTML,/\$40.00/);
+vm.runInContext(script,ctx);await new Promise(resolve=>setImmediate(resolve));assert.equal(el('wrestler').value,'kid');assert.equal(el('program').value,'Elementary');await el('selection').onsubmit({preventDefault(){}});assert.match(el('reviewDetails').innerHTML,/Month-to-month membership/);assert.match(el('reviewDetails').innerHTML,/\$200.00/);vm.runInContext('back()',ctx);el('plan').value='walkin';el('plan').onchange();assert.equal(el('reviewButton').disabled,true);vm.runInContext("selected='Elementary:2026-12-11:18:00';update()",ctx);assert.equal(el('reviewButton').disabled,false);await el('selection').onsubmit({preventDefault(){}});assert.match(el('reviewDetails').innerHTML,/Single-practice walk-in/);assert.match(el('reviewDetails').innerHTML,/6:00 PM–7:30 PM/);assert.match(el('reviewDetails').innerHTML,/\$40.00/);
 vm.runInContext(`catalog.programs.push({id:'Advanced',name:'Competition Training',description:'Competition',grades:'7–12',monthlyCents:20000,walkInCents:4000});family.data.wrestlers[0].grade='7';document.getElementById('program').value='Advanced';document.getElementById('plan').value='monthly';back();update()`,ctx);
 // SWA Advanced (#527): no approval before registering. Review selection is ready and the request box stays hidden,
 // whatever an earlier request says. The program's own description says the rest (#529): no separate note.
@@ -30,7 +30,7 @@ vm.runInContext(`approvals[0].status='declined';update()`,ctx);assert.equal(el('
 // One step at a time (issue #532): the open step, Next with the following step's name, finished steps folded with a summary.
 vm.runInContext(`goToStep(1)`,ctx);
 assert.equal(el('body1').hidden,false);assert.equal(el('body2').hidden,true);assert.equal(el('done1').hidden,true);assert.equal(el('done2').hidden,true);
-assert.equal(el('step3').hidden,true,'no practice step for flexible training');
+assert.equal(el('step3').hidden,true,'no practice step for month-to-month');
 assert.equal(el('nextButton').hidden,false);assert.equal(el('reviewButton').hidden,true,'Review selection only on the last step');
 assert.equal(el('nextButton').textContent,'Next: how to train →');assert.equal(el('stepCount').textContent,'Step 1 of 3');
 vm.runInContext(`nextStep()`,ctx);
@@ -90,7 +90,7 @@ ctx.fetch=async(url,options)=>{sent=JSON.parse(options.body);return {ok:true,jso
 await el('selection').onsubmit({preventDefault(){}});
 assert.equal(sent.plan,'monthly');
 assert.equal(sent.teamCode,'TEAM10');
-assert.match(el('reviewDetails').innerHTML,/Flexible training, month to month/);
+assert.match(el('reviewDetails').innerHTML,/Month-to-month membership/);
 // The receipt (#282): the billing day as a line, the monthly price as the total, and no 12-payment total.
 assert.match(el('reviewDetails').innerHTML,/<span class="k">Billing<\/span><span class="v">Every month on the 5th<small>Starts today · renews until you cancel<\/small>/);
 assert.match(el('reviewDetails').innerHTML,/<div class="swa-receipt__total"><span class="k">Each month<\/span><span class="v">\$200\.00<small>Renews monthly<\/small>/);

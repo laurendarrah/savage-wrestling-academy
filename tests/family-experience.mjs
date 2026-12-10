@@ -66,15 +66,14 @@ function page(file, {fetch, search = '', hidden = []}) {
   assert.match(cards, /<a class="button primary" href="\/register\?program=Elementary" aria-label="Register for SWA Development">Register<\/a>/);
   assert.equal((cards.match(/>Register<\/a>/g) || []).length, 3);
   assert.equal(el('programList').className, 'grid three', 'three programs, three across on a wide screen');
-  // Options: month-to-month and walk-in, priced from the programs; the annual membership shows as coming soon, with its
-  // perks and no button, until it opens (#536).
+  // Options (#540): what each way to train includes, with no prices and no buttons (the program cards have both). The
+  // annual membership shows as coming soon, with its perks, until it opens (#536).
   const options = el('optionList').innerHTML;
   assert.equal(el('memberships').hidden, false);
-  assert.match(options, /data-option="monthly"><h3>Month-to-month membership<\/h3><p class="sub">Flexible training<\/p><p class="price">From \$200 a month<\/p>/, 'From the lowest when the programs differ');
-  assert.match(options, /data-option="walkin"><h3>Walk-in<\/h3><p class="sub">One practice<\/p><p class="price">\$40 a practice<\/p>/);
-  assert.match(options, /href="\/register\?plan=monthly">Choose month-to-month<\/a>[\s\S]*href="\/register\?plan=walkin">Choose a walk-in<\/a>/);
-  assert.match(options, /^<article class="wcard option is-soon" data-option="annual"><span class="tag soon">Coming soon<\/span><h3>Annual membership<\/h3><p class="price">From \$200 a month for 12 months<\/p><ul><li>12-month commitment, billed monthly<\/li>[\s\S]*<li>Free Friday Night Live<\/li>[\s\S]*<span class="button is-full" aria-disabled="true">Coming soon<\/span>/, 'annual: coming soon while it is not for sale (#488)');
-  assert.doesNotMatch(options, /Best value|plan=annual/, 'not choosable yet');
+  assert.match(options, /^<article class="wcard option is-soon" data-option="annual"><span class="tag soon">Coming soon<\/span><h3>Annual membership<\/h3><ul><li>12-month commitment, billed monthly<\/li>[\s\S]*<li>Free Friday Night Live<\/li>/);
+  assert.match(options, /data-option="monthly"><h3>Month-to-month<\/h3><ul><li>Monthly recurring payments<\/li>/);
+  assert.match(options, /data-option="walkin"><h3>Walk-in<\/h3><ul><li>One practice, paid once<\/li>/);
+  assert.doesNotMatch(options, /\$|class="button|href=/, 'no prices or buttons repeated from the program cards');
   assert.equal(el('optionList').className, 'grid three');
   // Upcoming events: the next three practices (#538) and the next three camps, clinics, events and extra practices,
   // soonest first. A practice is in its program's color and Register opens that day's walk-in.
@@ -85,15 +84,15 @@ function page(file, {fetch, search = '', hidden = []}) {
   assert.match(events, /<span class="tag">Extra practice<\/span><h3>Friday Night Live<\/h3><p class="when">Fri, Dec 4<br>4:00 PM<\/p>/);
   assert.doesNotMatch(events, /NaN/, 'no price when none is set');
   assert.equal(el('eventState').hidden, true);
-  // The compact banner: Create account (red) and Sign in. The removed sections are gone.
+  // The compact banner: the name and one line; Create account and Sign in are in the top bar only (#540).
   assert.match(html, /<p class="eyebrow">Official Registration Portal<\/p>/);
-  assert.match(html, /<div class="actions"><a class="button primary" href="\/login\?mode=signup">Create account<\/a><a class="button quiet" href="\/login">Sign in<\/a><\/div>/);
+  assert.doesNotMatch(html, /class="actions"/, 'no second Create account and Sign in in the banner');
   assert.doesNotMatch(html, /Start registration|How to join|Visit the academy|Ways to train|Coming up|hero__media|savage-logo-256\.png/);
   assert.match(html, /<p class="needs" id="needs">Every wrestler needs a completed registration and a current <a href="https:\/\/www\.usawmembership\.com"/);
   // Once the annual membership is for sale, it comes first and stands out as the best value.
   {
     const open = page('app/welcome/screen.html', {fetch: async url => json({...months[url.replace('/api/public-schedule', '')], annualOpen: true})}); await settle();
-    assert.match(open.el('optionList').innerHTML, /^<article class="wcard option is-featured" data-option="annual"><span class="tag best">Best value<\/span><h3>Annual membership<\/h3><p class="price">From \$200 a month for 12 months<\/p>/);
+    assert.match(open.el('optionList').innerHTML, /^<article class="wcard option is-featured" data-option="annual"><span class="tag best">Best value<\/span><h3>Annual membership<\/h3><ul>/);
     assert.equal(open.el('optionList').className, 'grid three');
     assert.match(open.el('programList').innerHTML, /<li><span>Annual membership<\/span><b>\$200\/month<\/b><\/li>/, 'no coming soon once it is for sale');
   }
