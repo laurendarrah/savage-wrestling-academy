@@ -55,7 +55,8 @@ assert.equal((await family.PUT(request('/api/family','PUT',{revision:1,data:stat
 assert.equal((await family.PUT(request('/api/family','PUT',{revision:1,data:{...state,wrestlers:[{id:'bad',name:'',grade:'5'}]}},'alice'))).status,400);
 assert.equal((await family.PUT(request('/api/family','PUT',{revision:1,data:{...state,role:'owner',membership:'paid'}},'alice'))).status,200);
 const stored=JSON.parse(sqlite.prepare('SELECT payload FROM family_accounts').get().payload);assert.equal(stored.role,undefined);assert.equal(stored.membership,undefined);
-let status;for(let i=0;i<12;i++)status=(await auth.POST(request('/api/auth','POST',{action:'login',email:'attack@example.test',password:'invalid'}))).status;assert.equal(status,429);
+// 25 tries (limit 10 a minute, 30 an hour): even if a new minute starts during the loop, more than 10 land in one minute.
+let status;for(let i=0;i<25;i++)status=(await auth.POST(request('/api/auth','POST',{action:'login',email:'attack@example.test',password:'invalid'}))).status;assert.equal(status,429);
 const response=await auth.GET(request('/api/auth','GET',null,'owner'));assert.equal((await response.json()).user.role,'owner');assert.match(response.headers.get('Cache-Control'),/no-store/);
 console.log('Passed: verified owner authorization, family isolation, forged IDs/roles rejected, private cookies, CSRF checks, validation, stale-write protection, auth rate limits, reset URL, password change protection, existing owner access.');
 
