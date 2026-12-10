@@ -376,13 +376,15 @@ await step('with online payment open, a walk-in offers Pay online only; the acad
 });
 
 await step('family buys an annual membership in test mode: the agreement, the commitment box, a signature, then 12 payments with the end set at Stripe (#488)', async () => {
+  // Sam's SWA Advanced year paid upfront (the late-upfront step above) is over, so Advanced is free to join again.
+  sql("UPDATE orders SET term_end='2020-01-01' WHERE id='late-upfront'");
   await family.goto(BASE + '/register?plan=annual'); await family.waitForSelector('#wrestlerChips [data-wrestler]');
   await family.selectOption('#program', 'Advanced'); await family.click('#nextButton');
   await family.click('#plan-annual'); await waitText(family, '#price', /12 months/);
   expect(await family.isHidden('#teamCodeField'), 'no team code for annual');
   await family.click('#reviewButton'); await family.waitForSelector('#annualBox', {state: 'visible'});
   await waitText(family, '#annualSummary', /12 monthly payments of \$200\.00[\s\S]*\$2,400\.00 in all[\s\S]*does not renew by itself/);
-  await waitText(family, '#annualText', /Annual Membership Agreement[\s\S]*DRAFT for attorney review/);
+  await waitText(family, '#annualText', /DRAFT for attorney review[\s\S]*Annual Membership Agreement/);
   expect(await family.isHidden('#renewalTerms'), 'no month-to-month renewal wording on an annual membership');
   await family.check('#acceptTerms');
   expect(await family.isDisabled('#payButton'), 'no payment before the commitment box and the signature');
@@ -399,10 +401,11 @@ await step('family buys an annual membership in test mode: the agreement, the co
   const s = sql(`SELECT * FROM subscriptions WHERE order_id='${o.id}'`)[0];
   expect(s && s.payments_total === 12 && s.term_end === JSON.parse(o.pricing).commitment.end && s.cancel_at === s.term_end, 'annual subscription, end set at Stripe ' + JSON.stringify(s));
   await family.goto(BASE + '/family'); await waitText(family, '#membershipCards', /Active annual membership/); await waitText(family, '#membershipCards', /Payments made\s*1 of 12/);
-  const page = await family.goto(BASE + '/annual-agreement?order=' + o.id);
-  expect(page.status() === 200 && /Pat Example, parent or guardian of Sam Example/.test(await family.locator('body').innerText()), 'the signed agreement opens');
   const c = await api(family, '/api/memberships', {action: 'cancel', orderId: o.id});
   expect(c.status === 409 && /can’t be canceled online/.test(c.body?.error), 'no online cancel for annual ' + JSON.stringify(c));
+  // The signed copy opens on its own page (no scripts allowed there).
+  const page = await family.goto(BASE + '/annual-agreement?order=' + o.id);
+  expect(page.status() === 200 && /Pat Example, parent or guardian of Sam Example/.test(await family.locator('body').innerText()), 'the signed agreement opens');
 });
 
 // Last, because it disconnects Stripe (issue #255).
