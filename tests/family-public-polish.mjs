@@ -208,7 +208,7 @@ const json = body => ({ok: true, status: 200, json: async () => body});
   await settle();
   const cards = el('programList').innerHTML.split('<article').slice(1);
   assert.match(cards[0], /SWA Development[\s\S]*<span class="times">Tue · 6:00–7:30 PM<\/span>/);
-  assert.doesNotMatch(cards[0], /coming soon/);
+  assert.doesNotMatch(cards[0], /Practice times coming soon/);
   assert.match(cards[1], /SWA Advanced[\s\S]*<span class="times soon">Practice times coming soon<\/span>/, 'a program with no practices says so');
   // Program colors come from the shared tokens, as on the calendar.
   assert.match(cards[0], /background:var\(--swa-prog-development\)/); assert.match(cards[1], /background:var\(--swa-prog-advance\)/);

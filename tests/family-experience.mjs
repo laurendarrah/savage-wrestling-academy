@@ -50,12 +50,14 @@ function page(file, {fetch, search = '', hidden = []}) {
   const cards = el('programList').innerHTML;
   assert.match(cards, /<span class="tag grades" style="[^"]*">Grades K–6<\/span><h3>SWA Development<\/h3>/, 'grades fall back to the program rules, shown as a label above the name');
   assert.doesNotMatch(cards, /class="swatch"/, 'no colour square that looks like a checkbox (issue #171)');
-  assert.match(cards, /<p class="price">\$200 a month · \$40 a walk-in<\/p>/);
+  // Each option's cost on its own line: the name, then the cost (#538); annual says coming soon until it is for sale.
+  assert.match(cards, /<ul class="costs" aria-label="Cost"><li><span>Annual membership <small>coming soon<\/small><\/span><b>\$200\/month<\/b><\/li><li><span>Month-to-month<\/span><b>\$200\/month<\/b><\/li><li><span>Walk-in<\/span><b>\$40\/practice<\/b><\/li><\/ul>/);
+  assert.match(cards, /SWA Advanced[\s\S]*<li><span>Month-to-month<\/span><b>\$225\.50\/month<\/b><\/li><\/ul>/, 'no walk-in line when it has no walk-in price');
   assert.doesNotMatch(cards, /upfront|2,400/, 'no year paid upfront (#210)');
   // Weekly practice times on each card, from the published practices (issue #180).
   assert.match(cards, /SWA Development<\/h3><span class="times">Mon · 6:00–7:30 PM<\/span>/);
   assert.match(cards, /SWA Advanced<\/h3><span class="times">Tue · 3:00–4:30 PM<\/span>/, 'next month\'s practices count too');
-  assert.match(cards, /\$225\.50 a month/, 'cents shown when the price has them');
+  assert.match(cards, /\$225\.50\/month/, 'cents shown when the price has them');
   // Coach approval shows only when the program's grades line asks for it; the tag keeps the grades.
   assert.match(cards, /">Grades 7–12<\/span><h3>SWA Advanced<\/h3>[\s\S]*<p class="approval">Coach approval required<\/p>/);
   assert.equal((cards.match(/class="approval"/g) || []).length, 1, 'only the program that asks for it');
@@ -74,10 +76,14 @@ function page(file, {fetch, search = '', hidden = []}) {
   assert.match(options, /^<article class="wcard option is-soon" data-option="annual"><span class="tag soon">Coming soon<\/span><h3>Annual membership<\/h3><p class="price">From \$200 a month for 12 months<\/p><ul><li>12-month commitment, billed monthly<\/li>[\s\S]*<li>Free Friday Night Live<\/li>[\s\S]*<span class="button is-full" aria-disabled="true">Coming soon<\/span>/, 'annual: coming soon while it is not for sale (#488)');
   assert.doesNotMatch(options, /Best value|plan=annual/, 'not choosable yet');
   assert.equal(el('optionList').className, 'grid three');
-  // Upcoming events: camps, clinics, events and extra practices, soonest first, never regular practices.
+  // Upcoming events: the next three practices (#538) and the next three camps, clinics, events and extra practices,
+  // soonest first. A practice is in its program's color and Register opens that day's walk-in.
   const events = el('eventList').innerHTML;
-  assert.match(events, /<span class="tag">Extra practice<\/span><h3>Friday Night Live<\/h3><p class="when">Fri, Dec 4<br>4:00 PM<\/p>[\s\S]*<h3>Winter camp<\/h3>/);
-  assert.doesNotMatch(events, /practice<\/h3>|NaN/, 'no regular practices, and no price when none is set');
+  assert.deepEqual([...events.matchAll(/<h3>([^<]+)<\/h3>/g)].map(m => m[1]), ['SWA Development', 'SWA Intermediate', 'SWA Advanced', 'Friday Night Live', 'Winter camp']);
+  assert.match(events, /^<article class="wcard event practice"><span class="tag" style="background:var\(--swa-prog-development\)[^"]*">Practice<\/span><h3>SWA Development<\/h3><p class="when">Mon, Nov 30<br>6:00–7:30 PM<\/p><p class="price">\$40 walk-in · included in memberships<\/p><p class="elig">Grades K–6<\/p><p class="push"><a class="button primary" href="\/register\?program=Elementary&amp;plan=walkin&amp;date=2026-11-30"/);
+  assert.match(events, /<h3>SWA Advanced<\/h3>[\s\S]*?<p class="price">Included in memberships<\/p><p class="elig">Grades 7–12<\/p>/, 'no walk-in price: included in memberships; the approval words stay off');
+  assert.match(events, /<span class="tag">Extra practice<\/span><h3>Friday Night Live<\/h3><p class="when">Fri, Dec 4<br>4:00 PM<\/p>/);
+  assert.doesNotMatch(events, /NaN/, 'no price when none is set');
   assert.equal(el('eventState').hidden, true);
   // The compact banner: Create account (red) and Sign in. The removed sections are gone.
   assert.match(html, /<p class="eyebrow">Official Registration Portal<\/p>/);
@@ -89,12 +95,13 @@ function page(file, {fetch, search = '', hidden = []}) {
     const open = page('app/welcome/screen.html', {fetch: async url => json({...months[url.replace('/api/public-schedule', '')], annualOpen: true})}); await settle();
     assert.match(open.el('optionList').innerHTML, /^<article class="wcard option is-featured" data-option="annual"><span class="tag best">Best value<\/span><h3>Annual membership<\/h3><p class="price">From \$200 a month for 12 months<\/p>/);
     assert.equal(open.el('optionList').className, 'grid three');
+    assert.match(open.el('programList').innerHTML, /<li><span>Annual membership<\/span><b>\$200\/month<\/b><\/li>/, 'no coming soon once it is for sale');
   }
   // No programs or events yet: a short line, and no options.
   {
     const empty = page('app/welcome/screen.html', {fetch: async url => json({...months[''], programs: [], practices: [], liveClasses: [], events: []})}); await settle();
     assert.equal(empty.el('programState').hidden, false); assert.match(empty.el('programState').innerHTML, /listed here soon/);
-    assert.equal(empty.el('memberships').hidden, true); assert.match(empty.el('eventState').innerHTML, /No camps, clinics or events/);
+    assert.equal(empty.el('memberships').hidden, true); assert.match(empty.el('eventState').innerHTML, /Nothing is scheduled right now/);
   }
   // A failed load says so, with Try again.
   {
