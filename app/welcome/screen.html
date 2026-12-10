@@ -27,9 +27,12 @@ html body .wcard .push .button{width:100%;justify-content:center;min-height:48px
 .tag{align-self:flex-start;display:inline-block;padding:3px 10px;border-radius:999px;font-size:var(--swa-t-13);font-weight:700;letter-spacing:.2px}
 .price{font-weight:700;font-size:var(--swa-t-17)}
 /* Each option's cost on its own line on a program card: the name, then the cost (issue #538). */
-.wcard ul.costs{list-style:none;margin:4px 0 0;padding:8px 0 0;border-top:1px solid var(--swa-hair)}
+/* Pinned to the bottom of the card with Register, so the prices line up across a row whatever the description's length
+   (issue #543; Justin, Dec 10: "all on different levels it looks unorganized"). */
+.wcard ul.costs{list-style:none;margin:auto 0 0;padding:8px 0 0;border-top:1px solid var(--swa-hair)}
+.wcard.program .costs+.push{margin-top:0}
 .wcard ul.costs li{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin:0;padding:4px 0}
-.costs b{white-space:nowrap;font-size:var(--swa-t-17)}.costs small{color:var(--swa-muted);font-size:var(--swa-t-13);font-weight:600}
+.costs b{white-space:nowrap;font-size:var(--swa-t-17)}.costs span{min-width:0;overflow-wrap:normal;word-break:normal}.costs small{display:block;color:var(--swa-muted);font-size:var(--swa-t-13);font-weight:600}
 .muted{color:var(--swa-muted)}
 /* Program cards: the program's color as the top edge and the grade tag (white, gray, black, red). */
 .program{border-top:6px solid var(--prog,var(--swa-ink))}

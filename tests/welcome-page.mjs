@@ -65,6 +65,14 @@ assert.match((await page()).html, /&lt;b&gt;1 Main&lt;\/b&gt;/);
   const css = readFileSync('app/welcome/screen.html', 'utf8').match(/html body \.portal h1\{[^}]*\}/)[0];
   assert.doesNotMatch(css, /max-width:16ch/); assert.match(css, /max-width:none/); assert.match(css, /text-wrap:nowrap/); assert.match(css, /font-size:clamp\(24px,7\.6vw,52px\)/, 'the measured size, capped lower for a compact banner (#534)');
 }
+// Issue #543: a program card's prices and Register sit at the bottom, so they line up across a row (measured in Chromium:
+// four cards with different descriptions, prices and buttons at the same height). Names wrap between words.
+{
+  const html = readFileSync('app/welcome/screen.html', 'utf8');
+  assert.match(html, /\.wcard ul\.costs\{list-style:none;margin:auto 0 0;/);
+  assert.match(html, /\.wcard\.program \.costs\+\.push\{margin-top:0\}/);
+  assert.match(html, /\.costs span\{min-width:0;overflow-wrap:normal;word-break:normal\}\.costs small\{display:block;/);
+}
 // The coach card stays for the coach's own profile page ("What families see").
 assert.match(W.coachCard({name: 'Lee <Tran>', bio: 'One.\n\nTwo.', specialties: ['Takedowns']}), /<h3>Lee &lt;Tran&gt;<\/h3>[\s\S]*<li>Takedowns<\/li>[\s\S]*<p>One\.<\/p><p>Two\.<\/p>/);
 assert.match(readFileSync('app/coach-profile/route.ts', 'utf8'), /COACH_CARD_CSS/);
