@@ -398,7 +398,8 @@ await step('a signed-out visitor lands on the registration portal: programs with
   await visitor.goto(BASE + '/'); expect(new URL(visitor.url()).pathname === '/welcome', 'signed-out home should be /welcome, got ' + visitor.url());
   await at(visitor, '.portal', /Official Registration Portal[\s\S]*Savage Wrestling Academy[\s\S]*Register for wrestling programs, memberships, camps, clinics, and special events\./);
   await waitText(visitor, '#programs', /SWA Development[\s\S]*SWA Intermediate[\s\S]*SWA Advanced/);
-  await waitText(visitor, '#programs', /\$200 a month · \$40 a walk-in/);
+  // Each option's cost on its own line (#538).
+  await waitText(visitor, '#programs', /Annual membership coming soon\s*\$200\/month\s*Month-to-month\s*\$200\/month\s*Walk-in\s*\$40\/practice/);
   // The SWA Advanced wording is in its description, which the owner edits; no separate note (#529).
   await waitText(visitor, '#programs', /experienced varsity wrestlers[\s\S]*a coach confirms the fit at the first practice and may move a wrestler to SWA Intermediate/);
   expect(!(await visitor.$('#programs .note')), 'no separate note under a program card');
