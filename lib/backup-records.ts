@@ -19,7 +19,8 @@ export type Backup={version:1|2|3;project:string;createdAt:string;academy:any;fa
 type Col=[name:string,type:'text'|'int',nullable?:boolean,max?:number];
 const BIG=400000;
 export const RECORD_TABLES:Record<string,Col[]>={
- practice_curriculum_groups:[['id','text'],['program','text'],['name','text'],['name_key','text'],['revision','int'],['updated_by','text'],['updated_at','text']],
+ // sort_order (issue #560): the owner's order of curricula within a program. Files made before it have none; see LATER_COLUMNS.
+ practice_curriculum_groups:[['id','text'],['program','text'],['name','text'],['name_key','text'],['revision','int'],['updated_by','text'],['updated_at','text'],['sort_order','int']],
  practice_curricula:[['id','text'],['name','text'],['name_key','text'],['payload','text',false,BIG],['revision','int'],['updated_by','text'],['updated_at','text'],['curriculum_id','text',true],['lesson_order','int']],
  program_approvals:[['id','text'],['user_id','text'],['wrestler_id','text'],['program','text'],['wrestler_name','text'],['grade','text'],['status','text'],['created_at','text'],['updated_at','text'],['decided_by','text',true]],
  approval_messages:[['id','text'],['approval_id','text'],['sender_id','text'],['sender_role','text'],['body','text',false,20000],['created_at','text']],
@@ -98,7 +99,7 @@ const V3_LATER=['coach_profiles','financial_entries','coach_time_entries','coach
 // Columns added to a version 3 table after it first shipped, with the value an older file's rows mean. A row may leave
 // them out and is restored with that value; a row that has one is checked like any other column. Issue #195: every
 // signed-document version in an older file is a waiver. Issue #239: every signature in an older file is a first signing.
-const LATER_COLUMNS:Record<string,Record<string,string>>={waiver_versions:{kind:'waiver'},waiver_signatures:{round:'0'}};
+const LATER_COLUMNS:Record<string,Record<string,string>>={waiver_versions:{kind:'waiver'},waiver_signatures:{round:'0'},practice_curriculum_groups:{sort_order:'0'}};
 const V2_TABLES=['practice_curriculum_groups','practice_curricula','program_approvals','approval_messages','practice_plans','scholarship_awards'];
 const ARCHIVE_COLS:Col[]=[['id','text'],['actor','text'],['action','text'],['target','text',false,2000],['created_at','text']];
 // Limits (issues #46 and #221). Every table is read in batches, so no row is left out; a backup that would not fit fails

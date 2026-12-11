@@ -1273,6 +1273,13 @@ await step('owner adds a curriculum lesson on /curricula', async () => {
   await owner.click('#saveCurriculum').catch(async () => owner.click('#save')); await at(owner, '#curriculumStatus', /Lesson saved in/);
   const r = await api(owner, '/api/practice-curricula');
   expect(JSON.stringify(r.body).includes('Stance and motion'), 'curriculum lesson not saved: ' + JSON.stringify(r.body).slice(0, 200));
+  // Rearranging (#560): a second curriculum, then move it above the first with its arrow.
+  await owner.fill('#groupName', 'Advanced moves'); await owner.selectOption('#curriculumGroup', '').catch(() => {});
+  await owner.fill('#groupName', 'Advanced moves'); await owner.click('#saveGroup'); await at(owner, '#curriculumStatus', /Curriculum saved/);
+  await owner.waitForSelector('#groupOrder [aria-label="Move Advanced moves up"]:not([disabled])');
+  await owner.click('#groupOrder [aria-label="Move Advanced moves up"]'); await at(owner, '#curriculumStatus', /Curriculum order saved/);
+  await at(owner, '#groupOrder', /Advanced moves[\s\S]*Foundations/);
+  if (SHOTS) await owner.screenshot({path: `${SHOTS}/curricula-order.png`, fullPage: true});
 });
 await step('owner starts a practice from the saved lesson in one step (#558)', async () => {
   await owner.goto(BASE + `/practice-plans?program=Intermediate&date=${today}`);

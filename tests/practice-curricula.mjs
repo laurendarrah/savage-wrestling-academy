@@ -41,3 +41,31 @@ assert.equal((await curricula.POST(req('/api/practice-curricula','POST',groupBod
 sqlite.prepare('INSERT INTO practice_curricula(id,name,name_key,payload,revision,updated_by,updated_at) VALUES (?,?,?,?,?,?,?)').run('legacy','Earlier plan','earlier plan',JSON.stringify(data),1,'owner','2026-10-16');
 const retained=await (await curricula.GET(req())).json();assert.equal(retained.curricula.find(c=>c.id==='legacy').curriculum_id,null);
 console.log('Passed: per-program curricula, multiple numbered lessons, duplicate names scoped to curriculum/program, independent class copies, retained earlier plans, stale writes, immutable program association, owner-only access and CSRF.');
+
+// Rearranging (issue #560): the owner sets the order of a program's curricula and of a curriculum's lessons; the library
+// lists them in that order. Lessons are renumbered 1, 2, 3…. Only the owner, only from the site, and only the full set.
+{
+  const post=(body,session='owner',origin)=>curricula.POST(req('/api/practice-curricula','POST',body,session,origin));
+  const z=await (await post({...groupBody,name:'Zebra drills'})).json(),a=await (await post({...groupBody,name:'Alpha basics'})).json();
+  let lib=await (await curricula.GET(req())).json(),names=()=>lib.groups.filter(g=>g.program==='Elementary').map(g=>g.name);
+  assert.deepEqual(names(),['Season curriculum','Zebra drills','Alpha basics'],'until rearranged: A to Z for curricula from before, then new ones at the end');
+  assert.equal((await post({action:'orderGroups',program:'Elementary',ids:[a.id,groupId,z.id]},'alice')).status,403);
+  assert.equal((await post({action:'orderGroups',program:'Elementary',ids:[a.id,groupId,z.id]},'owner','https://evil.test')).status,403);
+  assert.equal((await post({action:'orderGroups',program:'Elementary',ids:[a.id,groupId]})).status,409,'a partial list is refused');
+  assert.equal((await post({action:'orderGroups',program:'Elementary',ids:[a.id,groupId,advancedGroup]})).status,409,'another program’s curriculum is refused');
+  assert.equal((await post({action:'orderGroups',program:'Elementary',ids:[a.id,a.id,z.id]})).status,400);
+  assert.equal((await post({action:'orderGroups',program:'Elementary',ids:[a.id,groupId,z.id]})).status,200);
+  lib=await (await curricula.GET(req())).json();assert.deepEqual(names(),['Alpha basics','Season curriculum','Zebra drills']);
+  const later=await (await post({...groupBody,name:'Beta'})).json();lib=await (await curricula.GET(req())).json();assert.equal(names().at(-1),'Beta','a new curriculum goes to the end');
+  // Lessons: the full list in the new order, renumbered.
+  const lessons=()=>lib.curricula.filter(c=>c.curriculum_id===groupId).map(c=>[c.lesson_order,c.name]);
+  assert.deepEqual(lessons(),[[1,'Lesson 1'],[2,'Lesson 2']]);
+  const ids=lib.curricula.filter(c=>c.curriculum_id===groupId).map(c=>c.id),rev=lib.curricula.find(c=>c.id===ids[0]).revision;
+  assert.equal((await post({action:'orderLessons',curriculumId:groupId,ids:[ids[1]]})).status,409);
+  assert.equal((await post({action:'orderLessons',curriculumId:groupId,ids:[ids[1],ids[0]]})).status,200);
+  lib=await (await curricula.GET(req())).json();assert.deepEqual(lessons(),[[1,'Lesson 2'],[2,'Lesson 1']]);
+  assert.equal(lib.curricula.find(c=>c.id===ids[0]).revision,rev+1,'an open editor sees the change before saving over it');
+  assert.ok(sqlite.prepare("SELECT 1 FROM security_events WHERE action='curriculum_lessons_reordered'").get());assert.ok(sqlite.prepare("SELECT 1 FROM security_events WHERE action='curricula_reordered'").get());
+  assert.ok(later.id);
+}
+console.log('Passed: the owner rearranges curricula and lessons; new curricula go to the end; partial or foreign lists are refused (#560).');

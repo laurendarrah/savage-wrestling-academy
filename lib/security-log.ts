@@ -46,6 +46,8 @@ const TITLES: Record<string, string> = {
   program_approval_declined: 'SWA Advanced declined',
   program_approval_deleted: 'SWA Advanced request deleted',
   program_curriculum_saved: 'Curriculum saved',
+  curricula_reordered: 'Curricula rearranged',
+  curriculum_lessons_reordered: 'Curriculum lessons rearranged',
   curriculum_lesson_created: 'Curriculum lesson added',
   curriculum_lesson_updated: 'Curriculum lesson updated',
   practice_plan_shared: 'Practice plan shared with coaches',
@@ -224,7 +226,7 @@ export function describeSecurityEvent(row: SecurityRow, names: SecurityNames, no
       detail = [n.test ? 'A test account' : '', plural(n.deleted ?? 0, 'record', 'records') + ' deleted',
         n['payments-kept'] ? plural(n['payments-kept'], 'payment', 'payments') + ' kept for the books as “Deleted family”' : ''].filter(Boolean).join(' · '); break;
     }
-    case 'program_curriculum_saved': case 'curriculum_lesson_created': case 'curriculum_lesson_updated': detail = names.curricula[t] ?? ''; break;
+    case 'program_curriculum_saved': case 'curriculum_lesson_created': case 'curriculum_lesson_updated': case 'curriculum_lessons_reordered': detail = names.curricula[t] ?? ''; break;
     case 'stripe_event_rejected': detail = REJECTIONS[rest[0] ?? ''] ?? 'Stripe sent a payment message the site could not match.'; break;
     // Issue #271: "orderId paymentNumber paidCents expectedCents". The payment counted; the owner checks it was meant.
     case 'installment_amount_mismatch': {
