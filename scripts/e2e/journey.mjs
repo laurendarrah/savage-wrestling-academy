@@ -1274,6 +1274,15 @@ await step('owner adds a curriculum lesson on /curricula', async () => {
   const r = await api(owner, '/api/practice-curricula');
   expect(JSON.stringify(r.body).includes('Stance and motion'), 'curriculum lesson not saved: ' + JSON.stringify(r.body).slice(0, 200));
 });
+await step('owner starts a practice from the saved lesson in one step (#558)', async () => {
+  await owner.goto(BASE + `/practice-plans?program=Intermediate&date=${today}`);
+  await owner.waitForFunction(() => document.querySelector('#fields') && !document.querySelector('#fields').disabled, null, {timeout: 15000});
+  await owner.waitForFunction(() => [...document.querySelectorAll('#lessonPick option')].some(o => /Stance and motion/.test(o.textContent)), null, {timeout: 10000});
+  expect(await owner.isHidden('#curriculumGroup') && await owner.isHidden('#loadCurriculum'), 'one dropdown, no curriculum box or load button');
+  await owner.selectOption('#lessonPick', {label: '1. Stance and motion'});
+  await at(owner, '#curriculumStatus', /Lesson loaded into this practice/);
+  expect(await owner.inputValue('#planForm [name=title]') === 'Stance and motion', 'the lesson is in the plan');
+});
 await step('payment setup, security log and family accounts load with real records', async () => {
   await owner.goto(BASE + '/payment-setup'); await owner.waitForFunction(() => /test mode/i.test(document.body.textContent), null, {timeout: 8000});
   await owner.goto(BASE + '/security-log'); expect(/offline_payment_recorded|waiver_published|Offline payment/i.test(await owner.content()), 'security log shows recent actions');
