@@ -284,7 +284,7 @@ function renderPracticeCalendar(){
  const times=slots.filter(s=>s.date===selectedDate);
  // A practice already under way today is listed, greyed, as "In progress" (issue #273): it cannot be booked here.
  const inProgress=selectedDate===catalog.today?started.map(s=>`<button type="button" class="practice" disabled><strong>${clock(s.start)}–${clock(s.end)}</strong><br>${esc(p.name)}<br><small>In progress · can’t be booked here now</small></button>`).join(''):'';
- $('practices').innerHTML=none?'':times.length?`<h3>${esc(dateLabel(selectedDate))}</h3><p class="muted">${walk?'Choose a practice time:':'Scheduled times — members are included:'}</p>`+inProgress+times.map(s=>`<button type="button" class="practice" data-slot="${esc(s.id)}" aria-pressed="${walk&&selected===s.id}"><strong>${clock(s.start)}–${clock(s.end)}</strong><br>${esc(p.name)}<br><small>${walk?(selected===s.id?'✓ Selected — ':'')+money(p.walkInCents)+' · one practice':'Choose this practice as a walk-in · '+money(p.walkInCents)}</small></button>`).join(''):'<p class="muted">Choose a day to see its practice times.</p>';
+ $('practices').innerHTML=none?'':times.length?`<h3>${esc(dateLabel(selectedDate))}</h3><p class="muted">${walk?(times.length===1?'The only practice this day, chosen for you:':'Choose a practice time:'):'Scheduled times — members are included:'}</p>`+inProgress+times.map(s=>`<button type="button" class="practice" data-slot="${esc(s.id)}" aria-pressed="${walk&&selected===s.id}"><strong>${clock(s.start)}–${clock(s.end)}</strong><br>${esc(p.name)}<br><small>${walk?(selected===s.id?'✓ Selected — ':'')+money(p.walkInCents)+' · one practice':'Choose this practice as a walk-in · '+money(p.walkInCents)}</small></button>`).join(''):'<p class="muted">Choose a day to see its practice times.</p>';
  document.querySelectorAll('[data-slot]').forEach(b=>b.onclick=()=>selectPracticeTime(b.dataset.slot));
  const choice=practice();$('selectedPractice').hidden=!walk||!choice;$('selectedPractice').textContent=walk&&choice?'Selected: '+dateLabel(choice.date)+' · '+clock(choice.start)+'–'+clock(choice.end)+' · '+p.name+' · New York time':'';
 }
@@ -307,7 +307,9 @@ function showNoPractices(p){
 // The jump lands on the day of that next practice, with its times open.
 let jumpDate='';
 function jumpTo(date){jumpDate=date;setNamedMonth($('month'),date.slice(0,7));return monthChanged()}
-function selectPracticeDay(date){if(loading||!catalog.practices.some(x=>x.program===$('program').value&&x.date===date&&bookable(x)))return;selectedDate=date;selected='';update();$('day-'+date)?.focus()}
+// A walk-in day with only one practice that can still be booked chooses it too (issue #548): no second tap for the same
+// practice. Two or more ask for the time; a membership includes them all, so nothing is chosen for it.
+function selectPracticeDay(date){if(loading)return;const times=catalog.practices.filter(x=>x.program===$('program').value&&x.date===date&&bookable(x));if(!times.length)return;selectedDate=date;selected=$('plan').value==='walkin'&&times.length===1?times[0].id:'';update();$('day-'+date)?.focus()}
 function selectPracticeTime(id){if(loading)return;const s=catalog.practices.find(x=>x.id===id&&x.program===$('program').value&&bookable(x));if(!s)return;$('plan').value='walkin';selected=id;selectedDate=s.date;update();toast('Practice selected. Review your walk-in when you’re ready.');
  // The "Selected: …" line is brought above the sticky review bar (issue #273), not left under it.
  if($('selectedPractice').scrollIntoView)$('selectedPractice').scrollIntoView({behavior:'smooth',block:'nearest'})}

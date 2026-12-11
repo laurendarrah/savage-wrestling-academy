@@ -82,21 +82,23 @@ function page(file, {fetch, search = '', hidden = []}) {
     assert.match(priced.el('optionList').innerHTML, /<li>Free Friday Night Live \(a \$20 value each time\)<\/li>/);
   }
   assert.equal(el('optionList').className, 'grid three');
-  // Upcoming events: only the next day with something on (#541), today while something is still to come. The clock is
-  // fixed here, so the "already ended today" rule doesn't depend on when the test runs.
+  // Upcoming events: the next three things on the schedule (#550), practices and events together, soonest first, each
+  // with its day. The clock is fixed here, so the "already ended today" rule doesn't depend on when the test runs.
   const ctx = page('app/welcome/screen.html', {fetch: async () => json({}, false)}).ctx, two = [months[''], months['?month=2026-12']];
   const at = now => vm.runInContext(`upcoming(__s,'2026-11-30',false,'${now}')`, Object.assign(ctx, {__s: two}));
   let next = at('12:00');
-  assert.equal(next.day, '2026-11-30'); assert.equal(JSON.stringify(next.items.map(i => i.name)), JSON.stringify(['SWA Development', 'SWA Intermediate']), 'today: both 6:00 PM practices, nothing from later days');
-  const card = vm.runInContext('eventCard(__i)', Object.assign(ctx, {__i: next.items[0]}));
-  assert.match(card, /^<article class="wcard event practice"><span class="tag" style="background:var\(--swa-prog-development\)[^"]*">Practice<\/span><h3>SWA Development<\/h3><p class="when">6:00–7:30 PM<\/p><p class="price">\$40 walk-in · included in memberships<\/p><p class="elig">Grades K–6<\/p><p class="push"><a class="button primary" href="\/register\?program=Elementary&amp;plan=walkin&amp;date=2026-11-30"/, 'the time on the card; the day is in the heading');
+  assert.equal(next.items.length, 3, 'three, across days');
+  assert.equal(JSON.stringify(next.items.map(i => [i.date, i.name])), JSON.stringify([['2026-11-30', 'SWA Development'], ['2026-11-30', 'SWA Intermediate'], ['2026-12-01', 'SWA Advanced']]), 'today’s two 6:00 PM practices, then the next day');
+  const card = vm.runInContext("eventCard(__i,'2026-11-30')", Object.assign(ctx, {__i: next.items[0]}));
+  assert.match(card, /^<article class="wcard event practice"><span class="tag" style="background:var\(--swa-prog-development\)[^"]*">Practice<\/span><h3>SWA Development<\/h3><p class="when">Today · 6:00–7:30 PM<\/p><p class="price">\$40 walk-in · included in memberships<\/p><p class="elig">Grades K–6<\/p><p class="push"><a class="button primary" href="\/register\?program=Elementary&amp;plan=walkin&amp;date=2026-11-30"/, 'the day and time on the card');
   next = at('20:00');
-  assert.equal(next.day, '2026-12-01', 'after today’s practices end, the next day'); assert.equal(JSON.stringify(next.items.map(i => i.name)), JSON.stringify(['SWA Advanced']));
-  const adv = vm.runInContext('eventCard(__i)', Object.assign(ctx, {__i: next.items[0]}));
-  assert.match(adv, /<h3>SWA Advanced<\/h3>[\s\S]*?<p class="price">Included in memberships<\/p><p class="elig">Grades 7–12<\/p>/, 'no walk-in price: included in memberships; the approval words stay off');
+  assert.equal(next.items[0].date, '2026-12-01', 'after today’s practices end, they are left out'); assert.equal(next.items[0].name, 'SWA Advanced'); assert.ok(next.items.length <= 3);
+  const adv = vm.runInContext("eventCard(__i,'2026-11-30')", Object.assign(ctx, {__i: next.items[0]}));
+  assert.match(adv, /<h3>SWA Advanced<\/h3><p class="when">Tue, Dec 1 · [^<]+<\/p><p class="price">Included in memberships<\/p><p class="elig">Grades 7–12<\/p>/, 'another day by name; no walk-in price: included in memberships; the approval words stay off');
   const fnl = vm.runInContext(`upcoming(__s,'2026-12-04',false,'12:00')`, Object.assign(ctx, {__s: two}));
-  assert.equal(fnl.day, '2026-12-04'); assert.match(vm.runInContext('eventCard(__i)', Object.assign(ctx, {__i: fnl.items[0]})), /<span class="tag">Extra practice<\/span><h3>Friday Night Live<\/h3><p class="when">4:00 PM<\/p>/);
-  assert.match(el('eventDay').textContent, /^(Today, Mon, Nov 30|Tue, Dec 1)$/, 'the day in the heading');
+  assert.equal(fnl.items[0].date, '2026-12-04'); assert.match(vm.runInContext("eventCard(__i,'2026-12-04')", Object.assign(ctx, {__i: fnl.items[0]})), /<span class="tag">Extra practice<\/span><h3>Friday Night Live<\/h3><p class="when">Today · 4:00 PM<\/p>/);
+  assert.ok((el('eventList').innerHTML.match(/<article/g) || []).length <= 3, 'at most three on the page');
+  assert.doesNotMatch(readFileSync('app/welcome/screen.html', 'utf8'), /id="eventDay"/, 'no one-day heading: each card has its day');
   assert.doesNotMatch(el('eventList').innerHTML, /NaN/, 'no price when none is set');
   assert.equal(el('eventState').hidden, true);
   // The compact banner: the name and one line; Create account and Sign in are in the top bar only (#540).
@@ -110,6 +112,13 @@ function page(file, {fetch, search = '', hidden = []}) {
     assert.match(open.el('optionList').innerHTML, /^<article class="wcard option is-featured" data-option="annual"><span class="tag best">Best value<\/span><h3>Annual membership<\/h3><ul>/);
     assert.equal(open.el('optionList').className, 'grid three');
     assert.match(open.el('programList').innerHTML, /<li><span>Annual membership<\/span><b>\$200\/month<\/b><\/li>/, 'no coming soon once it is for sale');
+  }
+  // In Stripe test mode it can be bought with test cards on Register, so the welcome page says Test mode (issue #549).
+  {
+    const test = page('app/welcome/screen.html', {fetch: async url => json({...months[url.replace('/api/public-schedule', '')], annualOpen: true, annualSales: 'test'})}); await settle();
+    assert.match(test.el('optionList').innerHTML, /^<article class="wcard option is-featured" data-option="annual"><span class="tag soon">Test mode<\/span><h3>Annual membership<\/h3>/);
+    assert.doesNotMatch(test.el('optionList').innerHTML, /Coming soon/);
+    assert.match(test.el('programList').innerHTML, /<li><span>Annual membership<\/span><b>\$200\/month<\/b><\/li>/);
   }
   // No programs or events yet: a short line, and no options.
   {

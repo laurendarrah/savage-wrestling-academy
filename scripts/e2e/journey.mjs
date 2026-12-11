@@ -413,8 +413,10 @@ await step('a signed-out visitor lands on the registration portal: programs with
   expect(!(await visitor.$('a[href="/register?plan=annual"]')), 'annual is not choosable yet');
   // Upcoming events: camps, clinics, events and Friday Night Live, then the full calendar.
   await at(visitor, '#events', /Upcoming events/); await visitor.waitForSelector('#eventList .event');
-  // Only the next day with something on (#541), its day in the heading; practices are listed too (#538).
-  await at(visitor, '#eventDay', /^(Today, )?(Mon|Tue|Wed|Thu|Fri|Sat|Sun), [A-Z][a-z]{2} \d{1,2}$/);
+  // The next three things on the schedule (#550), each with its day; practices are listed too (#538).
+  const cards = await visitor.locator('#eventList .event').count();
+  expect(cards >= 1 && cards <= 3, 'at most three upcoming: ' + cards);
+  expect(/^(Today|(Mon|Tue|Wed|Thu|Fri|Sat|Sun), [A-Z][a-z]{2} \d{1,2}) · /.test(await visitor.locator('#eventList .event .when').first().innerText()), 'each card names its day');
   expect(await visitor.locator('#eventList .event.practice').count() >= 1, 'practices are listed too');
   expect(!/\d{4}-\d{2}-\d{2}|\d{2}:\d{2}(?! [AP]M)/.test(await visitor.locator('#eventList').innerText()), 'events read like "Mon, Nov 9" and "6:00 PM"');
   expect(await visitor.getAttribute('#events a:has-text("View full calendar")', 'href') === '/calendar', 'one View full calendar');

@@ -61,7 +61,9 @@ const contact = {address: '1 Mat Way, Melville, NY 11747', email: 'hello@swa.tes
   assert.doesNotMatch(el('practices').innerHTML, new RegExp(`data-slot="Intermediate:${today}:18:00"`), 'no button for it');
   assert.match(el('practices').innerHTML, new RegExp(`data-slot="Intermediate:${today}:19:45"`), 'the later practice today is offered');
   assert.equal(el('calendarAvailability').textContent, '2 scheduled practices for SWA Intermediate this month.', 'started practices are not counted');
-  vm.runInContext(`selectPracticeTime('Intermediate:${today}:18:00')`, ctx);
+  // The later practice is the only one left today, so choosing the day chooses it (issue #548).
+  assert.equal(vm.runInContext('selected', ctx), `Intermediate:${today}:19:45`, 'the only practice left today is chosen with the day');
+  vm.runInContext(`selected='';update();selectPracticeTime('Intermediate:${today}:18:00')`, ctx);
   assert.equal(vm.runInContext('selected', ctx), '', 'a started practice cannot be chosen');
   assert.equal(el('reviewButton').disabled, true);
   vm.runInContext(`selectPracticeTime('Intermediate:${today}:19:45')`, ctx);
