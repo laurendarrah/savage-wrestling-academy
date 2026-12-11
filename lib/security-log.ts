@@ -50,6 +50,7 @@ const TITLES: Record<string, string> = {
   curriculum_lessons_reordered: 'Curriculum lessons rearranged',
   curriculum_lesson_created: 'Curriculum lesson added',
   curriculum_lesson_updated: 'Curriculum lesson updated',
+  curriculum_lesson_deleted: 'Curriculum lesson deleted',
   practice_plan_shared: 'Practice plan shared with coaches',
   practice_plan_draft: 'Practice plan saved privately',
   practice_plan_hidden: 'Practice plan hidden from coaches',
@@ -195,7 +196,7 @@ export function describeSecurityEvent(row: SecurityRow, names: SecurityNames, no
       detail = [o ? `${o.wrestler} · ${o.item}` : '', money(rest[0] ?? ''), why, row.action === 'payment_disputed' ? 'Answer it in Stripe before its deadline.' : ''].filter(Boolean).join(' · '); break;
     }
     // Issue #272: the summary of what changed, written by lib/academy-changes.ts, or "scholarshipId program cents".
-    case 'academy_settings_saved': detail = t; break;
+    case 'academy_settings_saved': case 'curriculum_lesson_deleted': detail = t; break;
     case 'scholarship_offered': case 'scholarship_revoked': case 'scholarship_ended':
       detail = [names.scholarships?.[first] ?? '', rest[0] ? program(rest[0]) : '', rest[1] ? money(rest[1]) + ' a month' : ''].filter(Boolean).join(' · '); break;
     case 'cash_booking_canceled': { const c = names.cash?.[t]; detail = c ? `${c.wrestler} · ${c.item}` : ''; break; }

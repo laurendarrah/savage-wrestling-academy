@@ -68,4 +68,22 @@ console.log('Passed: per-program curricula, multiple numbered lessons, duplicate
   assert.ok(sqlite.prepare("SELECT 1 FROM security_events WHERE action='curriculum_lessons_reordered'").get());assert.ok(sqlite.prepare("SELECT 1 FROM security_events WHERE action='curricula_reordered'").get());
   assert.ok(later.id);
 }
-console.log('Passed: the owner rearranges curricula and lessons; new curricula go to the end; partial or foreign lists are refused (#560).');
+// Deleting a lesson (issue #561): owner only, the current version only; the rest are renumbered; a practice keeps its copy.
+{
+  const post=(body,session='owner',origin)=>curricula.POST(req('/api/practice-curricula','POST',body,session,origin));
+  await post({...lesson,name:'Lesson 3',lessonOrder:3});
+  let lib=await (await curricula.GET(req())).json();const mine=()=>lib.curricula.filter(c=>c.curriculum_id===groupId).map(c=>[c.lesson_order,c.name]);
+  assert.deepEqual(mine(),[[1,'Lesson 2'],[2,'Lesson 1'],[3,'Lesson 3']]);
+  const first=lib.curricula.find(c=>c.curriculum_id===groupId&&c.name==='Lesson 2');
+  assert.equal((await post({action:'deleteLesson',id:first.id,revision:first.revision},'alice')).status,403);
+  assert.equal((await post({action:'deleteLesson',id:first.id,revision:first.revision},'owner','https://evil.test')).status,403);
+  assert.equal((await post({action:'deleteLesson',id:first.id,revision:first.revision-1})).status,409,'an older version is not deleted');
+  assert.equal((await post({action:'deleteLesson',id:'legacy',revision:1})).status,409,'earlier unfiled plans are kept');
+  const plansBefore=sqlite.prepare('SELECT count(*) n FROM practice_plans').get().n;
+  assert.equal((await post({action:'deleteLesson',id:first.id,revision:first.revision})).status,200);
+  lib=await (await curricula.GET(req())).json();assert.deepEqual(mine(),[[1,'Lesson 1'],[2,'Lesson 3']],'renumbered');
+  assert.equal(sqlite.prepare('SELECT count(*) n FROM practice_plans').get().n,plansBefore,'practice plans keep their copies');
+  assert.equal((await post({action:'deleteLesson',id:first.id,revision:first.revision})).status,409,'already gone');
+  assert.equal(sqlite.prepare("SELECT target FROM security_events WHERE action='curriculum_lesson_deleted'").get().target,'Lesson 2');
+}
+console.log('Passed: the owner rearranges curricula and lessons; new curricula go to the end; partial or foreign lists are refused (#560); the owner deletes a lesson and the rest are renumbered (#561).');

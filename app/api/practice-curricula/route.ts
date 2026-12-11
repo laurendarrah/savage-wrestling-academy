@@ -18,6 +18,17 @@ export const POST = withApi(POST_); async function POST_(request:Request){
  if(!sameOrigin(request))return reply({error:'Invalid request origin.'},403);
  if(!request.headers.get('content-type')?.includes('application/json'))return reply({error:'JSON required.'},415);
  const raw=await request.text();if(raw.length>40000)return reply({error:'Lesson is too long.'},413);let input;try{input=JSON.parse(raw)}catch{return reply({error:'Invalid request.'},400)}
+ // Deleting a lesson (issue #561): the version the owner chose, only from a curriculum. The rest of that curriculum's
+ // lessons are renumbered 1, 2, 3…. Practice plans that used it keep their own copy.
+ if(input?.action==='deleteLesson'){
+  if(!identifier(input.id)||!Number.isInteger(input.revision)||input.revision<1)return reply({error:'Choose a saved lesson.'},400);
+  const gone=await env.DB!.prepare('DELETE FROM practice_curricula WHERE id=? AND revision=? AND curriculum_id IS NOT NULL RETURNING curriculum_id,name').bind(input.id,input.revision).first<{curriculum_id:string;name:string}>();
+  if(!gone)return reply({error:'That lesson changed or is already gone. Refresh the library.'},409);
+  const now=new Date().toISOString(),rest=(await env.DB!.prepare('SELECT id,lesson_order FROM practice_curricula WHERE curriculum_id=? ORDER BY lesson_order,name_key').bind(gone.curriculum_id).all<{id:string;lesson_order:number}>()).results;
+  const moves=rest.map((r,i)=>({...r,to:i+1})).filter(r=>r.lesson_order!==r.to);
+  if(moves.length)await env.DB!.batch(moves.map(r=>env.DB!.prepare('UPDATE practice_curricula SET lesson_order=?,revision=revision+1,updated_by=?,updated_at=? WHERE id=?').bind(r.to,auth.user!.id,now,r.id)));
+  await securityEvent(auth.user!.id,'curriculum_lesson_deleted',gone.name);return reply({ok:true});
+ }
  // Rearranging (issue #560): the owner's full order of one program's curricula, or of one curriculum's lessons, top to
  // bottom. Curricula keep it in sort_order; lessons are renumbered 1, 2, 3… The list must be exactly the current set.
  if(input&&(input.action==='orderGroups'||input.action==='orderLessons')){

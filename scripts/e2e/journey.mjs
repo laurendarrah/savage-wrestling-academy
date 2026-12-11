@@ -1286,7 +1286,9 @@ await step('owner starts a practice from the saved lesson in one step (#558)', a
   await owner.waitForFunction(() => document.querySelector('#fields') && !document.querySelector('#fields').disabled, null, {timeout: 15000});
   await owner.waitForFunction(() => [...document.querySelectorAll('#lessonPick option')].some(o => /Stance and motion/.test(o.textContent)), null, {timeout: 10000});
   expect(await owner.isHidden('#curriculumGroup') && await owner.isHidden('#loadCurriculum'), 'one dropdown, no curriculum box or load button');
-  await owner.selectOption('#lessonPick', {label: '1. Stance and motion'});
+  // With two curricula the lesson reads "Foundations · 1. Stance and motion".
+  const pick = await owner.$$eval('#lessonPick option', os => os.find(o => /Stance and motion/.test(o.textContent))?.value);
+  await owner.selectOption('#lessonPick', pick);
   await at(owner, '#curriculumStatus', /Lesson loaded into this practice/);
   expect(await owner.inputValue('#planForm [name=title]') === 'Stance and motion', 'the lesson is in the plan');
 });
