@@ -399,17 +399,18 @@ await step('a signed-out visitor lands on the registration portal: programs with
   await at(visitor, '.portal', /Official Registration Portal[\s\S]*Savage Wrestling Academy[\s\S]*Register for wrestling programs, memberships, camps, clinics, and special events\./);
   await waitText(visitor, '#programs', /SWA Development[\s\S]*SWA Intermediate[\s\S]*SWA Advanced/);
   // Each option's cost on its own line (#538).
-  await waitText(visitor, '#programs', /Annual membership coming soon\s*\$200\/month\s*Month-to-month\s*\$200\/month\s*Walk-in\s*\$40\/practice/);
+  // Justin's names (#554).
+  await waitText(visitor, '#programs', /Savage Annual Membership coming soon\s*\$200\/month\s*Savage Flexible Training\s*\$200\/month\s*Savage Drop-In Training\s*\$40\/practice/i);
   // The SWA Advanced wording is in its description, which the owner edits; no separate note (#529).
   await waitText(visitor, '#programs', /experienced varsity wrestlers[\s\S]*a coach confirms the fit at the first practice and may move a wrestler to SWA Intermediate/);
   expect(!(await visitor.$('#programs .note')), 'no separate note under a program card');
   expect(await visitor.locator('#programList a.button.primary', {hasText: 'Register'}).count() >= 3, 'a Register button on each program');
   // Options families can buy now: month-to-month and walk-in; the annual membership stays hidden until it is for sale.
   // What each way to train includes, with no prices or buttons repeated from the program cards (#540).
-  await at(visitor, '#memberships', /Annual membership[\s\S]*Month-to-month[\s\S]*Walk-in/);
+  await at(visitor, '#memberships', /Savage Annual Membership[\s\S]*Savage Flexible Training[\s\S]*Month-to-month · No annual commitment[\s\S]*Savage Drop-In Training[\s\S]*\$40 per practice · No commitment/i);
   expect(!(await visitor.locator('#memberships a.button, #optionList .price').count()), 'no buttons or prices in the options');
-  // The annual membership shows as coming soon, with its perks and no button, until it is for sale (#536).
-  await at(visitor, '[data-option="annual"]', /Coming soon[\s\S]*Annual membership[\s\S]*Free Friday Night Live/);
+  // The annual membership shows as coming soon, in Justin's words and with no button, until it is for sale (#536, #554).
+  await at(visitor, '[data-option="annual"]', /Coming soon[\s\S]*Savage Annual Membership[\s\S]*12-month commitment · Billed monthly[\s\S]*an additional weekly practice and exclusive membership benefits/i);
   expect(!(await visitor.$('a[href="/register?plan=annual"]')), 'annual is not choosable yet');
   // Upcoming events: camps, clinics, events and Friday Night Live, then the full calendar.
   await at(visitor, '#events', /Upcoming events/); await visitor.waitForSelector('#eventList .event');

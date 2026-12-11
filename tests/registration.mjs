@@ -41,7 +41,7 @@ assert.equal(el('stepCount').textContent,'Step 2 of 3 · then review and pay');
 el('plan').value='walkin';el('plan').onchange();
 assert.equal(el('step3').hidden,false);assert.equal(el('nextButton').hidden,false);assert.equal(el('nextButton').textContent,'Next: choose your practice →');assert.equal(el('stepCount').textContent,'Step 2 of 4');
 vm.runInContext(`nextStep()`,ctx);
-assert.equal(el('body3').hidden,false);assert.equal(el('done2').hidden,false);assert.equal(el('summary2').textContent,'Walk-in: one practice');
+assert.equal(el('body3').hidden,false);assert.equal(el('done2').hidden,false);assert.equal(el('summary2').textContent,'Savage Drop-In Training: one practice');
 assert.equal(el('reviewButton').hidden,false);assert.equal(el('reviewButton').disabled,true,'no practice chosen yet');
 // Change opens an earlier step again; Next on a program that doesn't fit the grade says why and stays.
 vm.runInContext(`family.data.wrestlers[0].grade='3';goToStep(1);nextStep()`,ctx);
