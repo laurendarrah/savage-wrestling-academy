@@ -58,9 +58,9 @@ assert.deepEqual(JSON.parse(run('JSON.stringify([data.kids,data.staff,data.booki
 // The owner sees exactly what will be published, and can say no.
 await run('publishPrograms()');
 assert.equal(puts, 0, 'declining publishes nothing');
-assert.match(asked[0], /SWA Development \(Grades K–6\): \$200\.00 a month, \$40\.00 walk-in/);
-assert.match(asked[0], /SWA Intermediate \(Grades 7–12\): \$200\.00 a month, \$40\.00 walk-in/);
-assert.match(asked[0], /SWA Advanced \(Grades 7–12\): \$200\.00 a month, \$40\.00 walk-in/);
+assert.match(asked[0], /SWA Development \(Grades K–6\): \$40\.00 walk-in, \$200\.00 a month/);
+assert.match(asked[0], /SWA Intermediate \(Grades 7–12\): \$40\.00 walk-in, \$200\.00 a month/);
+assert.match(asked[0], /SWA Advanced \(Grades 7–12\): \$40\.00 walk-in, \$200\.00 a month/);
 
 // Publishing saves through the owner's normal save, and the welcome page and calendar list the programs.
 answer = true;
