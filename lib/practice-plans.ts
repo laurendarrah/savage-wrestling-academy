@@ -1,5 +1,6 @@
 export const MAX_PRACTICE_MINUTES=90;
-export const planKinds=['warmup','drill','technique','live','conditioning','cooldown','custom'] as const;
+// Pre-Practice Talk and Post-Practice Breakdown (issue #556): the coach's talk before practice and the breakdown after it.
+export const planKinds=['warmup','drill','technique','live','conditioning','cooldown','pretalk','posttalk','custom'] as const;
 export type PlanBlock={id:string;kind:typeof planKinds[number];title:string;minutes:number|null;notes:string};
 export type PracticePlan={title:string;objective:string;sections:PlanBlock[];notes:string};
 export function validPracticePlan(value:unknown):value is PracticePlan{
