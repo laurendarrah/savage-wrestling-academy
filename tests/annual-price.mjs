@@ -49,3 +49,14 @@ assert.deepEqual(programs.map(p => [p.id, p.monthlyCents, p.annualMonthlyCents])
 assert.match(read('app/welcome/screen.html'), /\(p\.annualMonthlyCents\?\?p\.monthlyCents\)!=null\?\['Annual membership',money\(p\.annualMonthlyCents\?\?p\.monthlyCents\)\+'\/month',!annualOpen\]:null/);
 
 console.log('Passed: Programs & pricing has an annual price per month (empty: the monthly price), checked by the server, named in the change log, in the public data, and on the welcome page.');
+
+// Issue #552 (Justin, Dec 11): on Programs & pricing the prices read walk-in, monthly, annual, and so does the Publish
+// confirmation.
+{
+  const portal = readFileSync('app/portal.html', 'utf8');
+  const walk = portal.indexOf('<label>Walk-in price ($)<input name="walkInPrice"'), month = portal.indexOf('<label>Monthly price ($)<input name="price"'), year = portal.indexOf('<label>Annual price per month ($)<input name="annualPrice"');
+  assert.ok(walk > 0 && walk < month && month < year, 'walk-in, then monthly, then annual');
+  assert.match(portal, /<div class="pair"><label>Walk-in price \(\$\)<input name="walkInPrice"/);
+  assert.match(portal, /formatPrice\(p\.walkInPriceCents\)\+' walk-in, '\)\+formatPrice\(p\.priceCents\)\+' a month'\+\(p\.annualPriceCents==null\?'':', '\+formatPrice\(p\.annualPriceCents\)\+' a month annual'\)/, 'the Publish confirmation lists them in the same order');
+  console.log('Passed: Programs & pricing lists the walk-in, monthly and annual prices in that order (#552).');
+}

@@ -322,6 +322,8 @@ reset();
 // so extraPracticeManager was frozen again.
 // Issue #540 (one name, month-to-month) reworded the Extra practices hint again, so extraPracticeManager was frozen again.
 // Issue #540 also added the Annual price per month box to Programs & pricing, so ownerPrograms was frozen again.
+// Issue #552 (prices in the order walk-in, monthly, annual) moved the Walk-in price box first on Programs & pricing,
+// so ownerPrograms was frozen again.
 // Issue #363 (the owner renames programs) put the name field back in the programs editor and shows the owner's own
 // names in the page's copy of the programs, so ownerPrograms was frozen again.
 // Issue #341 (the design pass on the owner screens) redrew every section's markup on purpose: the shared title row, the

@@ -743,11 +743,11 @@
   "10000.00"
  ],
  "ownerPrograms": {
-  "sha256": "071039ce745f3f288416c037d62f5642820cbd247f1c6ffafc53c2353f0cc025",
+  "sha256": "f8458fd0cf4fcd7df370ee6595ce52aa2d62df6e99cb77b4a4ac042d7c3e5c85",
   "length": 12141
  },
  "ownerPrograms.unpublished": {
-  "sha256": "943855ab5cb6defce88aeeb86b584121aa208cc240add1a2263203f0f91131b6",
+  "sha256": "db2fabf46c494f0aae10532eb458cc444c7e8261b7c2dabdfdfd89692701693c",
   "length": 12479
  },
  "saveProgram.ok": {
