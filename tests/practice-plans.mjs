@@ -44,6 +44,9 @@ console.log('Passed: owner-only editing, assigned-coach read scope, drafts, shar
 const otherDay={...body,date:'2026-12-14',published:true,data:{...plan,sections:[plan.sections[0],plan.sections[2],plan.sections[1]]}};assert.equal((await plans.POST(req('POST',otherDay))).status,200);const stored=await (await plans.GET(req())).json();assert.equal(stored.plans.length,2);assert.equal(stored.plans.find(p=>p.date==='2026-12-07').data.sections[1].kind,'live');assert.equal(stored.plans.find(p=>p.date==='2026-12-14').data.sections[1].kind,'drill');
 assert.equal((await plans.POST(req('POST',{...otherDay,revision:1,data:{...plan,sections:[{...plan.sections[0],minutes:-1}]}}))).status,400);
 assert.equal((await plans.POST(req('POST',{...otherDay,revision:1,data:{...plan,sections:[plan.sections[0],plan.sections[0]]}}))).status,400);
+// The coach's talk before practice and the breakdown after it (#556) are sections like any other; an unknown kind is refused.
+{const {validPracticePlan}=load('lib/practice-plans.ts');const talks={...plan,sections:[{id:'pre',kind:'pretalk',title:'Pre-Practice Talk',minutes:5,notes:'Today: leg attacks'},...plan.sections,{id:'post',kind:'posttalk',title:'Post-Practice Breakdown',minutes:5,notes:'What went well'}]};
+assert.equal(validPracticePlan(talks),true);assert.equal(validPracticePlan({...plan,sections:[{...plan.sections[0],kind:'speech'}]}),false);}
 console.log('Passed: independent saved section order per practice date and invalid duration/duplicate-section rejection.');
 const summaryRequest=new Request('https://academy.test/api/practice-plans?month=2026-12&summary=1',{headers:{cookie:'test-session=owner'}});const summaries=await (await plans.GET(summaryRequest)).json();assert.equal(summaries.plans.length,2);assert.equal(summaries.plans[0].data,undefined);assert.equal(summaries.plans[0].title,'Leg attacks');console.log('Passed: calendar summaries include plan state without section content.');
 
