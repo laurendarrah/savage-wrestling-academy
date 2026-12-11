@@ -73,7 +73,9 @@ export const practiceCurricula=sqliteTable("practice_curricula",{
 },t=>[uniqueIndex("practice_curriculum_lesson_name").on(t.curriculumId,t.nameKey)]);
 
 export const practiceCurriculumGroups=sqliteTable("practice_curriculum_groups",{
- id:text("id").primaryKey(),program:text("program").notNull(),name:text("name").notNull(),nameKey:text("name_key").notNull(),revision:integer("revision").notNull(),updatedBy:text("updated_by").notNull(),updatedAt:text("updated_at").notNull()
+ id:text("id").primaryKey(),program:text("program").notNull(),name:text("name").notNull(),nameKey:text("name_key").notNull(),revision:integer("revision").notNull(),updatedBy:text("updated_by").notNull(),updatedAt:text("updated_at").notNull(),
+ // The owner's order within the program (issue #560). 0 for every curriculum until the owner moves one, so they list A to Z.
+ sortOrder:integer("sort_order").notNull().default(0)
 },t=>[uniqueIndex("curriculum_program_name").on(t.program,t.nameKey)]);
 
 // Owner-managed integration credentials are encrypted before storage; never included in family exports.
