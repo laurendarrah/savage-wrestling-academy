@@ -51,8 +51,8 @@ function page(file, {fetch, search = '', hidden = []}) {
   assert.match(cards, /<span class="tag grades" style="[^"]*">Grades K–6<\/span><h3>SWA Development<\/h3>/, 'grades fall back to the program rules, shown as a label above the name');
   assert.doesNotMatch(cards, /class="swatch"/, 'no colour square that looks like a checkbox (issue #171)');
   // Each option's cost on its own line: the name, then the cost (#538); annual says coming soon until it is for sale.
-  assert.match(cards, /<ul class="costs" aria-label="Cost"><li><span>Annual membership <small>coming soon<\/small><\/span><b>\$200\/month<\/b><\/li><li><span>Month-to-month<\/span><b>\$200\/month<\/b><\/li><li><span>Walk-in<\/span><b>\$40\/practice<\/b><\/li><\/ul>/);
-  assert.match(cards, /SWA Advanced[\s\S]*<li><span>Month-to-month<\/span><b>\$225\.50\/month<\/b><\/li><\/ul>/, 'no walk-in line when it has no walk-in price');
+  assert.match(cards, /<ul class="costs" aria-label="Cost"><li><span>Savage Annual Membership <small>coming soon<\/small><\/span><b>\$200\/month<\/b><\/li><li><span>Savage Flexible Training<\/span><b>\$200\/month<\/b><\/li><li><span>Savage Drop-In Training<\/span><b>\$40\/practice<\/b><\/li><\/ul>/);
+  assert.match(cards, /SWA Advanced[\s\S]*<li><span>Savage Flexible Training<\/span><b>\$225\.50\/month<\/b><\/li><\/ul>/, 'no drop-in line when it has no walk-in price');
   assert.doesNotMatch(cards, /upfront|2,400/, 'no year paid upfront (#210)');
   // Weekly practice times on each card, from the published practices (issue #180).
   assert.match(cards, /SWA Development<\/h3><span class="times">Mon · 6:00–7:30 PM<\/span>/);
@@ -70,16 +70,16 @@ function page(file, {fetch, search = '', hidden = []}) {
   // annual membership shows as coming soon, with its perks, until it opens (#536).
   const options = el('optionList').innerHTML;
   assert.equal(el('memberships').hidden, false);
-  assert.match(options, /^<article class="wcard option is-soon" data-option="annual"><span class="tag soon">Coming soon<\/span><h3>Annual membership<\/h3><ul><li>12-month commitment, billed monthly<\/li>[\s\S]*<li>Free Friday Night Live<\/li>/);
-  assert.match(options, /data-option="monthly"><h3>Month-to-month<\/h3><ul><li>Monthly recurring payments<\/li>/);
-  assert.match(options, /data-option="walkin"><h3>Walk-in<\/h3><ul><li>One practice, paid once<\/li>/);
+  // Justin's names, lines and descriptions (#554).
+  assert.match(options, /^<article class="wcard option is-soon" data-option="annual"><span class="tag soon">Coming soon<\/span><h3>Savage Annual Membership<\/h3><p class="sub">12-month commitment · Billed monthly<\/p><p>Full program access, an additional weekly practice and exclusive membership benefits\.<\/p><\/article>/);
+  assert.match(options, /data-option="monthly"><h3>Savage Flexible Training<\/h3><p class="sub">Month-to-month · No annual commitment<\/p><p>Access to regularly scheduled program practices with the flexibility to train month-to-month\.<\/p>/);
+  assert.match(options, /data-option="walkin"><h3>Savage Drop-In Training<\/h3><p class="sub">(From )?\$\d+ per practice · No commitment<\/p><p>Single-practice access without recurring payments or membership benefits\.<\/p>/, 'the drop-in price is the saved walk-in price');
   assert.doesNotMatch(options, /class="price"|class="button|href=/, 'no prices or buttons repeated from the program cards');
-  // The perks say what they are worth, from the settings: 10% of the lowest monthly price; Friday Night Live's own price.
-  assert.match(options, /<li>10% sibling discount \(from \$20 a month off each extra wrestler\)<\/li>/);
-  assert.match(options, /<li>Free Friday Night Live<\/li>/, 'no value when Friday Night Live has no price set');
+  assert.match(options, /<p class="sub">\$40 per practice · No commitment<\/p>/, 'the saved walk-in price');
+  // Programs with different walk-in prices: the drop-in card gives the lowest, as "From".
   {
-    const priced = page('app/welcome/screen.html', {fetch: async url => { const m = months[url.replace('/api/public-schedule', '')]; return json({...m, liveClasses: (m.liveClasses || []).map(l => ({...l, memberCents: 0, nonMemberCents: 2000}))}); }}); await settle();
-    assert.match(priced.el('optionList').innerHTML, /<li>Free Friday Night Live \(a \$20 value each time\)<\/li>/);
+    const mixed = page('app/welcome/screen.html', {fetch: async url => { const m = months[url.replace('/api/public-schedule', '')]; return json({...m, programs: (m.programs || []).map((p, i) => ({...p, walkInCents: i ? 4000 : 3000}))}); }}); await settle();
+    assert.match(mixed.el('optionList').innerHTML, /<p class="sub">From \$30 per practice · No commitment<\/p>/);
   }
   assert.equal(el('optionList').className, 'grid three');
   // Upcoming events: the next three things on the schedule (#550), practices and events together, soonest first, each
@@ -109,16 +109,16 @@ function page(file, {fetch, search = '', hidden = []}) {
   // Once the annual membership is for sale, it comes first and stands out as the best value.
   {
     const open = page('app/welcome/screen.html', {fetch: async url => json({...months[url.replace('/api/public-schedule', '')], annualOpen: true})}); await settle();
-    assert.match(open.el('optionList').innerHTML, /^<article class="wcard option is-featured" data-option="annual"><span class="tag best">Best value<\/span><h3>Annual membership<\/h3><ul>/);
+    assert.match(open.el('optionList').innerHTML, /^<article class="wcard option is-featured" data-option="annual"><span class="tag best">Best value<\/span><h3>Savage Annual Membership<\/h3><p class="sub">/);
     assert.equal(open.el('optionList').className, 'grid three');
-    assert.match(open.el('programList').innerHTML, /<li><span>Annual membership<\/span><b>\$200\/month<\/b><\/li>/, 'no coming soon once it is for sale');
+    assert.match(open.el('programList').innerHTML, /<li><span>Savage Annual Membership<\/span><b>\$200\/month<\/b><\/li>/, 'no coming soon once it is for sale');
   }
   // In Stripe test mode it can be bought with test cards on Register, so the welcome page says Test mode (issue #549).
   {
     const test = page('app/welcome/screen.html', {fetch: async url => json({...months[url.replace('/api/public-schedule', '')], annualOpen: true, annualSales: 'test'})}); await settle();
-    assert.match(test.el('optionList').innerHTML, /^<article class="wcard option is-featured" data-option="annual"><span class="tag soon">Test mode<\/span><h3>Annual membership<\/h3>/);
+    assert.match(test.el('optionList').innerHTML, /^<article class="wcard option is-featured" data-option="annual"><span class="tag soon">Test mode<\/span><h3>Savage Annual Membership<\/h3>/);
     assert.doesNotMatch(test.el('optionList').innerHTML, /Coming soon/);
-    assert.match(test.el('programList').innerHTML, /<li><span>Annual membership<\/span><b>\$200\/month<\/b><\/li>/);
+    assert.match(test.el('programList').innerHTML, /<li><span>Savage Annual Membership<\/span><b>\$200\/month<\/b><\/li>/);
   }
   // No programs or events yet: a short line, and no options.
   {
@@ -202,7 +202,7 @@ async function family({profile, updatedAt, cards = {}, waiver = {waiver: null, s
     '<li><div class="program-text"><strong>SWA Development</strong><small>Grades K–6 · $200.00 a month</small></div><a class="button" href="/register?program=Elementary&amp;plan=monthly" aria-label="Register for SWA Development">Register</a></li>'
     + '<li><div class="program-text"><strong>SWA &lt;Advanced&gt;</strong><small>Grades 7–12 · $225.00 a month</small></div><a class="button" href="/register?program=Advanced&amp;plan=monthly" aria-label="Register for SWA &lt;Advanced&gt;">Register</a></li>'
     + '<li><div class="program-text"><strong>SWA Intermediate</strong><small>Grades 7–12</small></div><a class="button" href="/register?program=Intermediate&amp;plan=monthly" aria-label="Register for SWA Intermediate">Register</a></li>');
-  assert.match(html, /<section id="programs" class="card" hidden aria-labelledby="programsHeading"><div class="swa-section"><h2 id="programsHeading" class="swa-label">Sign up<\/h2>[\s\S]*Annual membership \(coming soon\) adds Friday Night Live free and 10% off camps and clinics\.<\/p><ul class="program-list" id="programRows"><\/ul><\/div><div id="book"><h3 id="bookHeading" class="book-head">Or book one session<\/h3><div class="swa-doors" id="doors"><\/div><\/div><\/section>\n<\/div><\/div>/, 'one Sign up card: the programs, then the doors (#508), last in the right column (#515)');
+  assert.match(html, /<section id="programs" class="card" hidden aria-labelledby="programsHeading"><div class="swa-section"><h2 id="programsHeading" class="swa-label">Sign up<\/h2>[\s\S]*Savage Annual Membership \(coming soon\) adds Friday Night Live free and 10% off camps and clinics\.<\/p><ul class="program-list" id="programRows"><\/ul><\/div><div id="book"><h3 id="bookHeading" class="book-head">Or book one session<\/h3><div class="swa-doors" id="doors"><\/div><\/div><\/section>\n<\/div><\/div>/, 'one Sign up card: the programs, then the doors (#508), last in the right column (#515)');
   assert.doesNotMatch(html, /<section id="book"/, 'no separate Book card');
   // The owner's grades line is shown as written, with nothing added (#515, #529).
   vm.runInContext(`schedule={programs:[{id:'Advanced',name:'SWA Black',grades:'Grades 7–12 · Coach approval required',monthlyCents:22000}]};renderPrograms()`, ctx);
@@ -274,7 +274,7 @@ async function family({profile, updatedAt, cards = {}, waiver = {waiver: null, s
   assert.equal(el('planPrice-annual').textContent, '$180.00 a month for 12 months');
   assert.doesNotMatch(html, /paid upfront/, 'no upfront year (#210)');
   // The annual membership (12 months, billed monthly, #488) is shown but can't be chosen until it opens.
-  assert.match(html, /<button type="button" id="plan-annual" aria-pressed="false" disabled aria-describedby="annualSoon">Annual membership<small><span id="planPrice-annual">12 months, billed monthly<\/span>, with member perks · <span class="soon" id="annualSoon">Coming soon<\/span>/);
+  assert.match(html, /<button type="button" id="plan-annual" aria-pressed="false" disabled aria-describedby="annualSoon">Savage Annual Membership<small><span id="planPrice-annual">12 months, billed monthly<\/span>, with member perks · <span class="soon" id="annualSoon">Coming soon<\/span>/);
   assert.doesNotMatch(html, /data-plan="annual"/, 'the annual button never sets the plan while it is closed');
   assert.equal(el('plan-monthly').checked, true); assert.equal(el('plan-walkin').checked, false);
   assert.equal(el('plan-monthly').attrs['aria-pressed'], 'true'); assert.equal(el('plan-walkin').attrs['aria-pressed'], 'false', 'the segment shows which is chosen');

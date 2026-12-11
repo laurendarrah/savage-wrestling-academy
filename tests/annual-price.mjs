@@ -46,7 +46,7 @@ const programs = registrationCatalog(state, '2026-12', '2026-12-10').programs;
 assert.deepEqual(programs.map(p => [p.id, p.monthlyCents, p.annualMonthlyCents]), [['Intermediate', 20000, 18000], ['Elementary', 20000, 20000]]);
 
 // The welcome page's annual line uses it.
-assert.match(read('app/welcome/screen.html'), /\(p\.annualMonthlyCents\?\?p\.monthlyCents\)!=null\?\['Annual membership',money\(p\.annualMonthlyCents\?\?p\.monthlyCents\)\+'\/month',!annualOpen\]:null/);
+assert.match(read('app/welcome/screen.html'), /\(p\.annualMonthlyCents\?\?p\.monthlyCents\)!=null\?\['Savage Annual Membership',money\(p\.annualMonthlyCents\?\?p\.monthlyCents\)\+'\/month',!annualOpen\]:null/);
 
 console.log('Passed: Programs & pricing has an annual price per month (empty: the monthly price), checked by the server, named in the change log, in the public data, and on the welcome page.');
 

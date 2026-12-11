@@ -6,13 +6,13 @@ import {readFileSync} from 'node:fs';
 
 const read = f => readFileSync(f, 'utf8');
 const welcome = read('app/welcome/screen.html'), register = read('app/register/screen.html');
-// Listed once (issue #540): in the annual membership option on the welcome page, marked coming soon until it is for sale,
-// then featured (#536). Register says it in one line and links there.
-assert.match(welcome, /<h3>Annual membership<\/h3><ul><li>12-month commitment, billed monthly<\/li><li>Every scheduled practice in your program<\/li><li>'\+esc\(fnl\)\+'<\/li><li>10% off camps and clinics<\/li><li>'\+esc\(sibling\)\+'<\/li><li>Members-only opportunities<\/li><\/ul>/);
-assert.match(welcome, /const fnl='Free Friday Night Live'\+\(fnlCents\?' \(a '\+money\(fnlCents\)\+' value each time\)':''\);/, 'each perk says what it is worth (#540)');
-assert.match(welcome, /if\(monthly\)cards\.push\('<article class="wcard option'\+\(annualOpen\?' is-featured':' is-soon'\)/, 'coming soon until the annual membership is for sale, then featured (#536)');
+// Listed once (issue #540). Since #554 (Justin, Dec 11) the welcome page's annual card says it in his words ("an
+// additional weekly practice and exclusive membership benefits"), marked coming soon until it is for sale, then featured
+// (#536); Register names the perks in one line and links there.
+assert.match(welcome, /'Savage Annual Membership','12-month commitment · Billed monthly','Full program access, an additional weekly practice and exclusive membership benefits\.'/);
+assert.match(welcome, /if\(monthly\)cards\.push\(card\('annual',annualOpen\?' is-featured':' is-soon',/, 'coming soon until the annual membership is for sale, then featured (#536)');
 assert.doesNotMatch(welcome, /<h2 id="perksTitle">/, 'no standalone perks section');
-assert.match(register, /<p><strong>Annual membership<\/strong> <span class="soon">\(coming soon\)<\/span> adds the member perks: free Friday Night Live, 10% off camps and clinics, a sibling discount and members-only events\. <a href="\/welcome#memberships" target="_blank" rel="noopener">See what each option includes<\/a>\.<\/p>/);
+assert.match(register, /<p><strong>Savage Annual Membership<\/strong> <span class="soon" id="perksSoon">\(coming soon\)<\/span> adds the member perks: free Friday Night Live, 10% off camps and clinics, a sibling discount and members-only events\. <a href="\/welcome#memberships" target="_blank" rel="noopener">See what each option includes<\/a>\.<\/p>/);
 assert.doesNotMatch(register, /<ul class="perks">/, 'not a second full list on Choose training');
 assert.match(register, /Extra practices such as Friday Night Live are booked one date at a time; Friday Night Live is free for annual members\./);
 // Each perk is backed by the site.
