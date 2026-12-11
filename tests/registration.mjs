@@ -64,10 +64,16 @@ el('teamCode').value='school15';let sent;ctx.fetch=async(url,options)=>{sent=JSO
 // Calendar selection uses real catalog slots and keeps walk-in review tied to a date and time.
 vm.runInContext(`family.data.wrestlers[0].grade='5';document.getElementById('program').value='Elementary';document.getElementById('plan').value='walkin';selected='';selectedDate='';update()`,ctx);
 assert.match(el('practiceCalendar').innerHTML,/id="day-2026-12-11"/);assert.match(el('practiceCalendar').innerHTML,/id="day-2026-12-25"[^>]*disabled/);assert.match(el('practiceCalendar').innerHTML,/id="day-2026-12-04"[^>]*disabled/);assert.equal(el('reviewButton').disabled,true);
-vm.runInContext(`selectPracticeDay('2026-12-11')`,ctx);assert.match(el('practices').innerHTML,/6:00 PM–7:30 PM/);assert.equal(el('reviewButton').disabled,true);
+vm.runInContext(`selectPracticeDay('2026-12-11')`,ctx);assert.match(el('practices').innerHTML,/6:00 PM–7:30 PM/);
+// The day's only practice is chosen with the day (issue #548): no second tap.
+assert.equal(el('reviewButton').disabled,false);assert.match(el('practices').innerHTML,/The only practice this day, chosen for you:[\s\S]*aria-pressed="true"[\s\S]*✓ Selected/);assert.match(el('selectedPractice').textContent,/Fri, Dec 11, 2026 · 6:00 PM–7:30 PM/);
 vm.runInContext(`selectPracticeTime('Elementary:2026-12-11:18:00')`,ctx);assert.equal(el('reviewButton').disabled,false);assert.match(el('selectedPractice').textContent,/Fri, Dec 11, 2026/);assert.match(el('selectedPractice').textContent,/6:00 PM–7:30 PM/);
 vm.runInContext(`selectPracticeDay('2026-12-25')`,ctx);assert.match(el('selectedPractice').textContent,/Fri, Dec 11, 2026/);
-vm.runInContext(`selectPracticeDay('2026-12-18')`,ctx);assert.equal(el('reviewButton').disabled,true);assert.equal(el('selectedPractice').hidden,true);
+vm.runInContext(`selectPracticeDay('2026-12-18')`,ctx);assert.match(el('selectedPractice').textContent,/Fri, Dec 18, 2026/,'the new day’s only practice replaces the old choice');
+// A day with two practices asks for the time; a membership never has one chosen for it.
+vm.runInContext(`catalog.practices.push({...catalog.practices.find(x=>x.id==='Elementary:2026-12-18:18:00'),id:'Elementary:2026-12-18:19:45',start:'19:45',end:'21:00'});selectPracticeDay('2026-12-18')`,ctx);assert.equal(el('reviewButton').disabled,true);assert.equal(el('selectedPractice').hidden,true);assert.match(el('practices').innerHTML,/Choose a practice time:/);
+vm.runInContext(`document.getElementById('plan').value='monthly';selectPracticeDay('2026-12-11')`,ctx);assert.equal(vm.runInContext('selected',ctx),'');assert.equal(el('plan').value,'monthly');
+vm.runInContext(`document.getElementById('plan').value='walkin';selectPracticeDay('2026-12-18')`,ctx);
 vm.runInContext(`document.getElementById('plan').value='monthly';update()`,ctx);assert.equal(el('reviewButton').disabled,false);assert.match(el('calendarHelp').textContent,/no individual reservation/);
 vm.runInContext(`selectPracticeTime('Elementary:2026-12-18:18:00')`,ctx);assert.equal(el('plan').value,'walkin');assert.match(el('selectedPractice').textContent,/Fri, Dec 18, 2026/);
 vm.runInContext(`loading=true;update()`,ctx);assert.equal(el('practiceCalendar').innerHTML,'');assert.equal(el('reviewButton').disabled,true);
