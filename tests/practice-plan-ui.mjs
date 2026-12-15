@@ -68,8 +68,13 @@ await L.run('loadCurricula()');
 assert.equal(L.el('quickLessonLabel').hidden,false);for(const id of ['groupLabel','lessonLabel','lessonMetadata','libraryButtons'])assert.equal(L.el(id).hidden,true,id);
 assert.deepEqual(L.el('lessonPick').options.map(o=>o.textContent),['Choose a lesson','1. Stance and motion'],'only SWA Development’s lessons');
 L.el('lessonPick').value='lesson-1';await L.el('lessonPick').onchange();
-assert.equal(L.controls.title.value,'Stance and motion');assert.equal(L.run('blocks.map(b=>b.kind).join()'),'pretalk,technique,posttalk');assert.match(L.el('curriculumStatus').textContent,/Lesson loaded into this practice draft/);
-await L.el('planForm').onsubmit({preventDefault(){}});assert.equal(L.data.plans.length,1);assert.equal(L.data.plans[0].date,'2026-12-07');assert.equal(L.data.plans[0].data.title,'Stance and motion');assert.equal(L.lessons[0].data.sections.length,3,'the lesson itself is unchanged');}
+assert.equal(L.controls.title.value,'Stance and motion');assert.equal(L.run('blocks.map(b=>b.kind).join()'),'pretalk,technique,posttalk');assert.match(L.el('curriculumStatus').textContent,/Lesson “Stance and motion” is now this practice’s plan/);
+// Linked (#572): the plan's content is read-only here, with the lesson's name and Edit in Curricula; the save carries the link.
+assert.equal(L.el('planContent').disabled,true);assert.equal(L.el('lessonLink').hidden,false);assert.match(L.el('lessonLinkText').textContent,/uses the lesson “Stance and motion”/);assert.equal(L.el('lessonEdit').href,'/curricula?lesson=lesson-1');
+await L.el('planForm').onsubmit({preventDefault(){}});assert.equal(L.data.plans.length,1);assert.equal(L.data.plans[0].date,'2026-12-07');assert.equal(L.data.plans[0].data.title,'Stance and motion');assert.equal(L.lessons[0].data.sections.length,3,'the lesson itself is unchanged');assert.equal(L.data.plans[0].data.lessonId,'lesson-1','the practice is linked to the lesson');
+ // Reopened, it is still locked; Don't use a lesson makes it this day's own, editable plan.
+ L.run('editSelected()');assert.equal(L.el('planContent').disabled,true);await L.el('lessonUnlink').onclick();assert.equal(L.el('planContent').disabled,false);assert.equal(L.el('lessonLink').hidden,true);
+ await L.el('planForm').onsubmit({preventDefault(){}});assert.equal(L.data.plans[0].data.lessonId,undefined,'saved unlinked');assert.equal(L.data.plans[0].data.title,'Stance and motion','with the content it showed');}
 console.log('Passed: reorder and daily copy independence, calendar-selected daily editing with a saved lesson loaded into the practice (#558), retained curriculum building without scheduled classes, multiple lessons, owner save/share, safe text and read-only coach view.');
 
 // The same pointer path handles touch and mouse; moving sections preserves all editable fields.

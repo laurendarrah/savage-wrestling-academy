@@ -61,3 +61,21 @@ assert.equal((await plans.POST(req('POST',{...capped,data:{...capped.data,sectio
 assert.equal((await plans.POST(req('POST',capped))).status,200);
 const after=await (await plans.GET(req())).json();assert.equal(after.plans.find(p=>p.date==='2026-12-14').revision,2);assert.equal(after.plans.find(p=>p.date==='2026-12-14').data.sections[0].minutes,90);
 console.log('Passed: server rejects total above 90, missing and fractional minutes without saving; accepts exactly 90.');
+// A practice linked to a lesson (#572): only this program's lessons; the server keeps and serves the lesson's content;
+// a later change to the lesson shows on the practice; a deleted lesson leaves the copy, unlinked.
+{const at='2026-12-01T00:00:00Z',lessonPlan={title:'Stance and motion',objective:'Good stance',notes:'Cones',sections:[{id:'s1',kind:'technique',title:'Technique',minutes:40,notes:'Stance'}]};
+ sqlite.prepare('INSERT INTO practice_curriculum_groups(id,program,name,name_key,revision,updated_by,updated_at) VALUES (?,?,?,?,1,?,?)').run('g-el','Elementary','Foundations','foundations','owner',at);
+ sqlite.prepare('INSERT INTO practice_curriculum_groups(id,program,name,name_key,revision,updated_by,updated_at) VALUES (?,?,?,?,1,?,?)').run('g-adv','Advanced','Comp','comp','owner',at);
+ const lesson=(id,group,data)=>sqlite.prepare('INSERT INTO practice_curricula(id,curriculum_id,lesson_order,name,name_key,payload,revision,updated_by,updated_at) VALUES (?,?,1,?,?,?,1,?,?)').run(id,group,data.title,data.title.toLowerCase(),JSON.stringify(data),'owner',at);
+ lesson('les-el','g-el',lessonPlan);lesson('les-adv','g-adv',{...lessonPlan,title:'Mat returns'});
+ const day=(await (await plans.GET(req())).json()).plans.find(p=>p.date==='2026-12-14');
+ assert.equal((await plans.POST(req('POST',{...otherDay,revision:day.revision,data:{...plan,lessonId:'les-adv'}}))).status,409,'another program’s lesson is refused');
+ assert.equal((await plans.POST(req('POST',{...otherDay,revision:day.revision,data:{...plan,title:'Changed on the practice',lessonId:'les-el'}}))).status,200);
+ let got=(await (await plans.GET(req())).json()).plans.find(p=>p.date==='2026-12-14').data;
+ assert.equal(got.title,'Stance and motion','the lesson’s content, not what the practice page sent');assert.equal(got.lessonId,'les-el');assert.equal(got.lessonName,'Stance and motion');
+ sqlite.prepare('UPDATE practice_curricula SET payload=? WHERE id=?').run(JSON.stringify({...lessonPlan,objective:'Better stance'}),'les-el');
+ got=(await (await plans.GET(req())).json()).plans.find(p=>p.date==='2026-12-14').data;assert.equal(got.objective,'Better stance','an edit in Curricula shows on the practice');
+ const summary=(await (await plans.GET(new Request('https://academy.test/api/practice-plans?month=2026-12&summary=1',{headers:{cookie:'test-session=owner'}}))).json()).plans.find(p=>p.date==='2026-12-14');assert.equal(summary.title,'Stance and motion');
+ sqlite.prepare('DELETE FROM practice_curricula WHERE id=?').run('les-el');
+ got=(await (await plans.GET(req())).json()).plans.find(p=>p.date==='2026-12-14').data;assert.equal(got.lessonId,undefined,'no longer linked');assert.equal(got.title,'Stance and motion','keeps the copy it last showed');}
+console.log('Passed: a practice linked to a lesson shows the lesson’s current content; other programs’ lessons are refused; a deleted lesson leaves the copy (#572).');
