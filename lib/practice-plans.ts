@@ -1,7 +1,6 @@
 export const MAX_PRACTICE_MINUTES=90;
 // Pre-Practice Talk and Post-Practice Breakdown (issue #556): the coach's talk before practice and the breakdown after it.
-// Situational Live (issue #571).
-export const planKinds=['warmup','drill','technique','live','conditioning','cooldown','pretalk','posttalk','situational','custom'] as const;
+export const planKinds=['warmup','drill','technique','live','conditioning','cooldown','pretalk','posttalk','custom'] as const;
 // coachNotes (issue #571): the coach's own notes for the section, beside its instructions. Optional: older plans have none.
 export type PlanBlock={id:string;kind:typeof planKinds[number];title:string;minutes:number|null;notes:string;coachNotes?:string};
 // lessonId (issue #572): a practice started from a curriculum lesson stays linked to it; the lesson is edited on the
