@@ -1243,14 +1243,14 @@ await step('owner shares a practice plan; the coach sees it', async () => {
   await owner.waitForFunction(() => document.querySelector('#fields') && !document.querySelector('#fields').disabled && document.querySelector('#planForm [name=title]')?.offsetParent, null, {timeout: 15000});
   await owner.fill('#planForm [name=title]', 'Leg attacks and finishes');
   if (!(await owner.locator('#sections input, #sections textarea').count())) await owner.click('#resetOrder');
-  // Formatting (#569): the toolbar makes a bulleted list and bold text in the coach notes.
-  await owner.fill('#planNotes', 'Bands\nCones'); await owner.focus('#planNotes');
-  await owner.evaluate(() => { const t = document.querySelector('#planNotes'); t.setSelectionRange(0, t.value.length); });
-  await owner.click('.fmt-field:has(#planNotes) [data-fmt="bullet"]');
-  expect(await owner.inputValue('#planNotes') === '- Bands\n- Cones', 'bullets added: ' + JSON.stringify(await owner.inputValue('#planNotes')));
-  await owner.evaluate(() => { const t = document.querySelector('#planNotes'); t.setSelectionRange(10, 15); });
-  await owner.keyboard.press('Control+b');
-  expect(await owner.inputValue('#planNotes') === '- Bands\n- **Cones**', 'bold added: ' + JSON.stringify(await owner.inputValue('#planNotes')));
+  // Formatting as you type (#569): in the coach notes box, the bullet button starts a list, Enter adds an item, and B
+  // makes a word bold; the box shows it and the plan saves it as plain text with marks.
+  const box = owner.locator('.rte[data-for="planNotes"]');
+  await box.click(); await owner.click('.fmt-field:has(#planNotes) [data-fmt="bullet"]');
+  await owner.keyboard.type('Bands'); await owner.keyboard.press('Enter');
+  await owner.click('.fmt-field:has(#planNotes) [data-fmt="bold"]'); await owner.keyboard.type('Cones');
+  expect(await box.locator('ul li').count() === 2 && await box.locator('li b, li strong').count() === 1, 'the box shows a list with bold: ' + await box.innerHTML());
+  expect(await owner.inputValue('#planNotes') === '- Bands\n- **Cones**', 'saved as marks: ' + JSON.stringify(await owner.inputValue('#planNotes')));
   await owner.click('#save'); await at(owner, '#status', /saved|shared|published/i);
   await coach.goto(BASE + '/coach'); await coach.click('.swa-doors a[href="/practice-plans"]');
   await coach.waitForFunction(() => /Leg attacks and finishes/.test(document.body.textContent), null, {timeout: 10000});
