@@ -1323,7 +1323,7 @@ await step('owner starts a practice from the saved lesson in one step (#558)', a
   // With two curricula the lesson reads "Foundations · 1. Stance and motion".
   const pick = await owner.$$eval('#lessonPick option', os => os.find(o => /Stance and motion/.test(o.textContent))?.value);
   await owner.selectOption('#lessonPick', pick);
-  await at(owner, '#curriculumStatus', /Lesson loaded into this practice/);
+  await at(owner, '#curriculumStatus', /Lesson “Stance and motion” is now this practice’s plan/);
   expect(await owner.inputValue('#planForm [name=title]') === 'Stance and motion', 'the lesson is in the plan');
   // Linked (#572): read-only here, with Edit in Curricula; saved and reopened, it is still the lesson.
   await owner.waitForSelector('#lessonLink:not([hidden])');
