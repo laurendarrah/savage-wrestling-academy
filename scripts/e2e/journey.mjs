@@ -1279,6 +1279,14 @@ await step('owner adds a curriculum lesson on /curricula', async () => {
   await owner.waitForSelector('#groupOrder [aria-label="Move Advanced moves up"]:not([disabled])');
   await owner.click('#groupOrder [aria-label="Move Advanced moves up"]'); await at(owner, '#curriculumStatus', /Curriculum order saved/);
   await at(owner, '#groupOrder', /Advanced moves[\s\S]*Foundations/);
+  // Dragging (#563): Foundations by its handle back above Advanced moves.
+  {
+    const from = await owner.locator('#groupOrder li', {hasText: 'Foundations'}).locator('.order-handle').boundingBox();
+    const to = await owner.locator('#groupOrder li', {hasText: 'Advanced moves'}).boundingBox();
+    await owner.mouse.move(from.x + from.width / 2, from.y + from.height / 2); await owner.mouse.down();
+    await owner.mouse.move(to.x + to.width / 2, to.y + to.height / 2, {steps: 8}); await owner.mouse.up();
+    await at(owner, '#curriculumStatus', /Curriculum order saved/); await at(owner, '#groupOrder', /Foundations[\s\S]*Advanced moves/);
+  }
   if (SHOTS) await owner.screenshot({path: `${SHOTS}/curricula-order.png`, fullPage: true});
 });
 await step('owner starts a practice from the saved lesson in one step (#558)', async () => {
