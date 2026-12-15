@@ -1273,11 +1273,13 @@ await step('owner adds a curriculum lesson on /curricula', async () => {
   await owner.click('#saveCurriculum').catch(async () => owner.click('#save')); await at(owner, '#curriculumStatus', /Lesson saved in/);
   const r = await api(owner, '/api/practice-curricula');
   expect(JSON.stringify(r.body).includes('Stance and motion'), 'curriculum lesson not saved: ' + JSON.stringify(r.body).slice(0, 200));
-  // Rearranging (#560): a second curriculum, then move it above the first with its arrow.
+  // Rearranging (#560, #565): a second curriculum, then move it above the first with the up arrow key on its handle
+  // (drag only: no up and down buttons).
   await owner.fill('#groupName', 'Advanced moves'); await owner.selectOption('#curriculumGroup', '').catch(() => {});
   await owner.fill('#groupName', 'Advanced moves'); await owner.click('#saveGroup'); await at(owner, '#curriculumStatus', /Curriculum saved/);
-  await owner.waitForSelector('#groupOrder [aria-label="Move Advanced moves up"]:not([disabled])');
-  await owner.click('#groupOrder [aria-label="Move Advanced moves up"]'); await at(owner, '#curriculumStatus', /Curriculum order saved/);
+  const handle = owner.locator('#groupOrder li', {hasText: 'Advanced moves'}).locator('.order-handle');
+  await handle.waitFor(); expect(!(await owner.locator('#orderTools [data-move]').count()), 'no up and down buttons');
+  await handle.focus(); await owner.keyboard.press('ArrowUp'); await at(owner, '#curriculumStatus', /Curriculum order saved/);
   await at(owner, '#groupOrder', /Advanced moves[\s\S]*Foundations/);
   // Dragging (#563): Foundations by its handle back above Advanced moves.
   {

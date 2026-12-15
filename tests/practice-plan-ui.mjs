@@ -19,14 +19,18 @@ assert.equal(el('curriculumTools').hidden,false,'the owner can load a lesson int
 data.owner=false;await run("load('2026-12')");assert.equal(el('ownerEditor').hidden,true);assert.equal(el('fields').disabled,true);assert.doesNotMatch(el('plans').innerHTML,/data-edit|data-hide/);
 const b=await harness(true);assert.equal(b.el('monthTools').hidden,true);assert.equal(b.el('noPractices').hidden,true);assert.equal(b.el('fields').disabled,true);b.el('groupName').value='Youth fundamentals';await b.el('saveGroup').onclick();assert.equal(b.groups.length,1);assert.equal(b.el('fields').disabled,false);b.controls.title.value='Stance and motion';b.el('curriculumName').value='Stance and motion';b.el('lessonOrder').value='1';await b.el('planForm').onsubmit({preventDefault(){}});assert.equal(b.lessons.length,1);
 b.el('curriculum').value='';await b.el('curriculum').onchange();b.controls.title.value='Finishing single legs';b.el('curriculumName').value='Single-leg finishes';await b.el('planForm').onsubmit({preventDefault(){}});assert.equal(b.lessons.length,2);assert.equal(b.lessons[1].lesson_order,2);assert.equal(b.data.plans.length,0);
-// Rearranging on the Curricula page (#560): arrows on each lesson and curriculum; a move saves the full order.
+// Rearranging on the Curricula page (#560, #565): drag only, with the ⠿ handle on the right; the handle also takes the up and
+// down arrow keys. A move saves the full order.
 assert.equal(b.el('orderTools').hidden,false);assert.match(b.el('lessonOrderList').innerHTML,/1\. Stance and motion[\s\S]*2\. Single-leg finishes/);
-assert.match(b.el('lessonOrderList').innerHTML,/aria-label="Move Stance and motion up" disabled/,'the first one cannot go up');
-const down={dataset:{move:'lesson',id:b.lessons[0].id,dir:'1'},disabled:false};await b.el('orderTools').onclick({target:{closest:()=>down}});await new Promise(r=>setTimeout(r,0));
+assert.doesNotMatch(b.el('lessonOrderList').innerHTML,/data-move|↑|↓/,'no up and down buttons');
+assert.match(b.el('lessonOrderList').innerHTML,/<span>1\. Stance and motion<\/span><button type="button" class="order-handle" data-order-drag="lesson"[^>]*aria-label="Move Stance and motion\. Drag, or use the up and down arrow keys\.">⠿<\/button><\/li>/,'the handle is on the right');
+{const handle={dataset:{orderDrag:'lesson',id:b.lessons[0].id}};let prevented=false;b.el('orderTools').onkeydown({key:'ArrowDown',target:{closest:()=>handle},preventDefault(){prevented=true}});await new Promise(r=>setTimeout(r,0));assert.equal(prevented,true);
+ b.el('orderTools').onkeydown({key:'ArrowUp',target:{closest:()=>({dataset:{orderDrag:'lesson',id:b.lessons.find(l=>l.lesson_order===1).id}})},preventDefault(){}});await new Promise(r=>setTimeout(r,0));}
+assert.equal(b.posts.length,1,'Arrow Up on the first one changes nothing');
 assert.equal(b.posts.at(-1).action,'orderLessons');assert.match(b.el('lessonOrderList').innerHTML,/1\. Single-leg finishes[\s\S]*2\. Stance and motion/);assert.match(b.el('curriculumStatus').textContent,/Lesson order saved/);
 assert.match(b.el('groupOrder').innerHTML,/Only one curriculum so far/);
 // Dragging (#563): each row has a handle; drag a lesson onto another row's place and let go, and the new order saves.
-assert.match(b.el('lessonOrderList').innerHTML,/<li data-row="lesson" data-id="[^"]+"><span class="order-handle" data-order-drag="lesson"/);
+assert.match(b.el('lessonOrderList').innerHTML,/<li data-row="lesson" data-id="[^"]+"><span>[^<]+<\/span><button type="button" class="order-handle" data-order-drag="lesson"/);
 {const first=b.lessons.find(l=>l.lesson_order===1),second=b.lessons.find(l=>l.lesson_order===2),cls=()=>({add(){},remove(){}}),listeners=new Map(),list={querySelectorAll:()=>[]};
  const row={classList:cls(),parentElement:list},target={dataset:{id:second.id},parentElement:list,classList:cls()};
  const handle={dataset:{orderDrag:'lesson',id:first.id},closest:()=>row,setPointerCapture(){},hasPointerCapture(){return false},releasePointerCapture(){},addEventListener(n,f){listeners.set(n,f)},removeEventListener(n){listeners.delete(n)}};
