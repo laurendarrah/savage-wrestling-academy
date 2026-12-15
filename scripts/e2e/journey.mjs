@@ -1332,6 +1332,14 @@ await step('owner starts a practice from the saved lesson in one step (#558)', a
   await owner.click('#save'); await at(owner, '#status', /saved|shared|published/i);
   await owner.reload(); await owner.waitForSelector('#lessonLink:not([hidden])'); await at(owner, '#lessonLinkText', /uses the lesson “Stance and motion”/);
   await owner.click('#lessonEdit'); await owner.waitForURL(/\/curricula\?lesson=/); await at(owner, '#curriculumStatus', /Editing “Stance and motion”/);
+  // Remove lesson (#574): back on the practice, the lesson comes off and the practice has no plan (the walkthrough's dialog
+  // handler confirms); the lesson stays in Curricula.
+  await owner.goto(BASE + `/practice-plans?program=Intermediate&date=${today}`); await owner.waitForSelector('#lessonLink:not([hidden])');
+  await owner.click('#lessonUnlink'); await at(owner, '#status', /Plan removed/);
+  expect(await owner.isHidden('#lessonLink') && await owner.isHidden('#removePlan') && !(await owner.locator('#planContent').evaluate(f => f.disabled)), 'the practice is back to an empty, editable plan');
+  const left = await api(owner, '/api/practice-plans');
+  expect(!left.body.plans.some(p => p.program === 'Intermediate' && p.date === today), 'the plan is gone');
+  expect(JSON.stringify((await api(owner, '/api/practice-curricula')).body).includes('Stance and motion'), 'the lesson is still in Curricula');
 });
 await step('payment setup, security log and family accounts load with real records', async () => {
   await owner.goto(BASE + '/payment-setup'); await owner.waitForFunction(() => /test mode/i.test(document.body.textContent), null, {timeout: 8000});

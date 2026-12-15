@@ -54,6 +54,7 @@ const TITLES: Record<string, string> = {
   practice_plan_shared: 'Practice plan shared with coaches',
   practice_plan_draft: 'Practice plan saved privately',
   practice_plan_hidden: 'Practice plan hidden from coaches',
+  practice_plan_removed: 'Practice plan removed',
   coach_payment_recorded: 'Payment to a coach recorded',
   coach_payment_deleted: 'Payment to a coach deleted',
   coach_w9_received: 'Coach W-9 marked received',
@@ -156,7 +157,7 @@ export function describeSecurityEvent(row: SecurityRow, names: SecurityNames, no
       detail = [n.finished ? plural(n.finished, 'former coach', 'former coaches') + ' done' : '', n['in-progress'] ? 'more to do tomorrow' : '',
         plural(n.deleted ?? 0, 'record', 'records') + ' deleted', plural(n.anonymized ?? 0, 'record', 'records') + ' kept without the coach’s name'].filter(Boolean).join(' · '); break;
     }
-    case 'practice_plan_shared': case 'practice_plan_draft': case 'practice_plan_hidden': {
+    case 'practice_plan_shared': case 'practice_plan_draft': case 'practice_plan_hidden': case 'practice_plan_removed': {
       const [p, d] = t.split(':'); detail = d ? `${program(p)} · ${dayDate(d)}` : program(p); break;
     }
     // A deleted request or scholarship (issue #388) is gone, so its line says what it was: "Sam Example · approved",

@@ -42,6 +42,12 @@ export const POST = withApi(POST_); async function POST_(request:Request){
  const date=input?.date,program=input?.program;
  if(typeof date!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(date)||!monthValid(date.slice(0,7))||!Number.isFinite(Date.parse(date))||new Date(date+'T12:00:00Z').toISOString().slice(0,10)!==date||!ids.includes(program)||!Number.isInteger(input.revision)||input.revision<0)return reply({error:'Choose a scheduled practice and reload its current plan.'},400);
  const now=new Date().toISOString();
+ // Remove a practice's plan (issue #574): the saved plan is deleted, so coaches no longer see it and the practice starts
+ // again from the standard template. A linked lesson comes off with it; lessons in Curricula are never changed.
+ if(input.action==='remove'){
+ const row=await env.DB!.prepare('DELETE FROM practice_plans WHERE program=? AND date=? AND revision=? RETURNING id').bind(program,date,input.revision).first<{id:string}>();
+ if(!row)return reply({error:'The plan changed on another device, or it was already removed. Reload before editing.'},409);await securityEvent(auth.user!.id,'practice_plan_removed',program+':'+date);return reply({removed:true});
+ }
  if(input.action==='unpublish'){
  const row=await env.DB!.prepare('UPDATE practice_plans SET published=0,revision=revision+1,updated_by=?,updated_at=? WHERE program=? AND date=? AND revision=? RETURNING revision').bind(auth.user!.id,now,program,date,input.revision).first<{revision:number}>();
  if(!row)return reply({error:'The plan changed on another device. Reload before editing.'},409);await securityEvent(auth.user!.id,'practice_plan_hidden',program+':'+date);return reply({revision:row.revision,updatedAt:now});

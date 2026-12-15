@@ -78,4 +78,12 @@ console.log('Passed: server rejects total above 90, missing and fractional minut
  const summary=(await (await plans.GET(new Request('https://academy.test/api/practice-plans?month=2026-12&summary=1',{headers:{cookie:'test-session=owner'}}))).json()).plans.find(p=>p.date==='2026-12-14');assert.equal(summary.title,'Stance and motion');
  sqlite.prepare('DELETE FROM practice_curricula WHERE id=?').run('les-el');
  got=(await (await plans.GET(req())).json()).plans.find(p=>p.date==='2026-12-14').data;assert.equal(got.lessonId,undefined,'no longer linked');assert.equal(got.title,'Stance and motion','keeps the copy it last showed');}
-console.log('Passed: a practice linked to a lesson shows the lesson’s current content; other programs’ lessons are refused; a deleted lesson leaves the copy (#572).');
+// Remove (#574): owner only, from the site, the current version only; the plan is gone for coaches too, and lessons stay.
+{const day=(await (await plans.GET(req())).json()).plans.find(p=>p.date==='2026-12-14'),rm={action:'remove',program:day.program,date:day.date,revision:day.revision};
+ assert.equal((await plans.POST(req('POST',rm,'coachA'))).status,403);assert.equal((await plans.POST(req('POST',rm,'owner','https://evil.test'))).status,403);
+ assert.equal((await plans.POST(req('POST',{...rm,revision:day.revision-1}))).status,409,'an older version is not removed');
+ assert.equal((await plans.POST(req('POST',rm))).status,200);assert.equal((await (await plans.GET(req())).json()).plans.some(p=>p.date==='2026-12-14'),false);
+ assert.equal(sqlite.prepare("SELECT count(*) n FROM practice_plans WHERE date='2026-12-14'").get().n,0,'gone for everyone, coaches included');
+ assert.equal((await plans.POST(req('POST',rm))).status,409,'already removed');assert.ok(sqlite.prepare("SELECT 1 FROM security_events WHERE action='practice_plan_removed' AND target=?").get(day.program+':2026-12-14'));
+ assert.ok(sqlite.prepare("SELECT 1 FROM practice_curricula WHERE id='les-adv'").get(),'lessons are not touched');}
+console.log('Passed: a practice linked to a lesson shows the lesson’s current content; other programs’ lessons are refused; a deleted lesson leaves the copy (#572); the owner removes a practice’s plan (#574).');
