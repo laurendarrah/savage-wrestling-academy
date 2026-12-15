@@ -85,5 +85,27 @@ d.controls['blockMinutes'+id].value='26';d.run('readBlocks();timing()');assert.e
 d.controls['blockMinutes'+id].value='';await d.el('planForm').onsubmit({preventDefault(){}});assert.equal(d.data.plans.length,0);assert.match(d.el('status').textContent,/every section/);
 d.controls['blockMinutes'+id].value='25';await d.el('planForm').onsubmit({preventDefault(){}});assert.equal(d.data.plans.length,1);assert.equal(d.data.plans[0].data.sections[0].title,'Technique — Single-leg offense');assert.equal(d.data.plans[0].data.sections.reduce((s,b)=>s+b.minutes,0),90);
 // No Add a section (#568): the plan keeps its standard sections; Reset to standard order and the coach notes stay.
-{const page=(await import('node:fs')).readFileSync('app/practice-plans/screen.html','utf8');assert.doesNotMatch(page,/id="addSection"|id="newKind"|>Add a section</);assert.match(page,/id="resetOrder"/);assert.match(page,/<label>Overall coach notes \/ equipment<textarea name="notes"/);}
+{const page=(await import('node:fs')).readFileSync('app/practice-plans/screen.html','utf8');assert.doesNotMatch(page,/id="addSection"|id="newKind"|>Add a section</);assert.match(page,/id="resetOrder"/);assert.match(page,/<label id="lblNotes" for="planNotes">Overall coach notes \/ equipment<\/label><div class="fmt"[^]*?<textarea name="notes" id="planNotes"/);}
+// Formatting (#569): bold, italic, bullets and numbers, stored as plain text and shown safely.
+{const h=await harness();const f=src=>h.run('fmtText('+JSON.stringify(src)+')');
+ assert.equal(f('Stance and **motion** with _level changes_'),'<p>Stance and <strong>motion</strong> with <em>level changes</em></p>');
+ assert.equal(f('Warm-up:\n- Jog\n- **Sprawls**\n\n1. Single\n2. Double'),'<p>Warm-up:</p><ul><li>Jog</li><li><strong>Sprawls</strong></li></ul><ol><li>Single</li><li>Double</li></ol>');
+ assert.equal(f('Line one\nLine two'),'<p>Line one<br>Line two</p>','plain text saved before shows as it did');
+ assert.equal(f('<img src=x onerror=alert(1)> **<b>x</b>**'),'<p>&lt;img src=x onerror=alert(1)&gt; <strong>&lt;b&gt;x&lt;/b&gt;</strong></p>','nothing typed becomes HTML');
+ assert.equal(f('snake_case_name and 2*3*4'),'<p>snake_case_name and 2*3*4</p>','underscores inside words and lone stars stay as typed');
+ // The editor shows the formatting; toMarks reads it back into the plain text that is saved (a tiny stand-in DOM here;
+ // the walkthrough types in a real browser).
+ const T=v=>({nodeType:3,nodeValue:v,nodeName:'#text',childNodes:[]}),E=(name,kids=[],style='')=>({nodeType:1,nodeName:name,childNodes:kids,getAttribute:k=>k==='style'?style:null});
+ const marks=root=>{h.ctx.__r=root;return h.run('toMarks(__r)')};
+ assert.equal(marks(E('DIV',[T('Hand '),E('B',[T('fight')]),T(' and '),E('I',[T('angles')])])),'Hand **fight** and _angles_');
+ assert.equal(marks(E('DIV',[T('Warm-up'),E('DIV',[T('Jog')]),E('DIV',[E('BR')]),E('DIV',[T('Stretch')])])),'Warm-up\nJog\n\nStretch','lines and a blank line as typed');
+ assert.equal(marks(E('DIV',[E('UL',[E('LI',[T('Bands')]),E('LI',[E('STRONG',[T('Cones')])])]),E('OL',[E('LI',[T('Single')]),E('LI',[T('Double'),E('BR')])])])),'- Bands\n- **Cones**\n\n1. Single\n2. Double');
+ assert.equal(marks(E('DIV',[E('B',[T(' ')]),T('plain'),E('SPAN',[T(' bold')],'font-weight: 700')])),' plain **bold**','empty bold is dropped; bold by style counts; spaces stay outside the marks');
+ // Round trip: what is saved draws the same in the editor (fmtText) and reads back the same.
+ const back=src=>{const html=h.run('fmtText('+JSON.stringify(src)+')');return html};
+ assert.equal(back('- Bands\n- **Cones**'),'<ul><li>Bands</li><li><strong>Cones</strong></li></ul>');
+ h.controls.notes.value='Bring:\n- Bands\n- **Cones**';h.run('readBlocks()');await h.el('planForm').onsubmit({preventDefault(){}});h.run('showPlan(state.plans[0])');
+ assert.match(h.el('detail').innerHTML,/<h3>Coach notes \/ equipment<\/h3><div class="plan-content"><p>Bring:<\/p><ul><li>Bands<\/li><li><strong>Cones<\/strong><\/li><\/ul><\/div>/);
+ assert.equal(h.data.plans[0].data.notes,'Bring:\n- Bands\n- **Cones**','saved as plain text');
+ const page=(await import('node:fs')).readFileSync('app/practice-plans/screen.html','utf8');assert.equal((page.match(/role="toolbar" aria-label="Formatting for/g)||[]).length,3,'goals, each section and the coach notes');assert.equal((page.match(/class="rte" contenteditable="true" role="textbox" aria-multiline="true"/g)||[]).length,3,'each box shows formatting as you type');}
 console.log('Passed: 90-minute default, touch pointer reorder and cancel, custom names/notes/durations preserved, and client blocks over-budget or missing minutes.');

@@ -1243,6 +1243,14 @@ await step('owner shares a practice plan; the coach sees it', async () => {
   await owner.waitForFunction(() => document.querySelector('#fields') && !document.querySelector('#fields').disabled && document.querySelector('#planForm [name=title]')?.offsetParent, null, {timeout: 15000});
   await owner.fill('#planForm [name=title]', 'Leg attacks and finishes');
   if (!(await owner.locator('#sections input, #sections textarea').count())) await owner.click('#resetOrder');
+  // Formatting as you type (#569): in the coach notes box, the bullet button starts a list, Enter adds an item, and B
+  // makes a word bold; the box shows it and the plan saves it as plain text with marks.
+  const box = owner.locator('.rte[data-for="planNotes"]');
+  await box.click(); await owner.click('.fmt-field:has(#planNotes) [data-fmt="bullet"]');
+  await owner.keyboard.type('Bands'); await owner.keyboard.press('Enter');
+  await owner.click('.fmt-field:has(#planNotes) [data-fmt="bold"]'); await owner.keyboard.type('Cones');
+  expect(await box.locator('ul li').count() === 2 && await box.locator('li b, li strong').count() === 1, 'the box shows a list with bold: ' + await box.innerHTML());
+  expect(await owner.inputValue('#planNotes') === '- Bands\n- **Cones**', 'saved as marks: ' + JSON.stringify(await owner.inputValue('#planNotes')));
   await owner.click('#save'); await at(owner, '#status', /saved|shared|published/i);
   await coach.goto(BASE + '/coach'); await coach.click('.swa-doors a[href="/practice-plans"]');
   await coach.waitForFunction(() => /Leg attacks and finishes/.test(document.body.textContent), null, {timeout: 10000});
@@ -1255,6 +1263,9 @@ await step('coach month calendar: practices, camp, today and the shared plan; fi
   expect(!(await coach.locator('#calendar .p-Elementary').count()), 'only the coach’s own programs');
   if (ny(10).slice(0, 7) === today.slice(0, 7)) expect(/Winter camp/.test(await text(coach, '#calendar')), 'the camp is on the calendar');
   await coach.click(`#calendar [data-practice="Intermediate|${today}"]`); await waitText(coach, '#detail', /Leg attacks and finishes/);
+  // The coach sees the notes formatted (#569): a list with bold, not the ** marks.
+  expect(await coach.locator('#detail .plan-content ul li').count() === 2 && await coach.locator('#detail .plan-content li strong', {hasText: 'Cones'}).count() === 1
+    && !/\*\*/.test(await text(coach, '#detail')), 'the coach sees a formatted list');
   await shot(coach, 'coach-practice-month');
   const phone = await phoneAs('coach'); await phone.goto(BASE + '/practice-plans'); await phone.waitForSelector('#calendar .cal-day.is-today');
   const over = await phone.evaluate(() => document.documentElement.scrollWidth - window.innerWidth); expect(over <= 1, `/practice-plans scrolls sideways by ${over}px on a phone`);
