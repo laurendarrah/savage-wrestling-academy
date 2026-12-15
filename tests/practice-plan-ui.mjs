@@ -135,4 +135,7 @@ d.controls['blockMinutes'+id].value='25';await d.el('planForm').onsubmit({preven
 // An older plan with a Cool-down (#576): still shown, and Reset to standard order keeps it after Conditioning.
 {const h=await harness();h.run("blocks=[{id:'c',kind:'cooldown',title:'Cool-down',minutes:5,notes:''},{id:'p',kind:'posttalk',title:'Post-Practice Breakdown',minutes:5,notes:''},{id:'w',kind:'warmup',title:'Warm-up',minutes:10,notes:''},{id:'k',kind:'conditioning',title:'Conditioning',minutes:5,notes:''}];renderBlocks()");
  await h.el('resetOrder').onclick();assert.equal(h.run('blocks.map(b=>b.kind).join()'),'warmup,conditioning,cooldown,posttalk');}
+// No Overall coach notes / equipment (#579): hidden on new plans; shown while a plan still has some, so they can be cleared.
+{const h=await harness();assert.equal(h.el('notesField').hidden,true,'not on a new plan');h.controls.notes.value='Old: bring bands';h.run('renderBlocks()');assert.equal(h.el('notesField').hidden,false,'shown while it has notes');
+ h.controls.notes.value='';h.run('renderBlocks()');assert.equal(h.el('notesField').hidden,true);}
 console.log('Passed: 90-minute default, touch pointer reorder and cancel, custom names/notes/durations preserved, and client blocks over-budget or missing minutes.');
