@@ -34,7 +34,7 @@ assert.match(b.el('groupOrder').innerHTML,/data-open="group"[^>]*>Youth fundamen
 {const target=b.lessons.find(l=>l.name==='Single-leg finishes'),count=b.lessons.length;
  b.el('curriculum').value='';await b.el('curriculum').onchange();assert.equal(b.el('saveCurriculum').textContent,'Save as a new lesson');assert.equal(b.el('save').textContent,'Save as a new lesson');
  await b.el('orderTools').onclick({target:{closest:s=>s==='[data-open]'?{dataset:{open:'lesson',id:target.id}}:null}});
- assert.equal(b.el('curriculum').value,target.id);assert.match(b.el('curriculumStatus').textContent,/Editing “Single-leg finishes”/);assert.equal(b.el('saveCurriculum').textContent,'Save changes to this lesson');
+ assert.equal(b.el('curriculum').value,target.id);assert.equal(b.el('saveCurriculum').disabled,false,'the save button works as soon as the lesson opens');assert.match(b.el('curriculumStatus').textContent,/Editing “Single-leg finishes”/);assert.equal(b.el('saveCurriculum').textContent,'Save changes to this lesson');
  assert.match(b.el('lessonOrderList').innerHTML,new RegExp('data-id="'+target.id+'" aria-current="true"'));
  b.el('curriculumName').value='Single legs: finishes';b.controls.title.value='Single legs';await b.el('saveCurriculum').onclick();
  assert.equal(b.lessons.length,count,'no new lesson');assert.equal(b.lessons.find(l=>l.id===target.id).name,'Single legs: finishes');assert.match(b.el('lessonOrderList').innerHTML,/Single legs: finishes/);}
