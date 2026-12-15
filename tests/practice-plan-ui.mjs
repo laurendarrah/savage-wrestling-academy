@@ -23,14 +23,24 @@ b.el('curriculum').value='';await b.el('curriculum').onchange();b.controls.title
 // down arrow keys. A move saves the full order.
 assert.equal(b.el('orderTools').hidden,false);assert.match(b.el('lessonOrderList').innerHTML,/1\. Stance and motion[\s\S]*2\. Single-leg finishes/);
 assert.doesNotMatch(b.el('lessonOrderList').innerHTML,/data-move|↑|↓/,'no up and down buttons');
-assert.match(b.el('lessonOrderList').innerHTML,/<span>1\. Stance and motion<\/span><button type="button" class="order-handle" data-order-drag="lesson"[^>]*aria-label="Move Stance and motion\. Drag, or use the up and down arrow keys\.">⠿<\/button><\/li>/,'the handle is on the right');
+assert.match(b.el('lessonOrderList').innerHTML,/<button type="button" class="link order-name" data-open="lesson" data-id="[^"]+"[^>]*>1\. Stance and motion<\/button><button type="button" class="order-handle" data-order-drag="lesson"[^>]*aria-label="Move Stance and motion\. Drag, or use the up and down arrow keys\.">⠿<\/button><\/li>/,'the handle is on the right');
 {const handle={dataset:{orderDrag:'lesson',id:b.lessons[0].id}};let prevented=false;b.el('orderTools').onkeydown({key:'ArrowDown',target:{closest:()=>handle},preventDefault(){prevented=true}});await new Promise(r=>setTimeout(r,0));assert.equal(prevented,true);
  b.el('orderTools').onkeydown({key:'ArrowUp',target:{closest:()=>({dataset:{orderDrag:'lesson',id:b.lessons.find(l=>l.lesson_order===1).id}})},preventDefault(){}});await new Promise(r=>setTimeout(r,0));}
 assert.equal(b.posts.length,1,'Arrow Up on the first one changes nothing');
 assert.equal(b.posts.at(-1).action,'orderLessons');assert.match(b.el('lessonOrderList').innerHTML,/1\. Single-leg finishes[\s\S]*2\. Stance and motion/);assert.match(b.el('curriculumStatus').textContent,/Lesson order saved/);
 assert.match(b.el('groupOrder').innerHTML,/Only one curriculum so far/);
+// Editing a lesson (#566): click its name in the Order list; it opens, is marked, and the save buttons say so. Renaming is
+// the Lesson name box; saving updates that lesson instead of adding one.
+{const target=b.lessons.find(l=>l.name==='Single-leg finishes'),count=b.lessons.length;
+ b.el('curriculum').value='';await b.el('curriculum').onchange();assert.equal(b.el('saveCurriculum').textContent,'Save as a new lesson');assert.equal(b.el('save').textContent,'Save as a new lesson');
+ await b.el('orderTools').onclick({target:{closest:()=>({dataset:{open:'lesson',id:target.id}})}});
+ assert.equal(b.el('curriculum').value,target.id);assert.match(b.el('curriculumStatus').textContent,/Editing “Single-leg finishes”/);assert.equal(b.el('saveCurriculum').textContent,'Save changes to this lesson');
+ assert.match(b.el('lessonOrderList').innerHTML,new RegExp('data-id="'+target.id+'" aria-current="true"'));
+ b.el('curriculumName').value='Single legs: finishes';b.controls.title.value='Single legs';await b.el('saveCurriculum').onclick();
+ assert.equal(b.lessons.length,count,'no new lesson');assert.equal(b.lessons.find(l=>l.id===target.id).name,'Single legs: finishes');assert.match(b.el('lessonOrderList').innerHTML,/Single legs: finishes/);}
+
 // Dragging (#563): each row has a handle; drag a lesson onto another row's place and let go, and the new order saves.
-assert.match(b.el('lessonOrderList').innerHTML,/<li data-row="lesson" data-id="[^"]+"><span>[^<]+<\/span><button type="button" class="order-handle" data-order-drag="lesson"/);
+assert.match(b.el('lessonOrderList').innerHTML,/<li data-row="lesson" data-id="[^"]+"><button type="button" class="link order-name"[^>]*>[^<]+<\/button><button type="button" class="order-handle" data-order-drag="lesson"/);
 {const first=b.lessons.find(l=>l.lesson_order===1),second=b.lessons.find(l=>l.lesson_order===2),cls=()=>({add(){},remove(){}}),listeners=new Map(),list={querySelectorAll:()=>[]};
  const row={classList:cls(),parentElement:list},target={dataset:{id:second.id},parentElement:list,classList:cls()};
  const handle={dataset:{orderDrag:'lesson',id:first.id},closest:()=>row,setPointerCapture(){},hasPointerCapture(){return false},releasePointerCapture(){},addEventListener(n,f){listeners.set(n,f)},removeEventListener(n){listeners.delete(n)}};

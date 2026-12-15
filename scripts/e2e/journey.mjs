@@ -1289,6 +1289,11 @@ await step('owner adds a curriculum lesson on /curricula', async () => {
     await owner.mouse.move(to.x + to.width / 2, to.y + to.height / 2, {steps: 8}); await owner.mouse.up();
     await at(owner, '#curriculumStatus', /Curriculum order saved/); await at(owner, '#groupOrder', /Foundations[\s\S]*Advanced moves/);
   }
+  // Editing (#566): click Foundations, then its lesson's name; it opens for editing and the save button says so.
+  await owner.locator('#groupOrder [data-open]', {hasText: 'Foundations'}).click();
+  await owner.locator('#lessonOrderList [data-open]', {hasText: 'Stance and motion'}).click();
+  await at(owner, '#curriculumStatus', /Editing “Stance and motion”/);
+  expect(await owner.textContent('#saveCurriculum') === 'Save changes to this lesson', 'the save button says it changes this lesson');
   if (SHOTS) await owner.screenshot({path: `${SHOTS}/curricula-order.png`, fullPage: true});
 });
 await step('owner starts a practice from the saved lesson in one step (#558)', async () => {
