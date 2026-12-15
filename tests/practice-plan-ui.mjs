@@ -68,10 +68,16 @@ await L.run('loadCurricula()');
 assert.equal(L.el('quickLessonLabel').hidden,false);for(const id of ['groupLabel','lessonLabel','lessonMetadata','libraryButtons'])assert.equal(L.el(id).hidden,true,id);
 assert.deepEqual(L.el('lessonPick').options.map(o=>o.textContent),['Choose a lesson','1. Stance and motion'],'only SWA Development’s lessons');
 L.el('lessonPick').value='lesson-1';await L.el('lessonPick').onchange();
+// View-only (#578): choosing the lesson saved the practice right away, and there is no Save button.
+assert.equal(L.data.plans.length,1,'saved without pressing Save');assert.equal(L.data.plans[0].data.lessonId,'lesson-1');assert.equal(L.el('save').hidden,true);assert.match(L.el('status').textContent,/“Stance and motion” is now this practice’s plan and is shared with its coaches/);
 assert.equal(L.controls.title.value,'Stance and motion');assert.equal(L.run('blocks.map(b=>b.kind).join()'),'pretalk,technique,posttalk');assert.match(L.el('curriculumStatus').textContent,/Lesson “Stance and motion” is now this practice’s plan/);
 // Linked (#572): the plan's content is read-only here, with the lesson's name and Edit in Curricula; the save carries the link.
 assert.equal(L.el('planContent').disabled,true);assert.equal(L.el('lessonLink').hidden,false);assert.match(L.el('lessonLinkText').textContent,/uses the lesson “Stance and motion”/);assert.equal(L.el('lessonEdit').href,'/curricula?lesson=lesson-1');
-await L.el('planForm').onsubmit({preventDefault(){}});assert.equal(L.data.plans.length,1);assert.equal(L.data.plans[0].date,'2026-12-07');assert.equal(L.data.plans[0].data.title,'Stance and motion');assert.equal(L.lessons[0].data.sections.length,3,'the lesson itself is unchanged');assert.equal(L.data.plans[0].data.lessonId,'lesson-1','the practice is linked to the lesson');
+await L.el('planForm').onsubmit({preventDefault(){}});assert.equal(L.data.plans.length,1);assert.equal(L.data.plans[0].date,'2026-12-07');assert.equal(L.data.plans[0].data.title,'Stance and motion');assert.equal(L.lessons[0].data.sections.length,3,'the lesson itself is unchanged');
+ // Choosing another lesson replaces it, saved right away.
+ L.lessons.push({id:'lesson-3',curriculum_id:'elementary-group',lesson_order:2,name:'Hand fighting',revision:1,data:{title:'Hand fighting',objective:'',notes:'',sections:[{id:'h',kind:'technique',title:'Technique',minutes:30,notes:''}]}});await L.run('loadCurricula()');
+ L.el('lessonPick').value='lesson-3';await L.el('lessonPick').onchange();assert.equal(L.data.plans[0].data.lessonId,'lesson-3');assert.equal(L.data.plans[0].data.title,'Hand fighting');assert.match(L.el('lessonLinkText').textContent,/“Hand fighting”/);
+ L.el('lessonPick').value='lesson-1';await L.el('lessonPick').onchange();assert.equal(L.data.plans[0].data.lessonId,'lesson-1','the practice is linked to the lesson');
  // Reopened, it is still locked. Remove lesson (#574) takes the lesson off: the practice's plan is removed and it starts
  // again from the standard template, editable; the lesson in Curricula is unchanged.
  L.run('editSelected()');assert.equal(L.el('planContent').disabled,true);assert.equal(L.el('removePlan').hidden,false);

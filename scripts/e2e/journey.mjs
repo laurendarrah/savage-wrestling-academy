@@ -1329,7 +1329,8 @@ await step('owner starts a practice from the saved lesson in one step (#558)', a
   await owner.waitForSelector('#lessonLink:not([hidden])');
   expect(await owner.locator('#planContent').evaluate(f => f.disabled) && await owner.isHidden('.fmt-field:has(#planNotes) .fmt'), 'the lesson can’t be edited on the practice');
   expect(/\/curricula\?lesson=/.test(await owner.getAttribute('#lessonEdit', 'href')), 'Edit in Curricula opens the lesson');
-  await owner.click('#save'); await at(owner, '#status', /saved|shared|published/i);
+  // View-only (#578): no Save button; choosing the lesson already saved the practice.
+  await at(owner, '#status', /“Stance and motion” is now this practice’s plan/); expect(await owner.isHidden('#save'), 'no Save on a practice that uses a lesson');
   await owner.reload(); await owner.waitForSelector('#lessonLink:not([hidden])'); await at(owner, '#lessonLinkText', /uses the lesson “Stance and motion”/);
   await owner.click('#lessonEdit'); await owner.waitForURL(/\/curricula\?lesson=/); await at(owner, '#curriculumStatus', /Editing “Stance and motion”/);
   // Remove lesson (#574): back on the practice, the lesson comes off and the practice has no plan (the walkthrough's dialog
