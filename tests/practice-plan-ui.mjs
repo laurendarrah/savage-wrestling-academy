@@ -19,14 +19,28 @@ assert.equal(el('curriculumTools').hidden,false,'the owner can load a lesson int
 data.owner=false;await run("load('2026-12')");assert.equal(el('ownerEditor').hidden,true);assert.equal(el('fields').disabled,true);assert.doesNotMatch(el('plans').innerHTML,/data-edit|data-hide/);
 const b=await harness(true);assert.equal(b.el('monthTools').hidden,true);assert.equal(b.el('noPractices').hidden,true);assert.equal(b.el('fields').disabled,true);b.el('groupName').value='Youth fundamentals';await b.el('saveGroup').onclick();assert.equal(b.groups.length,1);assert.equal(b.el('fields').disabled,false);b.controls.title.value='Stance and motion';b.el('curriculumName').value='Stance and motion';b.el('lessonOrder').value='1';await b.el('planForm').onsubmit({preventDefault(){}});assert.equal(b.lessons.length,1);
 b.el('curriculum').value='';await b.el('curriculum').onchange();b.controls.title.value='Finishing single legs';b.el('curriculumName').value='Single-leg finishes';await b.el('planForm').onsubmit({preventDefault(){}});assert.equal(b.lessons.length,2);assert.equal(b.lessons[1].lesson_order,2);assert.equal(b.data.plans.length,0);
-// Rearranging on the Curricula page (#560): arrows on each lesson and curriculum; a move saves the full order.
+// Rearranging on the Curricula page (#560, #565): drag only, with the ⠿ handle on the right; the handle also takes the up and
+// down arrow keys. A move saves the full order.
 assert.equal(b.el('orderTools').hidden,false);assert.match(b.el('lessonOrderList').innerHTML,/1\. Stance and motion[\s\S]*2\. Single-leg finishes/);
-assert.match(b.el('lessonOrderList').innerHTML,/aria-label="Move Stance and motion up" disabled/,'the first one cannot go up');
-const down={dataset:{move:'lesson',id:b.lessons[0].id,dir:'1'},disabled:false};await b.el('orderTools').onclick({target:{closest:()=>down}});await new Promise(r=>setTimeout(r,0));
+assert.doesNotMatch(b.el('lessonOrderList').innerHTML,/data-move|↑|↓/,'no up and down buttons');
+assert.match(b.el('lessonOrderList').innerHTML,/<button type="button" class="link order-name" data-open="lesson" data-id="[^"]+"[^>]*>1\. Stance and motion<\/button><button type="button" class="order-delete" data-delete-lesson="[^"]+" title="Delete lesson" aria-label="Delete Stance and motion"><svg[\s\S]*?<\/svg><\/button><button type="button" class="order-handle" data-order-drag="lesson"[^>]*aria-label="Move Stance and motion\. Drag, or use the up and down arrow keys\.">⠿<\/button><\/li>/,'the handle is on the right');
+{const handle={dataset:{orderDrag:'lesson',id:b.lessons[0].id}};let prevented=false;b.el('orderTools').onkeydown({key:'ArrowDown',target:{closest:()=>handle},preventDefault(){prevented=true}});await new Promise(r=>setTimeout(r,0));assert.equal(prevented,true);
+ b.el('orderTools').onkeydown({key:'ArrowUp',target:{closest:()=>({dataset:{orderDrag:'lesson',id:b.lessons.find(l=>l.lesson_order===1).id}})},preventDefault(){}});await new Promise(r=>setTimeout(r,0));}
+assert.equal(b.posts.length,1,'Arrow Up on the first one changes nothing');
 assert.equal(b.posts.at(-1).action,'orderLessons');assert.match(b.el('lessonOrderList').innerHTML,/1\. Single-leg finishes[\s\S]*2\. Stance and motion/);assert.match(b.el('curriculumStatus').textContent,/Lesson order saved/);
-assert.match(b.el('groupOrder').innerHTML,/Only one curriculum so far/);
+assert.match(b.el('groupOrder').innerHTML,/data-open="group"[^>]*>Youth fundamentals<\/button>/,'a lone curriculum still shows its row');
+// Editing a lesson (#566): click its name in the Order list; it opens, is marked, and the save buttons say so. Renaming is
+// the Lesson name box; saving updates that lesson instead of adding one.
+{const target=b.lessons.find(l=>l.name==='Single-leg finishes'),count=b.lessons.length;
+ b.el('curriculum').value='';await b.el('curriculum').onchange();assert.equal(b.el('saveCurriculum').textContent,'Save as a new lesson');assert.equal(b.el('save').textContent,'Save as a new lesson');
+ await b.el('orderTools').onclick({target:{closest:s=>s==='[data-open]'?{dataset:{open:'lesson',id:target.id}}:null}});
+ assert.equal(b.el('curriculum').value,target.id);assert.equal(b.el('saveCurriculum').disabled,false,'the save button works as soon as the lesson opens');assert.match(b.el('curriculumStatus').textContent,/Editing “Single-leg finishes”/);assert.equal(b.el('saveCurriculum').textContent,'Save changes to this lesson');
+ assert.match(b.el('lessonOrderList').innerHTML,new RegExp('data-id="'+target.id+'" aria-current="true"'));
+ b.el('curriculumName').value='Single legs: finishes';b.controls.title.value='Single legs';await b.el('saveCurriculum').onclick();
+ assert.equal(b.lessons.length,count,'no new lesson');assert.equal(b.lessons.find(l=>l.id===target.id).name,'Single legs: finishes');assert.match(b.el('lessonOrderList').innerHTML,/Single legs: finishes/);}
+
 // Dragging (#563): each row has a handle; drag a lesson onto another row's place and let go, and the new order saves.
-assert.match(b.el('lessonOrderList').innerHTML,/<li data-row="lesson" data-id="[^"]+"><span class="order-handle" data-order-drag="lesson"/);
+assert.match(b.el('lessonOrderList').innerHTML,/<li data-row="lesson" data-id="[^"]+"><button type="button" class="link order-name"[^>]*>[^<]+<\/button><button type="button" class="order-delete"[\s\S]*?<\/button><button type="button" class="order-handle" data-order-drag="lesson"/);
 {const first=b.lessons.find(l=>l.lesson_order===1),second=b.lessons.find(l=>l.lesson_order===2),cls=()=>({add(){},remove(){}}),listeners=new Map(),list={querySelectorAll:()=>[]};
  const row={classList:cls(),parentElement:list},target={dataset:{id:second.id},parentElement:list,classList:cls()};
  const handle={dataset:{orderDrag:'lesson',id:first.id},closest:()=>row,setPointerCapture(){},hasPointerCapture(){return false},releasePointerCapture(){},addEventListener(n,f){listeners.set(n,f)},removeEventListener(n){listeners.delete(n)}};
@@ -38,10 +52,11 @@ assert.match(b.el('lessonOrderList').innerHTML,/<li data-row="lesson" data-id="[
  // A drag let go where it started, or cancelled, saves nothing.
  const before=b.posts.length;b.ctx.document.elementFromPoint=()=>null;b.el('orderTools').onpointerdown({button:0,isPrimary:true,pointerId:4,clientX:10,clientY:300,target:{closest:()=>({...handle,dataset:{orderDrag:'lesson',id:second.id}})},preventDefault(){}});listeners.get('pointerup')({pointerId:4,type:'pointerup'});await new Promise(r=>setTimeout(r,0));assert.equal(b.posts.length,before);}
 
-// Deleting a lesson (#561): choose it, Delete lesson, confirm; the list renumbers and the editor is cleared.
-const victim=b.lessons.find(l=>l.name==='Stance and motion');b.el('curriculum').value=victim.id;await b.el('curriculum').onchange();assert.equal(b.el('deleteLesson').disabled,false);
-await b.el('deleteLesson').onclick();assert.equal(b.posts.at(-1).action,'deleteLesson');assert.equal(b.posts.at(-1).id,victim.id);assert.match(b.el('curriculumStatus').textContent,/Lesson deleted/);
-assert.doesNotMatch(b.el('lessonOrderList').innerHTML,/Stance and motion/);assert.equal(b.lessons.length,1);
+// Deleting a lesson (#561, #567): its trash can in the Order list, then confirm; the list renumbers and, if it was open, the
+// editor is cleared.
+const victim=b.lessons.find(l=>l.name==='Stance and motion');b.el('curriculum').value=victim.id;await b.el('curriculum').onchange();assert.doesNotMatch(b.el('libraryButtons')?.innerHTML||'',/Delete lesson/);
+await b.el('orderTools').onclick({target:{closest:s=>s==='[data-delete-lesson]'?{dataset:{deleteLesson:victim.id}}:null}});assert.equal(b.posts.at(-1).action,'deleteLesson');assert.equal(b.posts.at(-1).id,victim.id);assert.match(b.el('curriculumStatus').textContent,/Lesson “Stance and motion” deleted/);assert.equal(b.el('curriculum').value,'','the open lesson was cleared');
+assert.doesNotMatch(b.el('lessonOrderList').innerHTML,/Stance and motion/);assert.equal(b.lessons.length,1);assert.match(b.el('lessonOrderList').innerHTML,/class="order-delete"/,'the last lesson left still has its trash can');
 
 b.el('curriculumProgram').value='Advanced';b.el('curriculumProgram').onchange();assert.equal(b.el('curriculum').options.length,1);assert.equal(b.el('fields').disabled,true);b.el('groupName').value='Competition cycle';await b.el('saveGroup').onclick();assert.equal(b.groups[1].program,'Advanced');
 // A lesson saved on the Curricula page loads into the practice opened from the calendar (#558): a copy for that day, saved
@@ -69,4 +84,6 @@ const before=d.run('blocks.map(b=>b.id).join()');handle.dataset.drag='1';d.run('
 d.controls['blockMinutes'+id].value='26';d.run('readBlocks();timing()');assert.equal(d.el('save').disabled,true);assert.match(d.el('timingSummary').textContent,/1 minute.*over/);await d.el('planForm').onsubmit({preventDefault(){}});assert.equal(d.data.plans.length,0);
 d.controls['blockMinutes'+id].value='';await d.el('planForm').onsubmit({preventDefault(){}});assert.equal(d.data.plans.length,0);assert.match(d.el('status').textContent,/every section/);
 d.controls['blockMinutes'+id].value='25';await d.el('planForm').onsubmit({preventDefault(){}});assert.equal(d.data.plans.length,1);assert.equal(d.data.plans[0].data.sections[0].title,'Technique — Single-leg offense');assert.equal(d.data.plans[0].data.sections.reduce((s,b)=>s+b.minutes,0),90);
+// No Add a section (#568): the plan keeps its standard sections; Reset to standard order and the coach notes stay.
+{const page=(await import('node:fs')).readFileSync('app/practice-plans/screen.html','utf8');assert.doesNotMatch(page,/id="addSection"|id="newKind"|>Add a section</);assert.match(page,/id="resetOrder"/);assert.match(page,/<label>Overall coach notes \/ equipment<textarea name="notes"/);}
 console.log('Passed: 90-minute default, touch pointer reorder and cancel, custom names/notes/durations preserved, and client blocks over-budget or missing minutes.');

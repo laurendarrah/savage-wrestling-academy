@@ -1273,11 +1273,13 @@ await step('owner adds a curriculum lesson on /curricula', async () => {
   await owner.click('#saveCurriculum').catch(async () => owner.click('#save')); await at(owner, '#curriculumStatus', /Lesson saved in/);
   const r = await api(owner, '/api/practice-curricula');
   expect(JSON.stringify(r.body).includes('Stance and motion'), 'curriculum lesson not saved: ' + JSON.stringify(r.body).slice(0, 200));
-  // Rearranging (#560): a second curriculum, then move it above the first with its arrow.
+  // Rearranging (#560, #565): a second curriculum, then move it above the first with the up arrow key on its handle
+  // (drag only: no up and down buttons).
   await owner.fill('#groupName', 'Advanced moves'); await owner.selectOption('#curriculumGroup', '').catch(() => {});
   await owner.fill('#groupName', 'Advanced moves'); await owner.click('#saveGroup'); await at(owner, '#curriculumStatus', /Curriculum saved/);
-  await owner.waitForSelector('#groupOrder [aria-label="Move Advanced moves up"]:not([disabled])');
-  await owner.click('#groupOrder [aria-label="Move Advanced moves up"]'); await at(owner, '#curriculumStatus', /Curriculum order saved/);
+  const handle = owner.locator('#groupOrder li', {hasText: 'Advanced moves'}).locator('.order-handle');
+  await handle.waitFor(); expect(!(await owner.locator('#orderTools [data-move]').count()), 'no up and down buttons');
+  await handle.focus(); await owner.keyboard.press('ArrowUp'); await at(owner, '#curriculumStatus', /Curriculum order saved/);
   await at(owner, '#groupOrder', /Advanced moves[\s\S]*Foundations/);
   // Dragging (#563): Foundations by its handle back above Advanced moves.
   {
@@ -1287,6 +1289,19 @@ await step('owner adds a curriculum lesson on /curricula', async () => {
     await owner.mouse.move(to.x + to.width / 2, to.y + to.height / 2, {steps: 8}); await owner.mouse.up();
     await at(owner, '#curriculumStatus', /Curriculum order saved/); await at(owner, '#groupOrder', /Foundations[\s\S]*Advanced moves/);
   }
+  // Editing (#566): click Foundations, then its lesson's name; it opens for editing and the save button says so.
+  await owner.locator('#groupOrder [data-open]', {hasText: 'Foundations'}).click();
+  await owner.locator('#lessonOrderList [data-open]', {hasText: 'Stance and motion'}).click();
+  await at(owner, '#curriculumStatus', /Editing “Stance and motion”/);
+  expect(await owner.textContent('#saveCurriculum') === 'Save changes to this lesson', 'the save button says it changes this lesson');
+  // Deleting (#567): a second lesson, then its trash can; Foundations keeps Stance and motion.
+  await owner.selectOption('#curriculum', '');
+  await owner.fill('#curriculumName', 'Throwaway drill'); await owner.fill('#lessonOrder', '2'); await owner.fill('#planForm [name=title]', 'Throwaway drill');
+  await owner.click('#saveCurriculum'); await at(owner, '#lessonOrderList', /Throwaway drill/);
+  // The walkthrough's own dialog handler accepts the confirmation.
+  await owner.click('#lessonOrderList [aria-label="Delete Throwaway drill"]'); await at(owner, '#curriculumStatus', /Lesson “Throwaway drill” deleted/);
+  expect(!/Throwaway drill/.test(await owner.textContent('#lessonOrderList')) && /Stance and motion/.test(await owner.textContent('#lessonOrderList')), 'only the chosen lesson was deleted');
+  await owner.locator('#lessonOrderList [data-open]', {hasText: 'Stance and motion'}).click(); await at(owner, '#curriculumStatus', /Editing “Stance and motion”/);
   if (SHOTS) await owner.screenshot({path: `${SHOTS}/curricula-order.png`, fullPage: true});
 });
 await step('owner starts a practice from the saved lesson in one step (#558)', async () => {
