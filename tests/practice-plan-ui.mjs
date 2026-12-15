@@ -25,6 +25,19 @@ assert.match(b.el('lessonOrderList').innerHTML,/aria-label="Move Stance and moti
 const down={dataset:{move:'lesson',id:b.lessons[0].id,dir:'1'},disabled:false};await b.el('orderTools').onclick({target:{closest:()=>down}});await new Promise(r=>setTimeout(r,0));
 assert.equal(b.posts.at(-1).action,'orderLessons');assert.match(b.el('lessonOrderList').innerHTML,/1\. Single-leg finishes[\s\S]*2\. Stance and motion/);assert.match(b.el('curriculumStatus').textContent,/Lesson order saved/);
 assert.match(b.el('groupOrder').innerHTML,/Only one curriculum so far/);
+// Dragging (#563): each row has a handle; drag a lesson onto another row's place and let go, and the new order saves.
+assert.match(b.el('lessonOrderList').innerHTML,/<li data-row="lesson" data-id="[^"]+"><span class="order-handle" data-order-drag="lesson"/);
+{const first=b.lessons.find(l=>l.lesson_order===1),second=b.lessons.find(l=>l.lesson_order===2),cls=()=>({add(){},remove(){}}),listeners=new Map(),list={querySelectorAll:()=>[]};
+ const row={classList:cls(),parentElement:list},target={dataset:{id:second.id},parentElement:list,classList:cls()};
+ const handle={dataset:{orderDrag:'lesson',id:first.id},closest:()=>row,setPointerCapture(){},hasPointerCapture(){return false},releasePointerCapture(){},addEventListener(n,f){listeners.set(n,f)},removeEventListener(n){listeners.delete(n)}};
+ b.ctx.document.elementFromPoint=()=>({closest:()=>target});
+ b.el('orderTools').onpointerdown({button:0,isPrimary:true,pointerId:3,clientX:10,clientY:300,target:{closest:()=>handle},preventDefault(){}});
+ listeners.get('pointermove')({pointerId:3,clientX:10,clientY:330});listeners.get('pointerup')({pointerId:3,type:'pointerup'});await new Promise(r=>setTimeout(r,0));
+ assert.equal(listeners.size,0,'the drag cleans up after itself');assert.equal(b.posts.at(-1).action,'orderLessons');assert.equal(JSON.stringify(b.posts.at(-1).ids),JSON.stringify([second.id,first.id]));
+ assert.match(b.el('lessonOrderList').innerHTML,new RegExp('1\\. '+second.name+'[\\s\\S]*2\\. '+first.name));
+ // A drag let go where it started, or cancelled, saves nothing.
+ const before=b.posts.length;b.ctx.document.elementFromPoint=()=>null;b.el('orderTools').onpointerdown({button:0,isPrimary:true,pointerId:4,clientX:10,clientY:300,target:{closest:()=>({...handle,dataset:{orderDrag:'lesson',id:second.id}})},preventDefault(){}});listeners.get('pointerup')({pointerId:4,type:'pointerup'});await new Promise(r=>setTimeout(r,0));assert.equal(b.posts.length,before);}
+
 // Deleting a lesson (#561): choose it, Delete lesson, confirm; the list renumbers and the editor is cleared.
 const victim=b.lessons.find(l=>l.name==='Stance and motion');b.el('curriculum').value=victim.id;await b.el('curriculum').onchange();assert.equal(b.el('deleteLesson').disabled,false);
 await b.el('deleteLesson').onclick();assert.equal(b.posts.at(-1).action,'deleteLesson');assert.equal(b.posts.at(-1).id,victim.id);assert.match(b.el('curriculumStatus').textContent,/Lesson deleted/);
