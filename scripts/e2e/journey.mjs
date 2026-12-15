@@ -1243,14 +1243,16 @@ await step('owner shares a practice plan; the coach sees it', async () => {
   await owner.waitForFunction(() => document.querySelector('#fields') && !document.querySelector('#fields').disabled && document.querySelector('#planForm [name=title]')?.offsetParent, null, {timeout: 15000});
   await owner.fill('#planForm [name=title]', 'Leg attacks and finishes');
   if (!(await owner.locator('#sections input, #sections textarea').count())) await owner.click('#resetOrder');
-  // Formatting as you type (#569): in the coach notes box, the bullet button starts a list, Enter adds an item, and B
-  // makes a word bold; the box shows it and the plan saves it as plain text with marks.
-  const box = owner.locator('.rte[data-for="planNotes"]');
-  await box.click(); await owner.click('.fmt-field:has(#planNotes) [data-fmt="bullet"]');
+  // No Overall coach notes / equipment box on a new plan (#579).
+  expect(await owner.isHidden('#notesField'), 'no overall coach notes box');
+  // Formatting as you type (#569), in the first section's Coach notes box (#571): the bullet button starts a list, Enter
+  // adds an item, and B makes a word bold; the box shows it and the plan saves it as plain text with marks.
+  const box = owner.locator('#sections .rte[data-for^="coach-"]').first(), field = '#' + await box.getAttribute('data-for');
+  await box.click(); await owner.click(`.fmt-field:has(${field}) [data-fmt="bullet"]`);
   await owner.keyboard.type('Bands'); await owner.keyboard.press('Enter');
-  await owner.click('.fmt-field:has(#planNotes) [data-fmt="bold"]'); await owner.keyboard.type('Cones');
+  await owner.click(`.fmt-field:has(${field}) [data-fmt="bold"]`); await owner.keyboard.type('Cones');
   expect(await box.locator('ul li').count() === 2 && await box.locator('li b, li strong').count() === 1, 'the box shows a list with bold: ' + await box.innerHTML());
-  expect(await owner.inputValue('#planNotes') === '- Bands\n- **Cones**', 'saved as marks: ' + JSON.stringify(await owner.inputValue('#planNotes')));
+  expect(await owner.inputValue(field) === '- Bands\n- **Cones**', 'saved as marks: ' + JSON.stringify(await owner.inputValue(field)));
   await owner.click('#save'); await at(owner, '#status', /saved|shared|published/i);
   await coach.goto(BASE + '/coach'); await coach.click('.swa-doors a[href="/practice-plans"]');
   await coach.waitForFunction(() => /Leg attacks and finishes/.test(document.body.textContent), null, {timeout: 10000});
@@ -1327,9 +1329,10 @@ await step('owner starts a practice from the saved lesson in one step (#558)', a
   expect(await owner.inputValue('#planForm [name=title]') === 'Stance and motion', 'the lesson is in the plan');
   // Linked (#572): read-only here, with Edit in Curricula; saved and reopened, it is still the lesson.
   await owner.waitForSelector('#lessonLink:not([hidden])');
-  expect(await owner.locator('#planContent').evaluate(f => f.disabled) && await owner.isHidden('.fmt-field:has(#planNotes) .fmt'), 'the lesson can’t be edited on the practice');
+  expect(await owner.locator('#planContent').evaluate(f => f.disabled) && !(await owner.locator('#sections .fmt').first().isVisible()), 'the lesson can’t be edited on the practice');
   expect(/\/curricula\?lesson=/.test(await owner.getAttribute('#lessonEdit', 'href')), 'Edit in Curricula opens the lesson');
-  await owner.click('#save'); await at(owner, '#status', /saved|shared|published/i);
+  // View-only (#578): no Save button; choosing the lesson already saved the practice.
+  await at(owner, '#status', /“Stance and motion” is now this practice’s plan/); expect(await owner.isHidden('#save'), 'no Save on a practice that uses a lesson');
   await owner.reload(); await owner.waitForSelector('#lessonLink:not([hidden])'); await at(owner, '#lessonLinkText', /uses the lesson “Stance and motion”/);
   await owner.click('#lessonEdit'); await owner.waitForURL(/\/curricula\?lesson=/); await at(owner, '#curriculumStatus', /Editing “Stance and motion”/);
   // Remove lesson (#574): back on the practice, the lesson comes off and the practice has no plan (the walkthrough's dialog
