@@ -46,7 +46,11 @@ assert.equal((await plans.POST(req('POST',{...otherDay,revision:1,data:{...plan,
 assert.equal((await plans.POST(req('POST',{...otherDay,revision:1,data:{...plan,sections:[plan.sections[0],plan.sections[0]]}}))).status,400);
 // The coach's talk before practice and the breakdown after it (#556) are sections like any other; an unknown kind is refused.
 {const {validPracticePlan}=load('lib/practice-plans.ts');const talks={...plan,sections:[{id:'pre',kind:'pretalk',title:'Pre-Practice Talk',minutes:5,notes:'Today: leg attacks'},...plan.sections,{id:'post',kind:'posttalk',title:'Post-Practice Breakdown',minutes:5,notes:'What went well'}]};
-assert.equal(validPracticePlan(talks),true);assert.equal(validPracticePlan({...plan,sections:[{...plan.sections[0],kind:'speech'}]}),false);}
+assert.equal(validPracticePlan(talks),true);
+// Situational Live and section coach notes (#571): accepted, kept when cleaned, optional for older plans, capped at 5,000.
+{const {cleanPracticePlan}=load('lib/practice-plans.ts');const sit={...plan,sections:[{id:'sit',kind:'situational',title:'Situational Live',minutes:10,notes:'Short goes',coachNotes:' Watch the corners '}]};
+ assert.equal(validPracticePlan(sit),true);assert.equal(cleanPracticePlan(sit).sections[0].coachNotes,'Watch the corners');assert.equal(cleanPracticePlan(plan).sections[0].coachNotes,'');
+ assert.equal(validPracticePlan({...sit,sections:[{...sit.sections[0],coachNotes:'x'.repeat(5001)}]}),false);assert.equal(validPracticePlan({...sit,sections:[{...sit.sections[0],coachNotes:7}]}),false);}assert.equal(validPracticePlan({...plan,sections:[{...plan.sections[0],kind:'speech'}]}),false);}
 console.log('Passed: independent saved section order per practice date and invalid duration/duplicate-section rejection.');
 const summaryRequest=new Request('https://academy.test/api/practice-plans?month=2026-12&summary=1',{headers:{cookie:'test-session=owner'}});const summaries=await (await plans.GET(summaryRequest)).json();assert.equal(summaries.plans.length,2);assert.equal(summaries.plans[0].data,undefined);assert.equal(summaries.plans[0].title,'Leg attacks');console.log('Passed: calendar summaries include plan state without section content.');
 
