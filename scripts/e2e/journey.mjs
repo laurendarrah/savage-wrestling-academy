@@ -1294,6 +1294,14 @@ await step('owner adds a curriculum lesson on /curricula', async () => {
   await owner.locator('#lessonOrderList [data-open]', {hasText: 'Stance and motion'}).click();
   await at(owner, '#curriculumStatus', /Editing “Stance and motion”/);
   expect(await owner.textContent('#saveCurriculum') === 'Save changes to this lesson', 'the save button says it changes this lesson');
+  // Deleting (#567): a second lesson, then its trash can; Foundations keeps Stance and motion.
+  await owner.selectOption('#curriculum', '');
+  await owner.fill('#curriculumName', 'Throwaway drill'); await owner.fill('#lessonOrder', '2'); await owner.fill('#planForm [name=title]', 'Throwaway drill');
+  await owner.click('#saveCurriculum'); await at(owner, '#lessonOrderList', /Throwaway drill/);
+  owner.once('dialog', d => d.accept());
+  await owner.click('#lessonOrderList [aria-label="Delete Throwaway drill"]'); await at(owner, '#curriculumStatus', /Lesson “Throwaway drill” deleted/);
+  expect(!/Throwaway drill/.test(await owner.textContent('#lessonOrderList')) && /Stance and motion/.test(await owner.textContent('#lessonOrderList')), 'only the chosen lesson was deleted');
+  await owner.locator('#lessonOrderList [data-open]', {hasText: 'Stance and motion'}).click(); await at(owner, '#curriculumStatus', /Editing “Stance and motion”/);
   if (SHOTS) await owner.screenshot({path: `${SHOTS}/curricula-order.png`, fullPage: true});
 });
 await step('owner starts a practice from the saved lesson in one step (#558)', async () => {
