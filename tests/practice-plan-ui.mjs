@@ -28,7 +28,7 @@ assert.match(b.el('lessonOrderList').innerHTML,/<button type="button" class="lin
  b.el('orderTools').onkeydown({key:'ArrowUp',target:{closest:()=>({dataset:{orderDrag:'lesson',id:b.lessons.find(l=>l.lesson_order===1).id}})},preventDefault(){}});await new Promise(r=>setTimeout(r,0));}
 assert.equal(b.posts.length,1,'Arrow Up on the first one changes nothing');
 assert.equal(b.posts.at(-1).action,'orderLessons');assert.match(b.el('lessonOrderList').innerHTML,/1\. Single-leg finishes[\s\S]*2\. Stance and motion/);assert.match(b.el('curriculumStatus').textContent,/Lesson order saved/);
-assert.match(b.el('groupOrder').innerHTML,/Only one curriculum so far/);
+assert.match(b.el('groupOrder').innerHTML,/data-open="group"[^>]*>Youth fundamentals<\/button>/,'a lone curriculum still shows its row');
 // Editing a lesson (#566): click its name in the Order list; it opens, is marked, and the save buttons say so. Renaming is
 // the Lesson name box; saving updates that lesson instead of adding one.
 {const target=b.lessons.find(l=>l.name==='Single-leg finishes'),count=b.lessons.length;
@@ -56,7 +56,7 @@ assert.match(b.el('lessonOrderList').innerHTML,/<li data-row="lesson" data-id="[
 // editor is cleared.
 const victim=b.lessons.find(l=>l.name==='Stance and motion');b.el('curriculum').value=victim.id;await b.el('curriculum').onchange();assert.doesNotMatch(b.el('libraryButtons')?.innerHTML||'',/Delete lesson/);
 await b.el('orderTools').onclick({target:{closest:s=>s==='[data-delete-lesson]'?{dataset:{deleteLesson:victim.id}}:null}});assert.equal(b.posts.at(-1).action,'deleteLesson');assert.equal(b.posts.at(-1).id,victim.id);assert.match(b.el('curriculumStatus').textContent,/Lesson “Stance and motion” deleted/);assert.equal(b.el('curriculum').value,'','the open lesson was cleared');
-assert.doesNotMatch(b.el('lessonOrderList').innerHTML,/Stance and motion/);assert.equal(b.lessons.length,1);
+assert.doesNotMatch(b.el('lessonOrderList').innerHTML,/Stance and motion/);assert.equal(b.lessons.length,1);assert.match(b.el('lessonOrderList').innerHTML,/class="order-delete"/,'the last lesson left still has its trash can');
 
 b.el('curriculumProgram').value='Advanced';b.el('curriculumProgram').onchange();assert.equal(b.el('curriculum').options.length,1);assert.equal(b.el('fields').disabled,true);b.el('groupName').value='Competition cycle';await b.el('saveGroup').onclick();assert.equal(b.groups[1].program,'Advanced');
 // A lesson saved on the Curricula page loads into the practice opened from the calendar (#558): a copy for that day, saved
