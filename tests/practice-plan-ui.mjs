@@ -138,4 +138,7 @@ d.controls['blockMinutes'+id].value='25';await d.el('planForm').onsubmit({preven
 // No Overall coach notes / equipment (#579): hidden on new plans; shown while a plan still has some, so they can be cleared.
 {const h=await harness();assert.equal(h.el('notesField').hidden,true,'not on a new plan');h.controls.notes.value='Old: bring bands';h.run('renderBlocks()');assert.equal(h.el('notesField').hidden,false,'shown while it has notes');
  h.controls.notes.value='';h.run('renderBlocks()');assert.equal(h.el('notesField').hidden,true);}
+// Each section's text boxes take the full width, Coach notes under Instructions / drills (#581).
+{const page=(await import('node:fs')).readFileSync('app/practice-plans/screen.html','utf8');assert.match(page,/#sections \.block>\.fmt-field\{grid-column:1\/-1\}/);
+ const h=await harness(),html=h.el('sections').innerHTML,id=h.run('blocks[0].id');assert.ok(html.indexOf('for="notes-'+id+'"')<html.indexOf('for="coach-'+id+'"'),'Coach notes comes after Instructions / drills');}
 console.log('Passed: 90-minute default, touch pointer reorder and cancel, custom names/notes/durations preserved, and client blocks over-budget or missing minutes.');
