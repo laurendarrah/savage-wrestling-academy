@@ -3,7 +3,7 @@
 What `pnpm audit` reports, what was fixed, and why anything left over is acceptable. Update this file whenever an
 upgrade or override changes the picture.
 
-Last checked: December 6, 2026 (issue #431).
+Last checked: December 16, 2026 (issue #583).
 
 | | Low | Moderate | High | Total |
 |---|---|---|---|---|
@@ -17,6 +17,9 @@ Last checked: December 6, 2026 (issue #431).
 | `pnpm audit` on Dec 1, #431 | 0 | 3 | 1 | 5, with 1 critical (skipped until fixed, below) |
 | `pnpm audit` after #431, Dec 6 | 0 | 5 | 1 | 6 |
 | `pnpm audit --prod`, Dec 6 | 0 | 0 | 0 | 0 |
+| `pnpm audit --prod`, Dec 16, before #583 | 0 | 2 | 0 | 2 |
+| `pnpm audit --prod` after #583 | 0 | 0 | 0 | 0 |
+| `pnpm audit` after #583, Dec 16 | 0 | 5 | 1 | 6 (unchanged since Dec 6) |
 
 ## Read this first: `--prod` does not cover everything that ships
 
@@ -100,6 +103,18 @@ running `pnpm audit` without `--prod`.
   skip and the `auditConfig` block are removed, so every advisory fails the checks again.
 - Remove the override once eslint itself requires cross-spawn 7.1.x or later.
 - Followed by `pnpm test`, `pnpm typecheck`, `pnpm build`, `pnpm audit --prod` and `pnpm audit --audit-level critical`.
+
+## What #583 fixed (December 16, 2026)
+
+| Change | How | Advisory fixed |
+|---|---|---|
+| semver 7.8.5 → 7.8.6 (via next > sharp) and semver 6.3.1 → 6.3.2 (via next > styled-jsx > @babel/core) | overrides `'semver@7': 7.8.6` and `'semver@6': 6.3.2` in `pnpm-workspace.yaml`; both were published November 2, past `minimumReleaseAge` | [GHSA-rfgr-cjwv-66j6](https://github.com/advisories/GHSA-rfgr-cjwv-66j6), moderate: regular expression denial of service in range parsing |
+
+- Published on December 16, it failed `pnpm audit --prod` on every branch until fixed.
+- The lockfile change is only these two semver versions. Remove the overrides once sharp and @babel/core require the
+  fixed versions.
+- Followed by `pnpm test`, `pnpm typecheck`, `pnpm build`, `pnpm audit --prod` (none) and `pnpm audit` (unchanged:
+  5 moderate and 1 high, all dev-only, below).
 
 ## What remains (5 moderate and 1 high, all dev-only; checked December 6, 2026)
 
