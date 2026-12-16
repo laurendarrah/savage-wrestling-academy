@@ -1239,7 +1239,10 @@ await step('owner offers a scholarship; family 2 accepts it with a drawn signatu
 });
 await step('owner shares a practice plan; the coach sees it', async () => {
   await owner.goto(BASE + `/practice-plans?program=Intermediate&date=${today}`);
-  // The address chooses the practice; wait until the editor has loaded it.
+  // The address chooses the practice. With no plan yet it shows a note, not a blank form (#585); Write a plan opens it.
+  await owner.waitForSelector('#noPlan:not([hidden])', {timeout: 15000});
+  expect(await owner.isHidden('#planForm'), 'no blank plan form on a practice without a plan');
+  await owner.click('#writePlan');
   await owner.waitForFunction(() => document.querySelector('#fields') && !document.querySelector('#fields').disabled && document.querySelector('#planForm [name=title]')?.offsetParent, null, {timeout: 15000});
   await owner.fill('#planForm [name=title]', 'Leg attacks and finishes');
   if (!(await owner.locator('#sections input, #sections textarea').count())) await owner.click('#resetOrder');
