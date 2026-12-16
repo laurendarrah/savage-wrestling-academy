@@ -144,7 +144,11 @@ d.controls['blockMinutes'+id].value='25';await d.el('planForm').onsubmit({preven
 // No blank plan form on a practice without a plan (#585): a short note and Write a plan for this day; a saved plan opens.
 {const h=await harness();assert.equal(h.el('planForm').hidden,true,'no blank form');assert.equal(h.el('noPlan').hidden,false);
  h.el('writePlan').onclick();assert.equal(h.el('planForm').hidden,false);assert.equal(h.el('noPlan').hidden,true);
- h.controls.title.value='Day plan';await h.el('planForm').onsubmit({preventDefault(){}});h.run('editSelected()');assert.equal(h.el('planForm').hidden,false,'a practice with a plan opens it');
+ // Hide (#587): the form folds away and what was typed stays; the note says a plan was started.
+ assert.equal(h.el('hidePlanBar').hidden,false);h.controls.title.value='Half-written';h.run('dirty=true');h.el('hidePlanForm').onclick();
+ assert.equal(h.el('planForm').hidden,true);assert.equal(h.el('noPlan').hidden,false);assert.match(h.el('noPlanText').innerHTML,/You started a plan for this day/);assert.equal(h.el('writePlan').textContent,'Show the plan');
+ h.el('writePlan').onclick();assert.equal(h.controls.title.value,'Half-written','still there');
+ h.controls.title.value='Day plan';await h.el('planForm').onsubmit({preventDefault(){}});h.run('editSelected()');assert.equal(h.el('planForm').hidden,false,'a practice with a plan opens it');assert.equal(h.el('hidePlanBar').hidden,true,'no Hide on a saved plan');assert.equal(h.el('writePlan').textContent,'Write a plan for this day');
  await h.el('removePlan').onclick();assert.equal(h.el('planForm').hidden,true,'removed: back to the note');assert.equal(h.el('noPlan').hidden,false);
  const lib=await harness(true);assert.equal(lib.el('planForm').hidden,false,'the Curricula page always shows the form');assert.equal(lib.el('noPlan').hidden,true);}
 console.log('Passed: 90-minute default, touch pointer reorder and cancel, custom names/notes/durations preserved, and client blocks over-budget or missing minutes.');

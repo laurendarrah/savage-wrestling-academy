@@ -1243,6 +1243,9 @@ await step('owner shares a practice plan; the coach sees it', async () => {
   await owner.waitForSelector('#noPlan:not([hidden])', {timeout: 15000});
   expect(await owner.isHidden('#planForm'), 'no blank plan form on a practice without a plan');
   await owner.click('#writePlan');
+  // Hide (#587) folds it away again; Write a plan brings it back.
+  await owner.click('#hidePlanForm'); await owner.waitForSelector('#noPlan:not([hidden])'); expect(await owner.isHidden('#planForm'), 'Hide folds the plan away');
+  await owner.click('#writePlan');
   await owner.waitForFunction(() => document.querySelector('#fields') && !document.querySelector('#fields').disabled && document.querySelector('#planForm [name=title]')?.offsetParent, null, {timeout: 15000});
   await owner.fill('#planForm [name=title]', 'Leg attacks and finishes');
   if (!(await owner.locator('#sections input, #sections textarea').count())) await owner.click('#resetOrder');
