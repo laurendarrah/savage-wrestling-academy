@@ -84,8 +84,9 @@ await step('a test key that Stripe reports for another account is refused, and t
 await step('family pays for a walk-in: checkout opens a Stripe session', async () => {
   await family.goto(BASE + '/register'); await family.waitForSelector('#wrestlerChips [data-wrestler]');
   // One step at a time (#532): the program, Next, the plan, Next to the practice.
-  await family.selectOption('#program', 'Intermediate'); await family.click('#nextButton');
-  await family.click('#plan-walkin'); await family.click('#nextButton'); await family.waitForSelector('#body3:not([hidden])');
+  // Choosing the program opens How would you like to train?, and Drop-In opens the calendar, by themselves (#589).
+  await family.selectOption('#program', 'Intermediate'); if (await family.isVisible('#body1')) await family.click('#nextButton');
+  await family.waitForSelector('#body2:not([hidden])'); await family.click('#plan-walkin'); await family.waitForSelector('#body3:not([hidden])');
   // The walk-in calendar shows one month; on a month's last day "tomorrow" is on the next one, so turn the page first.
   await family.waitForSelector('[data-day]');
   if (ny(1).slice(0, 7) !== ny(0).slice(0, 7)) await family.click('#nextMonth');
@@ -171,7 +172,8 @@ await step('the annual membership can be tried in test mode; a year paid upfront
 await step('family starts a month-to-month membership: the renewal terms beside the consent box, then a Stripe subscription checkout', async () => {
   await family.goto(BASE + '/register'); await family.waitForSelector('#wrestlerChips [data-wrestler]');
   // One step at a time (#532): the program, Next, then month-to-month is the last step before the review.
-  await family.selectOption('#program', 'Intermediate'); await family.click('#nextButton');
+  await family.selectOption('#program', 'Intermediate'); if (await family.isVisible('#body1')) await family.click('#nextButton');
+  await family.waitForSelector('#body2:not([hidden])');
   await family.click('#plan-monthly'); await family.click('#reviewButton'); await family.waitForSelector('#acceptTerms', {state: 'visible'});
   // NY GBL §527-a (issue #314): what it includes, the price, the monthly renewal and how to cancel, next to the box.
   await waitText(family, '#renewalTerms', /It costs \$200\.00 a month\. It renews automatically[\s\S]*until you cancel[\s\S]*cancel before your next billing day/);
@@ -379,7 +381,8 @@ await step('family buys an annual membership in test mode: the agreement, the co
   // Sam's SWA Advanced year paid upfront (the late-upfront step above) is over, so Advanced is free to join again.
   sql("UPDATE orders SET term_end='2020-01-01' WHERE id='late-upfront'");
   await family.goto(BASE + '/register?plan=annual'); await family.waitForSelector('#wrestlerChips [data-wrestler]');
-  await family.selectOption('#program', 'Advanced'); await family.click('#nextButton');
+  await family.selectOption('#program', 'Advanced'); if (await family.isVisible('#body1')) await family.click('#nextButton');
+  await family.waitForSelector('#body2:not([hidden])');
   await family.click('#plan-annual'); await waitText(family, '#price', /12 months/);
   expect(await family.isHidden('#teamCodeField'), 'no team code for annual');
   await family.click('#reviewButton'); await family.waitForSelector('#annualBox', {state: 'visible'});
