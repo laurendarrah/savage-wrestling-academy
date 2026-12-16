@@ -251,14 +251,15 @@ async function pickDay(page, date) {
   if (date.slice(0, 7) !== today.slice(0, 7)) await page.click('#nextMonth');
   await page.waitForSelector(`[data-day="${date}"]`); await page.locator(`[data-day="${date}"]`).first().click();
 }
-// Choose training goes one step at a time (#532): the program in step 1 and Next, the plan in step 2, and for a walk-in
-// Next again to the practice step. Each step's direction line says what to do.
+// Choose training goes one step at a time (#532), and each choice moves on by itself (#589): choosing the program opens
+// step 2, and choosing Drop-In opens the practice step. Next stays as a fallback (here when the program was already
+// chosen, so the list doesn't change). Each step's direction line says what to do.
 async function chooseTraining(page, program, plan) {
   await page.waitForSelector('#body1:not([hidden])'); await at(page, '#direction1', /Choose the wrestler you’re registering, then their program/);
-  await page.selectOption('#program', program); await page.click('#nextButton');
+  await page.selectOption('#program', program); if (await page.isVisible('#body1')) await page.click('#nextButton');
   await page.waitForSelector('#body2:not([hidden])'); await at(page, '#summary1', new RegExp(program === 'Intermediate' ? 'SWA Intermediate' : ''));
   await page.click('#plan-' + plan);
-  if (plan === 'walkin') { await at(page, '#nextButton', /Next: choose your practice/); await page.click('#nextButton'); await page.waitForSelector('#body3:not([hidden])'); }
+  if (plan === 'walkin') await page.waitForSelector('#body3:not([hidden])');
 }
 await step('family is refused a walk-in without a card, with a link to fix it', async () => {
   await family.goto(BASE + '/register');

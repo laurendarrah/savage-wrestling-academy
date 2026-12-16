@@ -47,6 +47,13 @@ assert.equal(el('reviewButton').hidden,false);assert.equal(el('reviewButton').di
 vm.runInContext(`family.data.wrestlers[0].grade='3';goToStep(1);nextStep()`,ctx);
 assert.equal(el('body1').hidden,false,'stays on step 1');assert.equal(el('nextNote').hidden,false);assert.match(el('nextNote').textContent,/SWA Advanced is for grades 7–12\./);
 vm.runInContext(`family.data.wrestlers[0].grade='7';update()`,ctx);assert.equal(el('nextNote').hidden,true,'the reason goes once the step is fine');
+// Each choice moves on by itself (#589): choosing a program opens How would you like to train?; arrow keys in the list
+// don't jump ahead, Enter does; a program that doesn't fit stays on step 1 with the reason.
+vm.runInContext(`goToStep(1)`,ctx);el('program').onpointerdown();el('program').onchange();assert.equal(el('body2').hidden,false,'choosing a program opens step 2');assert.equal(el('done1').hidden,false);
+vm.runInContext(`goToStep(1)`,ctx);el('program').onkeydown({key:'ArrowDown',preventDefault(){}});el('program').onchange();assert.equal(el('body1').hidden,false,'arrow keys do not jump ahead');
+el('program').onkeydown({key:'Enter',preventDefault(){}});assert.equal(el('body2').hidden,false,'Enter moves on');
+vm.runInContext(`family.data.wrestlers[0].grade='3';goToStep(1)`,ctx);el('program').onpointerdown();el('program').onchange();assert.equal(el('body1').hidden,false,'a program that doesn’t fit stays');
+vm.runInContext(`family.data.wrestlers[0].grade='7';update();goToStep(1)`,ctx);
 // Back from the review returns to the last step.
 el('plan').value='monthly';vm.runInContext(`back()`,ctx);assert.equal(el('body2').hidden,false);assert.equal(el('reviewButton').hidden,false);
 console.log('Passed: catalog privacy, prices, scheduled practices, holiday exclusions, no sample fallback, sign-in, monthly and walk-in review, one step at a time.');
