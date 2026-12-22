@@ -260,7 +260,12 @@ async function chooseTraining(page, program, plan) {
   await page.click(`[data-pick-program="${program}"]`);
   await page.waitForSelector('#body2:not([hidden])'); await at(page, '#summary1', new RegExp(program === 'Intermediate' ? 'SWA Intermediate' : ''));
   await page.click('#plan-' + plan);
-  if (plan === 'walkin') await page.waitForSelector('#body3:not([hidden])');
+  if (plan === 'walkin') {
+    await page.waitForSelector('#body3:not([hidden])');
+    // Camps, events and extra practices such as Friday Night Live are on the Drop-In calendar too (#595).
+    const extras = (await api(page, '/api/registration')).body.extras || [];
+    if (extras.length) await page.waitForSelector('#practiceCalendar .calendar-day.has-extra');
+  }
 }
 await step('family is refused a walk-in without a card, with a link to fix it', async () => {
   await family.goto(BASE + '/register');

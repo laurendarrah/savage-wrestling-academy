@@ -5,6 +5,7 @@ import {annualSales, checkoutKinds, paymentOpen} from '../../../lib/checkout-con
 import {registrationCatalog} from '../../../lib/registration-catalog';
 import {withApi} from '../../../lib/api';
 import {holidaysInMonth} from '../../../lib/holidays';
+import {publicSchedule} from '../../../lib/public-schedule';
 export const dynamic='force-dynamic';
 export const GET = withApi(GET_); async function GET_(request:Request){
  const auth=await verifiedAccount(request);
@@ -19,7 +20,15 @@ export const GET = withApi(GET_); async function GET_(request:Request){
  const onlineKinds=[...checkoutKinds()].filter(k=>k==='walkin'||k==='monthly');
  // holidays: the month's U.S. federal holidays, shown on the calendar as a label only (issues #189, #365).
  // annual: whether the annual membership can be chosen (issue #488): 'open', 'test' (test mode only) or 'closed'.
- return accountReply({...registrationCatalog(row?JSON.parse(row.payload):{},month,today),now,onlineKinds,annual:annualSales(),holidays:holidaysInMonth(month)},200,auth.headers);
+ // extras (issue #595): the month's camps, clinics, events and extra practices (Friday Night Live), one entry per day
+ // from today on, for the Drop-In calendar. The same public information as the Calendar page; each is booked on its
+ // own page, where its price, member price, grades and seats are checked.
+ const state=row?JSON.parse(row.payload):{},pub=publicSchedule(state,month,today),inMonth=(d:string)=>typeof d==='string'&&d.startsWith(month)&&d>=today;
+ const extras=[
+  ...pub.events.flatMap((e:any)=>e.dates.filter(inMonth).map((d:string)=>{const t=(e.schedule||[]).find((x:any)=>x.date===d);return {kind:'event',id:e.id,name:e.name,type:e.type,date:d,start:t?.start??null,end:t?.end??null,cents:e.cents,dayCents:e.dayCents,full:!!e.full,gradeRange:e.gradeRange,membersOnly:!!e.membersOnly}})),
+  ...pub.liveClasses.filter((l:any)=>inMonth(l.date)).map((l:any)=>({kind:'live',id:l.id,name:l.name,type:'Extra practice',date:l.date,start:l.start,end:l.end??null,memberCents:l.memberCents,nonMemberCents:l.nonMemberCents,gradeRange:l.gradeRange??''}))
+ ].sort((a:any,b:any)=>(a.date+(a.start||'99')).localeCompare(b.date+(b.start||'99')));
+ return accountReply({...registrationCatalog(state,month,today),now,onlineKinds,annual:annualSales(),holidays:holidaysInMonth(month),extras},200,auth.headers);
 }
 
 // Registration review is authorized on the server. A browser flag cannot grant approval.
