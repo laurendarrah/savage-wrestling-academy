@@ -88,7 +88,7 @@ const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '
 {
   const html = readFileSync('app/payments/screen.html', 'utf8'), script = html.slice(html.lastIndexOf('<script>') + 8, html.lastIndexOf('</script>'));
   const ctx = {esc, Intl, Date, Number, String};
-  vm.runInNewContext(['const money=', 'const longDate=', 'const fullTime=', 'function attentionRow(', 'const STATE=', 'function attemptRow('].map(start => { const i = script.indexOf(start); assert.ok(i >= 0, start); return script.slice(i, script.indexOf('\n', i)); }).join('\n') + ';this.attentionRow=attentionRow;this.attemptRow=attemptRow', ctx);
+  vm.runInNewContext(['const pdot=', 'const idot=', 'const money=', 'const longDate=', 'const fullTime=', 'function attentionRow(', 'const STATE=', 'function attemptRow('].map(start => { const i = script.indexOf(start); assert.ok(i >= 0, start); return script.slice(i, script.indexOf('\n', i)); }).join('\n') + ';this.attentionRow=attentionRow;this.attemptRow=attemptRow', ctx);
   const row = ctx.attemptRow({id: 'x', at: '2026-11-08T23:10:00Z', state: 'rejected', livemode: false, wrestler: 'Sam Example', parent: 'Pat Example', email: 'pat@example.test', item: 'SWA Intermediate walk-in', amountCents: 4000, sessionId: 'cs_test_123', words: 'Refused: The amount paid did not match the price.', lastEventAt: '2026-11-08T23:11:00Z'});
   assert.match(row, /<td data-label="Started">Nov 8, 6:10 PM<br><span class="muted">Test mode<\/span><\/td>/);
   assert.match(row, /<td data-label="Family"><b>Sam Example<\/b><br><span class="muted">Pat Example · pat@example.test<\/span><\/td>/);

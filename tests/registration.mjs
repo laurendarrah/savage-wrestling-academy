@@ -55,6 +55,10 @@ vm.runInContext(`family.data.wrestlers[0].grade='7';update()`,ctx);assert.equal(
 // Each choice moves on by itself (#589, #591): the programs are tappable buttons (the one in use is marked); choosing a
 // program opens How would you like to train?, and one that doesn't fit stays on step 1 with the reason.
 vm.runInContext(`goToStep(1)`,ctx);assert.match(el('programChips').innerHTML,/<button type="button" class="swa-chip" data-pick-program="Advanced" aria-pressed="true">/);
+// Program buttons wear their program's color (#596, public/program-color.js): the class follows the program id.
+vm.runInContext(readFileSync(new URL('../public/program-color.js',import.meta.url),'utf8'),ctx);vm.runInContext(`renderProgramChips()`,ctx);
+assert.match(el('programChips').innerHTML,/<button type="button" class="swa-chip prog prog-advance" data-pick-program="Advanced" aria-pressed="true">/);
+assert.match(el('programChips').innerHTML,/class="swa-chip prog prog-development" data-pick-program="Elementary" aria-pressed="false"/);
 el('program').onchange();assert.equal(el('body2').hidden,false,'choosing a program opens step 2');assert.equal(el('done1').hidden,false);
 vm.runInContext(`family.data.wrestlers[0].grade='3';goToStep(1)`,ctx);el('program').onchange();assert.equal(el('body1').hidden,false,'a program that doesn’t fit stays');assert.equal(el('nextNote').hidden,false);assert.match(el('nextNote').textContent,/grades 7–12/);
 vm.runInContext(`family.data.wrestlers[0].grade='7';update();goToStep(1)`,ctx);
@@ -77,7 +81,7 @@ vm.runInContext(`family.data.wrestlers[0].grade='5';document.getElementById('pro
 assert.match(el('practiceCalendar').innerHTML,/id="day-2026-12-11"/);assert.match(el('practiceCalendar').innerHTML,/id="day-2026-12-25"[^>]*disabled/);assert.match(el('practiceCalendar').innerHTML,/id="day-2026-12-04"[^>]*disabled/);assert.equal(el('reviewButton').disabled,true);
 vm.runInContext(`selectPracticeDay('2026-12-11')`,ctx);assert.match(el('practices').innerHTML,/6:00 PM–7:30 PM/);
 // The day's only practice is chosen with the day (issue #548): no second tap.
-assert.equal(el('reviewButton').disabled,false);assert.match(el('practices').innerHTML,/The only practice this day, chosen for you:[\s\S]*aria-pressed="true"[\s\S]*✓ Selected/);assert.match(el('selectedPractice').textContent,/Fri, Dec 11, 2026 · 6:00 PM–7:30 PM/);
+assert.equal(el('reviewButton').disabled,false);assert.match(el('practices').innerHTML,/The only practice this day, chosen for you:[\s\S]*aria-pressed="true"[\s\S]*Selected — /);assert.match(el('selectedPractice').textContent,/Fri, Dec 11, 2026 · 6:00 PM–7:30 PM/);
 vm.runInContext(`selectPracticeTime('Elementary:2026-12-11:18:00')`,ctx);assert.equal(el('reviewButton').disabled,false);assert.match(el('selectedPractice').textContent,/Fri, Dec 11, 2026/);assert.match(el('selectedPractice').textContent,/6:00 PM–7:30 PM/);
 vm.runInContext(`selectPracticeDay('2026-12-25')`,ctx);assert.match(el('selectedPractice').textContent,/Fri, Dec 11, 2026/);
 vm.runInContext(`selectPracticeDay('2026-12-18')`,ctx);assert.match(el('selectedPractice').textContent,/Fri, Dec 18, 2026/,'the new day’s only practice replaces the old choice');
@@ -101,7 +105,7 @@ vm.runInContext(`loading=false;document.getElementById('program').value='Interme
 // lists them after the practice times, each linking to its own booking page with its price; a full one says Full.
 vm.runInContext(`catalog.extras=[{kind:'live',id:'fnl',name:'Friday Night Live',type:'Extra practice',date:'2026-12-04',start:'16:00',end:'17:00',memberCents:0,nonMemberCents:2000,gradeRange:'Grades 3–12'},{kind:'event',id:'camp',name:'Winter camp',type:'Camp',date:'2026-12-11',start:'09:00',end:'12:00',cents:16000,dayCents:4000,full:false,gradeRange:''},{kind:'event',id:'clinic',name:'Single-leg clinic',type:'Clinic',date:'2026-12-11',start:null,end:null,cents:5000,dayCents:null,full:true,gradeRange:''}];document.getElementById('plan').value='walkin';document.getElementById('program').value='Elementary';selected='';selectedDate='';update()`,ctx);
 assert.match(el('practiceCalendar').innerHTML,/class="calendar-day  has-extra" data-day="2026-12-04"[^>]*aria-label="4 Extra practice, Fri, Dec 4, 2026, Extra practice: Friday Night Live"[^>]*>4 <small>Extra<\/small>/,'a Friday Night Live day is choosable and labelled');
-assert.match(el('practiceCalendar').innerHTML,/class="calendar-day has-practice has-extra" data-day="2026-12-11"[^>]*> ?11 <small>Practice<\/small>/);
+assert.match(el('practiceCalendar').innerHTML,/class="calendar-day has-practice[^"]* has-extra" data-day="2026-12-11"[^>]*> ?11 <small>Practice<\/small>/);
 assert.match(el('calendarAvailability').textContent,/Camps, events and extra practices are on the calendar too\./);
 vm.runInContext(`selectPracticeDay('2026-12-04')`,ctx);
 assert.match(el('practices').innerHTML,/No regular SWA Development practice this day\.[\s\S]*Also this day \(booked on its own page\):[\s\S]*<a class="practice extra" href="\/booking\?type=live&amp;id=fnl&amp;date=2026-12-04"><strong>4:00 PM–5:00 PM<\/strong><br>Extra practice · Friday Night Live<br><small>\$20\.00 · free for annual members · Grades 3–12 · Book →<\/small><\/a>/);

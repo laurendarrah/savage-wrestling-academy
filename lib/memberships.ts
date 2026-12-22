@@ -62,7 +62,7 @@ export async function cancelMembership(orderId: unknown, by: {userId: string; ro
 // the day the wrestler is back and the next payment; and a membership paid at the academy (cash or check, monthly or
 // upfront) is listed too, so it can be frozen. Those are canceled by simply not renewing them, so they have no Cancel.
 export type MembershipState = 'active' | 'ending' | 'past_due' | 'paused' | 'frozen';
-export type OwnerMembership = {orderId: string; wrestler: string; parent: string; email: string; program: string | null; amountCents: number;
+export type OwnerMembership = {orderId: string; wrestler: string; parent: string; email: string; program: string | null; programId: string | null; amountCents: number;
   startedOn: string; paidThrough: string; endsOn: string | null; state: MembershipState; canCancel: boolean; plan: 'monthly' | 'twelve-month' | 'academy'; livemode: boolean;
   // latestBack: the latest day back, 3 months from the freeze's start (or from today for a new freeze).
   canFreeze: boolean; freeze: {startDate: string; endDate: string; resumeOn: string} | null; latestBack: string; upfront?: boolean;
@@ -91,7 +91,7 @@ export async function ownerMemberships(today = academyToday()): Promise<{members
     const twelve = r.payments_total !== null, ending = !twelve && !!r.cancel_at && (r.status === 'active' || r.status === 'past_due');
     const freeze = freezeOf(r.id);
     const state: MembershipState = r.status === 'paused' ? 'paused' : ending ? 'ending' : r.status === 'past_due' ? 'past_due' : freeze ? 'frozen' : 'active';
-    return {orderId: r.id, wrestler: r.wrestler_name, parent: r.parent || '', email: r.email, program: r.program ? programName(r.program) : null, amountCents: r.amount_cents,
+    return {orderId: r.id, wrestler: r.wrestler_name, parent: r.parent || '', email: r.email, program: r.program ? programName(r.program) : null, programId: r.program ?? null, amountCents: r.amount_cents,
       startedOn: r.term_start, paidThrough: r.paid_through, endsOn: r.cancel_at ?? null, state, canCancel: state === 'active' || state === 'past_due' || state === 'frozen',
       plan: twelve ? 'twelve-month' : 'monthly', livemode: r.livemode === 1, canFreeze: state === 'active' && covers(r.term_start, r.paid_through), freeze, latestBack: latest(r.id)};
   });
@@ -107,7 +107,7 @@ export async function ownerMemberships(today = academyToday()): Promise<{members
   for (const months of chains.values()) {
     const r = months.find(m => covers(m.term_start, m.term_end)) ?? months[0], last = months.reduce((a, m) => m.term_end > a ? m.term_end : a, r.term_end);
     const freeze = freezeOf(r.id), paidAhead = months.some(m => m !== r && m.term_start >= r.term_end), upfront = r.kind === 'annual';
-    rows.push({orderId: r.id, wrestler: r.wrestler_name, parent: r.parent || '', email: r.email, program: r.program ? programName(r.program) : null, amountCents: r.amount_cents,
+    rows.push({orderId: r.id, wrestler: r.wrestler_name, parent: r.parent || '', email: r.email, program: r.program ? programName(r.program) : null, programId: r.program ?? null, amountCents: r.amount_cents,
       startedOn: months[0].term_start, paidThrough: last, endsOn: last, state: freeze ? 'frozen' : 'active', canCancel: false, plan: 'academy', livemode: r.livemode === 1,
       canFreeze: !freeze && covers(r.term_start, r.term_end), freeze, latestBack: latest(r.id), upfront,
       due: !upfront && !freeze && last <= dueFrom, paidAhead});

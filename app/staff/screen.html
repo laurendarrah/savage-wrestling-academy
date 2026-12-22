@@ -35,7 +35,10 @@ details.change{margin-top:12px}details.change summary{cursor:pointer;min-height:
 <section id="removedBox" aria-labelledby="removedTitle" hidden><h2 id="removedTitle">Removed coaches</h2><p class="muted">They can’t sign in as coaches. Their past lessons, payments and pay records stay in your reports.</p><div id="removed" class="list"></div></section>
 <section id="goneBox" aria-labelledby="goneTitle" hidden><h2 id="goneTitle">Removed permanently</h2><p class="muted">Their pay records and signed contract are kept under their name for good: approved hours, lesson shares, cash they collected, payments to them, their W-9 status and the contract. Their profile, time off, notices and lesson times nobody booked are deleted <span id="retentionYears">3</span> years after the day they were removed.</p><div id="gone" class="list"></div></section>
 <p id="status" role="status" aria-live="polite"></p></main>
-<script>
+<script src="/program-color.js"></script><script>
+// A small dot in the program's color before a program's name (issue #596; public/program-color.js).
+const pdot=id=>globalThis.ProgramColor&&id?ProgramColor.dot({type:'practice',program:id}):'';
+
 const $=id=>document.getElementById(id),esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const PROGRAMS=[['Elementary','SWA Development'],['Intermediate','SWA Intermediate'],['Advanced','SWA Advanced'],['Womens','SWA Red']];
 const programName=id=>(PROGRAMS.find(p=>p[0]===id)||[id,id])[1];
@@ -44,7 +47,7 @@ const longDate=d=>new Date(d+'T12:00:00Z').toLocaleDateString('en-US',{timeZone:
 const todayKey=()=>new Date().toLocaleDateString('en-CA',{timeZone:'America/New_York'});
 const shortDate=iso=>new Date(iso).toLocaleDateString('en-US',{timeZone:'America/New_York',weekday:'short',month:'short',day:'numeric'});
 const initials=n=>String(n||'').trim().split(/\s+/).filter(Boolean).slice(0,2).map(w=>w[0]).join('')||'?';
-const checks=(name,chosen=[])=>PROGRAMS.map(([v,n])=>`<label><input type="checkbox" name="${name}" value="${v}"${chosen.includes(v)?' checked':''}> ${n}</label>`).join('');
+const checks=(name,chosen=[])=>PROGRAMS.map(([v,n])=>`<label><input type="checkbox" name="${name}" value="${v}"${chosen.includes(v)?' checked':''}> ${pdot(v)}${n}</label>`).join('');
 const picked=(root,name)=>[...root.querySelectorAll(`input[name="${name}"]:checked`)].map(i=>i.value);
 const say=t=>{$('status').textContent=t};
 let state=null;
@@ -58,7 +61,7 @@ function w9Html(s,today){
 function coachCard(s){
  const upcoming=s.upcomingLessons?`<p class="warn">${s.upcomingLessons} booked lesson${s.upcomingLessons===1?'':'s'} still to come.</p>`:'';
  return `<article data-coach="${esc(s.email)}"><div class="coach-head"><div class="avatar" aria-hidden="true">${esc(initials(s.displayName))}</div><div class="grow"><h3>${esc(s.displayName)}</h3>
- <p class="muted">${esc(s.email)}${s.phone?' · <a href="tel:'+esc(s.phone)+'">'+esc(s.phone)+'</a>':''}</p><p>${esc(s.programs.map(programName).join(', ')||'No programs yet')}</p></div></div>${profileBits(s)}${upcoming}${w9Html(s,todayKey())}
+ <p class="muted">${esc(s.email)}${s.phone?' · <a href="tel:'+esc(s.phone)+'">'+esc(s.phone)+'</a>':''}</p><p>${(s.programs.map(id=>pdot(id)+esc(programName(id))).join(', ')||'No programs yet')}</p></div></div>${profileBits(s)}${upcoming}${w9Html(s,todayKey())}
  <details class="change"><summary>Change name or programs</summary><label>Name on your lists<input data-name value="${esc(s.name)}" maxlength="100"></label><div class="checks">${checks('p-'+s.email,s.programs)}</div><button type="button" data-save>Save changes</button></details>
  <div class="actions"><a href="/coach-openings?email=${encodeURIComponent(s.email)}">Lesson openings →</a><a href="/coach-profile?email=${encodeURIComponent(s.email)}">Edit profile →</a><button type="button" data-remove>Remove access</button></div></article>`}
 function removedCard(s){return `<article class="removed" data-coach="${esc(s.email)}"><div class="coach-head"><div class="avatar" aria-hidden="true">${esc(initials(s.displayName))}</div><div class="grow"><h3>${esc(s.displayName)}</h3><p class="muted">${esc(s.email)} · removed ${esc(shortDate(s.updatedAt))}</p></div></div>
@@ -88,12 +91,12 @@ function archiveHtml(a){
  return '<dl class="archive-list">'+rows.map(([k,v])=>`<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')+'</dl>'+years+pays+contracts}
 async function openArchive(card){const body=card.querySelector('[data-archive-body]');if(!body||body.dataset.loaded)return;
  try{const r=await fetch('/api/staff?archive='+encodeURIComponent(card.dataset.gone),{cache:'no-store'}),a=await r.json();if(!r.ok)throw Error(a.error||'The pay records could not be loaded.');body.innerHTML=archiveHtml(a);body.dataset.loaded='1'}catch(e){body.innerHTML='<p class="muted">'+esc(e.message)+'</p>'}}
-function inviteCard(i){const expired=i.status==='expired';return `<article data-invite="${esc(i.id)}"><div class="invite-row"><div><h3>${esc(i.name)}</h3><p class="muted">${esc(i.email)} · ${esc(i.programs.map(programName).join(', ')||'No programs')}</p>
+function inviteCard(i){const expired=i.status==='expired';return `<article data-invite="${esc(i.id)}"><div class="invite-row"><div><h3>${esc(i.name)}</h3><p class="muted">${esc(i.email)} · ${(i.programs.map(id=>pdot(id)+esc(programName(id))).join(', ')||'No programs')}</p>
  <p><span class="state${expired?' expired':''}">${expired?'Expired':'Waiting'}</span> <span class="muted">${expired?'Ended':'Works until'} ${esc(shortDate(i.expiresAt))}</span></p></div>
  <div class="actions" style="margin:0"><button type="button" data-grant>Give coach access now</button><button type="button" data-renew>New link</button>${expired?'':'<button type="button" data-cancel>Cancel invite</button>'}</div></div>${i.signedUp?`<p class="warn">${esc(i.name)} has already signed up with ${esc(i.email)}, so they show under Families. Give coach access now and they open coach home the next time they visit.</p>`:''}</article>`}
 function selfHtml(me){
  // The owner's own row in the coach list (issue #283): the same shape as a coach card, with Coach view as its first action.
- if(me&&me.active)return `<div class="coach-head"><div class="avatar" aria-hidden="true">${esc(initials(me.displayName||me.name||'You'))}</div><div class="grow"><h3>${esc(me.displayName||me.name||'You')}</h3><p class="muted">You, the owner</p><p>${esc(me.programs.map(programName).join(', ')||'No programs yet')}</p></div></div>
+ if(me&&me.active)return `<div class="coach-head"><div class="avatar" aria-hidden="true">${esc(initials(me.displayName||me.name||'You'))}</div><div class="grow"><h3>${esc(me.displayName||me.name||'You')}</h3><p class="muted">You, the owner</p><p>${(me.programs.map(id=>pdot(id)+esc(programName(id))).join(', ')||'No programs yet')}</p></div></div>
   <p class="bio muted">Families can book the lesson openings you post, and your lessons show in the coach pay report.</p>
   <details class="change"><summary>Change your programs</summary><div class="checks">${checks('self',me.programs)}</div><button type="button" id="selfSave">Save programs</button></details>
   <div class="actions"><a class="button" href="/coach">Open Coach view →</a><a href="/coach-openings?email=${encodeURIComponent(me.email)}">Your lesson openings →</a><a href="/coach-profile">Edit your coach profile →</a><button type="button" id="selfStop">Stop coaching</button></div>`;

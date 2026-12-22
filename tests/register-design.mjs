@@ -28,7 +28,9 @@ assert.match(form, /<input type="hidden" id="plan" value="monthly"><div class="s
 assert.match(form, /<aside class="reg-side" aria-label="Your selection">/);
 assert.match(html, /@media \(min-width:900px\)\{\n \.reg\{grid-template-columns:minmax\(0,1fr\) 320px/); assert.match(html, /\.reg-side\{position:sticky;top:84px\}/);
 assert.doesNotMatch(html, /practice-dot/, 'days with a practice are ink, not dotted red');
-assert.match(html, /html body \.calendar-day\[aria-pressed=true\]\{color:#fff;background:var\(--swa-red\)/, 'red only on the chosen day');
+// The chosen day keeps its look and gets the green check (issue #596), as every choice in registration does.
+assert.match(html, /html body \.calendar-day\[aria-pressed=true\]::before\{position:absolute;top:-6px;right:-6px/, 'the chosen day gets the green check');
+assert.doesNotMatch(html, /\.calendar-day\[aria-pressed=true\]\{[^}]*background:var\(--swa-red\)/, 'no red fill on the chosen day');
 assert.match(html, /html body \.calendar-day\[aria-current=date\]::after\{[^}]*background:var\(--swa-red\)/, 'a red dot for today');
 // The review: the receipt then one Confirm, with the terms line beneath; no inline handlers (the page carries the nonce policy).
 // The automatic-renewal terms sit right above the consent box, and both come before the pay button (issue #314, NY GBL §527-a).
