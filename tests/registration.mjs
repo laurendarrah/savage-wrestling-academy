@@ -31,15 +31,15 @@ vm.runInContext(`approvals[0].status='declined';update()`,ctx);assert.equal(el('
 vm.runInContext(`goToStep(1)`,ctx);
 assert.equal(el('body1').hidden,false);assert.equal(el('body2').hidden,true);assert.equal(el('done1').hidden,true);assert.equal(el('done2').hidden,true);
 assert.equal(el('step3').hidden,true,'no practice step for month-to-month');
-assert.equal(el('nextButton').hidden,false);assert.equal(el('reviewButton').hidden,true,'Review selection only on the last step');
-assert.equal(el('nextButton').textContent,'Next: how to train →');assert.equal(el('stepCount').textContent,'Step 1 of 3');
+assert.equal(el('nextButton').hidden,true,'no Next button (#591)');assert.equal(el('reviewButton').hidden,true,'Review selection only on the last step');
+assert.equal(el('stepCount').textContent,'Step 1 of 3');
 vm.runInContext(`nextStep()`,ctx);
 assert.equal(el('body1').hidden,true);assert.equal(el('done1').hidden,false);assert.match(el('summary1').textContent,/ · Competition Training$/);
 assert.equal(el('body2').hidden,false);assert.equal(el('nextButton').hidden,true);assert.equal(el('reviewButton').hidden,false);
 assert.equal(el('stepCount').textContent,'Step 2 of 3 · then review and pay');
 // A walk-in adds the practice step; Review selection waits there until a practice is chosen.
 el('plan').value='walkin';el('plan').onchange();
-assert.equal(el('step3').hidden,false);assert.equal(el('nextButton').hidden,false);assert.equal(el('nextButton').textContent,'Next: choose your practice →');assert.equal(el('stepCount').textContent,'Step 2 of 4');
+assert.equal(el('step3').hidden,false);assert.equal(el('nextButton').hidden,true);assert.equal(el('stepCount').textContent,'Step 2 of 4');
 vm.runInContext(`nextStep()`,ctx);
 assert.equal(el('body3').hidden,false);assert.equal(el('done2').hidden,false);assert.equal(el('summary2').textContent,'Savage Drop-In Training: one practice');
 assert.equal(el('reviewButton').hidden,false);assert.equal(el('reviewButton').disabled,true,'no practice chosen yet');
@@ -47,12 +47,11 @@ assert.equal(el('reviewButton').hidden,false);assert.equal(el('reviewButton').di
 vm.runInContext(`family.data.wrestlers[0].grade='3';goToStep(1);nextStep()`,ctx);
 assert.equal(el('body1').hidden,false,'stays on step 1');assert.equal(el('nextNote').hidden,false);assert.match(el('nextNote').textContent,/SWA Advanced is for grades 7–12\./);
 vm.runInContext(`family.data.wrestlers[0].grade='7';update()`,ctx);assert.equal(el('nextNote').hidden,true,'the reason goes once the step is fine');
-// Each choice moves on by itself (#589): choosing a program opens How would you like to train?; arrow keys in the list
-// don't jump ahead, Enter does; a program that doesn't fit stays on step 1 with the reason.
-vm.runInContext(`goToStep(1)`,ctx);el('program').onpointerdown();el('program').onchange();assert.equal(el('body2').hidden,false,'choosing a program opens step 2');assert.equal(el('done1').hidden,false);
-vm.runInContext(`goToStep(1)`,ctx);el('program').onkeydown({key:'ArrowDown',preventDefault(){}});el('program').onchange();assert.equal(el('body1').hidden,false,'arrow keys do not jump ahead');
-el('program').onkeydown({key:'Enter',preventDefault(){}});assert.equal(el('body2').hidden,false,'Enter moves on');
-vm.runInContext(`family.data.wrestlers[0].grade='3';goToStep(1)`,ctx);el('program').onpointerdown();el('program').onchange();assert.equal(el('body1').hidden,false,'a program that doesn’t fit stays');
+// Each choice moves on by itself (#589, #591): the programs are tappable buttons (the one in use is marked); choosing a
+// program opens How would you like to train?, and one that doesn't fit stays on step 1 with the reason.
+vm.runInContext(`goToStep(1)`,ctx);assert.match(el('programChips').innerHTML,/<button type="button" class="swa-chip" data-pick-program="Advanced" aria-pressed="true">/);
+el('program').onchange();assert.equal(el('body2').hidden,false,'choosing a program opens step 2');assert.equal(el('done1').hidden,false);
+vm.runInContext(`family.data.wrestlers[0].grade='3';goToStep(1)`,ctx);el('program').onchange();assert.equal(el('body1').hidden,false,'a program that doesn’t fit stays');assert.equal(el('nextNote').hidden,false);assert.match(el('nextNote').textContent,/grades 7–12/);
 vm.runInContext(`family.data.wrestlers[0].grade='7';update();goToStep(1)`,ctx);
 // Back from the review returns to the last step.
 el('plan').value='monthly';vm.runInContext(`back()`,ctx);assert.equal(el('body2').hidden,false);assert.equal(el('reviewButton').hidden,false);
