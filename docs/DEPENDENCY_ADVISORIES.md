@@ -3,7 +3,7 @@
 What `pnpm audit` reports, what was fixed, and why anything left over is acceptable. Update this file whenever an
 upgrade or override changes the picture.
 
-Last checked: December 16, 2026 (issue #583).
+Last checked: December 22, 2026 (issue #593).
 
 | | Low | Moderate | High | Total |
 |---|---|---|---|---|
@@ -114,6 +114,19 @@ running `pnpm audit` without `--prod`.
 - The lockfile change is only these two semver versions. Remove the overrides once sharp and @babel/core require the
   fixed versions.
 - Followed by `pnpm test`, `pnpm typecheck`, `pnpm build`, `pnpm audit --prod` (none) and `pnpm audit` (unchanged:
+  5 moderate and 1 high, all dev-only, below).
+
+## What #593 fixed (December 22, 2026)
+
+| Change | How | Advisory fixed |
+|---|---|---|
+| vite 8.1.6 → 8.1.7 (devDependency) | patch upgrade of the pinned version in `package.json`; 8.1.7 was published November 9, past `minimumReleaseAge`. It brings its own bundler, rolldown 1.1.5 → 1.1.8, and rolldown's bindings and `@napi-rs/wasm-runtime`; nothing else changed | [GHSA-p4f5-76q4-ffq7](https://github.com/advisories/GHSA-p4f5-76q4-ffq7), **critical**: a network-exposed Vite development server permits remote code execution |
+
+- Published on December 22, it failed `pnpm audit --audit-level critical` on every branch until fixed.
+- It concerns Vite's development server only when it listens on a network (`--host`). The production Worker is built
+  with Vite but never runs its dev server, so the live site was not exposed. `pnpm dev` listens on localhost.
+- Because rolldown builds the Worker, the upgrade was followed by `pnpm test`, `pnpm typecheck`, `pnpm build`, both
+  browser walkthroughs (`pnpm e2e` and `pnpm e2e:payments`), `pnpm audit --prod` (none) and `pnpm audit` (unchanged:
   5 moderate and 1 high, all dev-only, below).
 
 ## What remains (5 moderate and 1 high, all dev-only; checked December 6, 2026)
