@@ -48,7 +48,10 @@ tr.open td{border-bottom:0}
 <ul class="legend" aria-label="Bar colors"><li><i class="att-fill" aria-hidden="true"></i>Attended</li><li><i class="miss-fill" aria-hidden="true"></i>Missed</li></ul></div>
 <div class="table"><table id="table" hidden><thead><tr><th scope="col">Wrestler</th><th scope="col">Program</th><th scope="col" class="num">Attended</th><th scope="col" class="num">Missed</th><th scope="col">Attended share</th><th scope="col"><span class="vh">Practices</span></th></tr></thead><tbody id="rows"></tbody></table></div>
 <p id="empty" class="empty-line muted" hidden></p></section>
-</main><script>
+</main><script src="/program-color.js"></script><script>
+// A small dot in the program's color before a program's name (issue #596; public/program-color.js).
+const pdot=id=>globalThis.ProgramColor&&id?ProgramColor.dot({type:'practice',program:id}):'';
+
 const $=id=>document.getElementById(id),esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let data=null,openKey='',detail={};
 const longDay=d=>new Date(d+'T12:00:00Z').toLocaleDateString('en-US',{timeZone:'UTC',weekday:'short',month:'short',day:'numeric'});
@@ -76,7 +79,7 @@ function render(){
  $('empty').hidden=!!list.length;
  $('empty').textContent=data.members.length?'No member matches.':'No member practices in this period yet. Once members are checked in at practices that have ended, they show here.';
  $('rows').innerHTML=list.map(m=>{const k=m.userId+'|'+m.wrestlerId,open=k===openKey;
-  return '<tr'+(open?' class="open"':'')+'><td><strong>'+esc(m.name)+'</strong><small>'+esc(m.parent)+'</small></td><td>'+esc(m.programs.map(programName).join(', '))+'</td><td class="num" data-label="Attended">'+m.attended+'</td><td class="num" data-label="Missed">'+m.missed+'</td><td class="bar">'+meter(m)+'</td><td><button type="button" class="sm" data-member="'+esc(k)+'" aria-expanded="'+open+'">'+(open?'Hide':'Practices')+'</button></td></tr>'
+  return '<tr'+(open?' class="open"':'')+'><td><strong>'+esc(m.name)+'</strong><small>'+esc(m.parent)+'</small></td><td>'+(m.programs.map(id=>pdot(id)+esc(programName(id))).join(', '))+'</td><td class="num" data-label="Attended">'+m.attended+'</td><td class="num" data-label="Missed">'+m.missed+'</td><td class="bar">'+meter(m)+'</td><td><button type="button" class="sm" data-member="'+esc(k)+'" aria-expanded="'+open+'">'+(open?'Hide':'Practices')+'</button></td></tr>'
    +(open?'<tr class="detail"><td colspan="6">'+detailHtml(k)+'</td></tr>':'')}).join('');
 }
 // One member's practices: missed first so they stand out, then attended, each by date.

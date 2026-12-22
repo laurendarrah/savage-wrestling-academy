@@ -208,6 +208,9 @@ main>section[id],#status{scroll-margin-top:80px}
 <section id="money" class="card" aria-labelledby="moneyHeading"><h2 id="moneyHeading" class="swa-label">Payments &amp; memberships</h2><div id="payments" class="money-part" hidden><div class="money" id="moneyLine"></div></div><div id="memberships" class="money-part"><h3 id="membershipsHeading">Memberships</h3><p class="billing-note" id="membershipsNote">After you pay for a membership, each wrestler’s program, start date, payments and next billing day show here, with a button to cancel.</p><div id="membershipCards"><span class="skeleton row" aria-hidden="true"></span><span class="swa-sr">Loading your family…</span></div></div><div id="purchases" class="money-part"><h3 id="purchaseHeading">Purchase history</h3><p class="billing-note">Everything you pay for shows here: memberships, walk-ins, camps, clinics, events and private lessons. Friday Night Live is booked one date at a time: free for annual members, paid each date otherwise.</p><div id="purchaseList"><div class="empty"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16l-3-2-3 2-3-2-3 2-3-2z"/><path d="M8 9h8M8 13h5"/></svg><p>No purchases yet. Looking over a registration doesn’t charge you or hold a spot; each payment shows here with its date and amount after you pay.</p></div></div></div></section>
 <section id="yourData" class="card" hidden aria-labelledby="yourDataHeading"><h2 id="yourDataHeading">Close my account</h2><p class="muted">Ask the academy to close your family account. They contact you before anything is removed. You can also <a href="/api/my-data?format=download" download>download everything the academy holds about your family</a> first.</p><form id="closeForm"><label>Anything the academy should know (optional)<textarea id="closeNote" maxlength="1000" rows="3"></textarea></label><button type="submit">Send request to the academy</button></form><p id="requestStatus" class="muted"></p></section>
 </main><script src="/registration-return.js"></script><script src="/program-color.js"></script><script>
+// A small dot in the program's color before a program's name (issue #596; public/program-color.js).
+const pdot=id=>globalThis.ProgramColor?ProgramColor.dot({type:'practice',program:id}):'';
+
 let scholarshipAwards=[];
 const $=id=>document.getElementById(id),esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 // Short messages go to the shared toast (public/toast.js); without it (the tests' fake pages) they stay in #status.
@@ -417,12 +420,12 @@ function refreshHome(){if(!$('summary').hidden)showSummary();else renderHome()}
 function membershipStatus(w){
  const names={Elementary:'SWA Development',Intermediate:'SWA Intermediate',Advanced:'SWA Advanced',Womens:'SWA Red'};
  const a=scholarshipAwards.find(a=>a.wrestler_id===w.id&&a.status==='active');
- if(a)return {label:'Scholarship',ok:true,short:esc(names[a.program]||a.program)+' scholarship, no tuition',text:''};
+ if(a)return {label:'Scholarship',ok:true,short:pdot(a.program)+esc(names[a.program]||a.program)+' scholarship, no tuition',text:''};
  const m=activeMembership(w);
  if(!m&&pausedMembership(w))return {label:'Membership paused',ok:false,short:'Membership paused',text:'<strong>Membership paused.</strong> Nothing more is charged. <a href="#memberships">Restart it →</a>'};
- if(m&&m.cancel_on)return {label:'Member',ok:true,short:esc(names[m.program]||m.program)+' member through '+esc(longDate(m.cancel_on))+', canceled',text:''};
- if(m&&m.subscription_status==='past_due')return {label:'Payment needs attention',ok:false,short:esc(names[m.program]||m.program)+' member through '+esc(longDate(m.membership_end||m.term_end)),text:'<strong>Payment needs attention.</strong> The latest monthly payment did not go through. See <a href="#memberships">Memberships</a>.'};
- if(m)return {label:'Member',ok:true,short:esc(names[m.program]||m.program)+' member through '+esc(longDate(m.membership_end||m.term_end)),text:''};
+ if(m&&m.cancel_on)return {label:'Member',ok:true,short:pdot(m.program)+esc(names[m.program]||m.program)+' member through '+esc(longDate(m.cancel_on))+', canceled',text:''};
+ if(m&&m.subscription_status==='past_due')return {label:'Payment needs attention',ok:false,short:pdot(m.program)+esc(names[m.program]||m.program)+' member through '+esc(longDate(m.membership_end||m.term_end)),text:'<strong>Payment needs attention.</strong> The latest monthly payment did not go through. See <a href="#memberships">Memberships</a>.'};
+ if(m)return {label:'Member',ok:true,short:pdot(m.program)+esc(names[m.program]||m.program)+' member through '+esc(longDate(m.membership_end||m.term_end)),text:''};
  return {label:'No membership',ok:false,short:'No membership yet',text:'Not signed up for a membership yet. <a href="/register?wrestler='+encodeURIComponent(w.id)+'">Choose training →</a>'};
 }
 function membershipLine(w){const s=membershipStatus(w);return pill(s.label,s.ok)+' '+(s.text||s.short+'.')}
@@ -528,7 +531,7 @@ function renderPrograms(){
  // the programs part only while the schedule lists programs; the doors always.
  $('programs').hidden=!savedProfile;$('programPart').hidden=!list.length;
  if($('programs').hidden)return;
- $('programRows').innerHTML=list.map(p=>'<li><div class="program-text"><strong>'+esc(p.name)+'</strong><small>'+esc([p.grades,typeof p.monthlyCents==='number'?dollars(p.monthlyCents)+' a month':''].filter(Boolean).join(' · '))+'</small></div>'
+ $('programRows').innerHTML=list.map(p=>'<li><div class="program-text"><strong>'+pdot(p.id)+esc(p.name)+'</strong><small>'+esc([p.grades,typeof p.monthlyCents==='number'?dollars(p.monthlyCents)+' a month':''].filter(Boolean).join(' · '))+'</small></div>'
   +'<a class="button" href="/register?program='+encodeURIComponent(p.id)+'&amp;plan=monthly" aria-label="Register for '+esc(p.name)+'">Register</a></li>').join('');
 }
 function renderDoors(){
@@ -601,7 +604,7 @@ function renderMembershipCards(){
  const names={Elementary:'SWA Development',Intermediate:'SWA Intermediate',Advanced:'SWA Advanced',Womens:'SWA Red'};
  $('membershipCards').innerHTML=profile.wrestlers.length?profile.wrestlers.map(w=>{
   const a=scholarshipAwards.find(a=>a.wrestler_id===w.id&&a.status==='active');
-  if(a)return `<article class="member-card"><div class="section-title"><h3>${esc(w.name)}</h3><span class="pill ok">Active scholarship</span></div><p>${esc(names[a.program])} · <strong>$0.00 tuition</strong></p><p>Started ${esc(longDate(a.accepted_at))}. The scholarship continues under the agreement you accepted until it ends.</p><p class="billing-note">Additional paid practices, camps, clinics, travel, and private lessons are separate unless included in the final award.</p><details><summary>View your signed agreement</summary><p><a href="/scholarship-agreement?id=${encodeURIComponent(a.id)}" target="_blank" rel="noopener">View / print signed copy →</a> · <a href="/scholarship-agreement?id=${encodeURIComponent(a.id)}&amp;download=1">Download copy</a></p><p style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(a.terms_text)}</p><p>Accepted by ${esc(a.signer)}.</p></details></article>`;
+  if(a)return `<article class="member-card"><div class="section-title"><h3>${esc(w.name)}</h3><span class="pill ok">Active scholarship</span></div><p>${pdot(a.program)+esc(names[a.program])} · <strong>$0.00 tuition</strong></p><p>Started ${esc(longDate(a.accepted_at))}. The scholarship continues under the agreement you accepted until it ends.</p><p class="billing-note">Additional paid practices, camps, clinics, travel, and private lessons are separate unless included in the final award.</p><details><summary>View your signed agreement</summary><p><a href="/scholarship-agreement?id=${encodeURIComponent(a.id)}" target="_blank" rel="noopener">View / print signed copy →</a> · <a href="/scholarship-agreement?id=${encodeURIComponent(a.id)}&amp;download=1">Download copy</a></p><p style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(a.terms_text)}</p><p>Accepted by ${esc(a.signer)}.</p></details></article>`;
   const m=activeMembership(w);
   if(m)return memberCard(w,m);
   const paused=pausedMembership(w);
@@ -655,13 +658,13 @@ function memberCard(w,m){
   :online&&!paused?'Month to month, no contract. Cancel any time here, or by email, by phone or in person; to stop the next payment, cancel before '+esc(longDate(m.paid_through||m.term_end))+'. '+perks
   :perks;
  const done=cancelDone[m.id]?'<p class="formnote" role="status" aria-live="polite">'+esc(cancelDone[m.id])+'</p>':'';
- return `<article class="member-card"><div class="section-title"><h3>${esc(w.name)}</h3><span class="pill ${pill[0]}">${esc(pill[1])}</span></div><p>${esc(names[m.program]||m.program)} · ${m.kind==='annual'?'membership paid upfront':yr?'annual membership (12 months)':'monthly membership'}</p><dl class="member-details">${rows.join('')}</dl>${notice}${done}<p class="billing-note">${note}</p>${online&&!canceled&&!paused&&!yr?cancelArea(m,w.name):''}</article>`;
+ return `<article class="member-card"><div class="section-title"><h3>${esc(w.name)}</h3><span class="pill ${pill[0]}">${esc(pill[1])}</span></div><p>${pdot(m.program)+esc(names[m.program]||m.program)} · ${m.kind==='annual'?'membership paid upfront':yr?'annual membership (12 months)':'monthly membership'}</p><dl class="member-details">${rows.join('')}</dl>${notice}${done}<p class="billing-note">${note}</p>${online&&!canceled&&!paused&&!yr?cancelArea(m,w.name):''}</article>`;
 }
 // A paused membership: the card kept failing until Stripe stopped trying. Restarting is a new sign-up from that
 // day, at the program's price, with no back pay for the missed months.
 function pausedCard(w,o){
  const names={Elementary:'SWA Development',Intermediate:'SWA Intermediate',Advanced:'SWA Advanced',Womens:'SWA Red'};
- return `<article class="member-card"><div class="section-title"><h3>${esc(w.name)}</h3><span class="pill warn">Paused</span></div><p>${esc(names[o.program]||o.program)} · monthly membership</p><p>The monthly payment didn’t go through after Stripe tried the card again, so the membership is paused. Nothing more is charged, and ${esc(w.name)} is off the practice roster. The last paid day was ${esc(longDate(o.term_end))}.</p><p class="billing-note">Restart with a card that works: payments start again from the day you restart, on that day each month. Missed months are not charged.</p><div class="billing-actions"><a class="button primary" href="/register?plan=monthly&amp;program=${encodeURIComponent(o.program)}&amp;wrestler=${encodeURIComponent(w.id)}">Restart membership →</a></div></article>`;
+ return `<article class="member-card"><div class="section-title"><h3>${esc(w.name)}</h3><span class="pill warn">Paused</span></div><p>${pdot(o.program)+esc(names[o.program]||o.program)} · monthly membership</p><p>The monthly payment didn’t go through after Stripe tried the card again, so the membership is paused. Nothing more is charged, and ${esc(w.name)} is off the practice roster. The last paid day was ${esc(longDate(o.term_end))}.</p><p class="billing-note">Restart with a card that works: payments start again from the day you restart, on that day each month. Missed months are not charged.</p><div class="billing-actions"><a class="button primary" href="/register?plan=monthly&amp;program=${encodeURIComponent(o.program)}&amp;wrestler=${encodeURIComponent(w.id)}">Restart membership →</a></div></article>`;
 }
 const pausedMembership=w=>orders.find(o=>o.wrestler_id===w.id&&o.kind==='monthly'&&o.status==='paid'&&o.subscription_status==='paused');
 async function signout(){const r=await fetch('/api/auth',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'logout'})});if(r.ok)location.href='/login';else $('status').textContent='Sign-out failed. Please try again.'}
