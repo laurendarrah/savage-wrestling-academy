@@ -40,19 +40,28 @@ assert.match(ctx.ProgramColor.dot({type: 'live'}), /prog-event/);
 // The memberships reply carries the program id beside its name, for the dot.
 assert.match(read('lib/memberships.ts'), /programId: r\.program \?\? null/);
 
-// One selection look through registration: what is chosen is academy red, never black (SWA Black's color); a program
-// button wears its program's color and, when chosen, a red ring and a check.
+// One selection look through registration (Register and booking): a chosen button keeps its normal look and gets a
+// green check (a white check in a green circle with a white edge), never a red or black fill, since black is SWA Black's
+// color and red SWA Red's. The program buttons always wear their program's color.
 const register = read('app/register/screen.html'), booking = read('app/booking/screen.html');
+const css = html => html.match(/<style>[\s\S]*?<\/style>/g).join('');
+const check = /\{content:'\\2713';display:inline-grid;[^}]*background:var\(--swa-ok\);color:#fff;[^}]*box-shadow:0 0 0 2px #fff;/;
 for (const [name, html] of [['register', register], ['booking', booking]]) {
-  assert.match(html, /#wrestlerChips \.swa-chip\[aria-pressed=true\]\{background:var\(--swa-red\)/, `${name}: chosen wrestler is red`);
-  assert.match(html, /\.pay-option:has\(input:checked\)\{border-color:var\(--swa-red\)/, `${name}: chosen way to pay is red`);
-  assert.doesNotMatch(html, /\.pay-option:has\(input:checked\)\{border-color:var\(--swa-ink\)/);
+  const style = css(html);
+  assert.match(style, new RegExp(String.raw`#wrestlerChips \.swa-chip\[aria-pressed=true\]::before[^{]*` + check.source), `${name}: chosen wrestler gets the green check`);
+  assert.match(style, /#wrestlerChips \.swa-chip\[aria-pressed=true\],html body #wrestlerChips \.swa-chip\[aria-pressed=true\]:hover\{background:var\(--swa-surface\);color:var\(--swa-ink\)/, `${name}: chosen wrestler keeps its normal look`);
+  assert.match(style, new RegExp(String.raw`\.pay-option:has\(input:checked\)::after` + check.source), `${name}: chosen way to pay gets the green check`);
+  assert.match(style, /\.pay-option:has\(input:checked\)\{border-color:var\(--swa-line\);box-shadow:none\}/);
+  assert.doesNotMatch(style, /\[aria-pressed=true\][^{]*\{[^}]*background:var\(--swa-(red|ink)\)/, `${name}: no red or black fill on a choice`);
+  assert.doesNotMatch(style, /:checked\)\{[^}]*var\(--swa-red\)/, `${name}: no red on the chosen way to pay`);
 }
-assert.match(register, /#planSeg>button\[aria-pressed=true\][^{]*\{background:var\(--swa-red\)/);
-assert.match(register, /\.practice\[aria-pressed=true\]\{border-color:var\(--swa-red\);background:var\(--swa-red\)/);
-assert.match(register, /\.calendar-day\[aria-pressed=true\]\{color:#fff;background:var\(--swa-red\)/);
-assert.match(register, /#programChips \.swa-chip\.prog\{background:var\(--prog-bg\)/);
-assert.match(register, /#programChips \.swa-chip\.prog\[aria-pressed=true\]\{box-shadow:[^}]*var\(--swa-red\)\}/);
-assert.match(register, /#programChips \.swa-chip\.prog\[aria-pressed=true\]::before\{content:'\\2713'/);
+const style = css(register);
+for (const sel of [String.raw`#programChips \.swa-chip\[aria-pressed=true\]::before`, String.raw`#planSeg>button\[aria-pressed=true\]::before`, String.raw`\.practice\[aria-pressed=true\]::before`, String.raw`\.calendar-day\[aria-pressed=true\]::before`])
+  assert.match(style, new RegExp(sel), `register: ${sel} gets the green check`);
+assert.match(style, /#planSeg>button\[aria-pressed=true\],html body #planSeg>button\[aria-pressed=true\]:hover\{background:var\(--swa-surface\);color:var\(--swa-ink\)\}/);
+assert.match(style, /#programChips \.swa-chip\.prog,html body #programChips \.swa-chip\.prog:hover\{background:var\(--prog-bg\);color:var\(--prog-ink\)/);
+// Small text on a program-colored button is fully opaque (the chip's 80% opacity fell under 4.5:1 on gray and red).
+assert.match(style, /#programChips \.swa-chip\.prog small\{color:var\(--prog-sub\);opacity:1\}/);
+assert.match(style, /\.practice\.prog\{border-left:6px solid var\(--prog-line\)\}/);
 
-console.log('Passed: program colors on every page that lists programs; one red selection look through registration.');
+console.log('Passed: program colors on every page that lists programs; one green-check selection look through registration.');

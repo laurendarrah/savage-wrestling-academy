@@ -81,7 +81,7 @@ vm.runInContext(`family.data.wrestlers[0].grade='5';document.getElementById('pro
 assert.match(el('practiceCalendar').innerHTML,/id="day-2026-12-11"/);assert.match(el('practiceCalendar').innerHTML,/id="day-2026-12-25"[^>]*disabled/);assert.match(el('practiceCalendar').innerHTML,/id="day-2026-12-04"[^>]*disabled/);assert.equal(el('reviewButton').disabled,true);
 vm.runInContext(`selectPracticeDay('2026-12-11')`,ctx);assert.match(el('practices').innerHTML,/6:00 PM–7:30 PM/);
 // The day's only practice is chosen with the day (issue #548): no second tap.
-assert.equal(el('reviewButton').disabled,false);assert.match(el('practices').innerHTML,/The only practice this day, chosen for you:[\s\S]*aria-pressed="true"[\s\S]*✓ Selected/);assert.match(el('selectedPractice').textContent,/Fri, Dec 11, 2026 · 6:00 PM–7:30 PM/);
+assert.equal(el('reviewButton').disabled,false);assert.match(el('practices').innerHTML,/The only practice this day, chosen for you:[\s\S]*aria-pressed="true"[\s\S]*Selected — /);assert.match(el('selectedPractice').textContent,/Fri, Dec 11, 2026 · 6:00 PM–7:30 PM/);
 vm.runInContext(`selectPracticeTime('Elementary:2026-12-11:18:00')`,ctx);assert.equal(el('reviewButton').disabled,false);assert.match(el('selectedPractice').textContent,/Fri, Dec 11, 2026/);assert.match(el('selectedPractice').textContent,/6:00 PM–7:30 PM/);
 vm.runInContext(`selectPracticeDay('2026-12-25')`,ctx);assert.match(el('selectedPractice').textContent,/Fri, Dec 11, 2026/);
 vm.runInContext(`selectPracticeDay('2026-12-18')`,ctx);assert.match(el('selectedPractice').textContent,/Fri, Dec 18, 2026/,'the new day’s only practice replaces the old choice');

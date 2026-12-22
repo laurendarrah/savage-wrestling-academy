@@ -1,8 +1,8 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Choose your training | Savage Wrestling Academy LLC</title><style>
 /* Choose training (issue #144; redesign Phase 2, issue #282): the title row, then three steps in one column with the
    price and the page's one red button beside them on a desk (a sticky summary) and under the thumb on a phone (a dark
-   bar). The wrestler is a chip row, the plan a two-way segmented control, the day grid is ink with red only on the
-   chosen day, and the review is its own receipt screen above one Confirm.
+   bar). The wrestler is a chip row, the plan a two-way segmented control, the day grid is ink with a green check on the
+   chosen day (issue #596), and the review is its own receipt screen above one Confirm.
    Design pass (issue #340): the review sits exactly where the steps were, so choosing and reviewing read as one flow;
    a month with no practice left says so in one sentence with a jump to the next practice, instead of a grid of faded
    days; the month is chosen in one row (previous, the month, next), as on the calendar; the chosen practice shows in
@@ -48,7 +48,7 @@ html body #approvalGate h2{font-size:var(--swa-t-20);margin:0 0 6px}
 /* The approval conversation sits right under the approval card (issue #273), not at the end of the page. */
 html body #approvalGate #chat{margin:16px 0 0;padding:16px 0 0;border:0;border-top:1px solid #F1C8CB;border-radius:0;background:none;box-shadow:none}
 html body #approvalGate #chat h2{font-size:var(--swa-t-20);margin:0 0 6px}
-/* Calendar: ink for days with a practice, red only on the chosen day, a red dot under today */
+/* Calendar: ink for days with a practice, a green check on the chosen day (issue #596), a red dot under today */
 .calendar-help{font-size:var(--swa-t-15);color:var(--swa-muted);margin:0 0 4px;max-width:58ch}
 /* One row: previous month, the month, next month (as on the calendar page) */
 .calendar-toolbar{display:flex;align-items:center;gap:var(--swa-s-8);margin:var(--swa-s-16) 0 var(--swa-s-12)}
@@ -66,15 +66,13 @@ html body .calendar-day{min-width:0;min-height:56px;padding:6px 2px 8px;border:1
 html body .calendar-day:disabled{background:transparent;border-color:transparent;color:var(--swa-muted-2);opacity:1;font-weight:400;cursor:default}
 html body .calendar-day.has-practice:hover{border-color:var(--swa-ink)}
 .calendar-day small{display:block;font-size:10px;margin-top:2px;color:var(--swa-muted);font-weight:600;letter-spacing:.3px}
-html body .calendar-day[aria-pressed=true]{color:#fff;background:var(--swa-red);border-color:var(--swa-red)}
-html body .calendar-day[aria-pressed=true] small{color:rgba(255,255,255,.8)}
 /* Today: the shared underline (public/savage.css .today-mark) becomes a red dot under the number here */
 html body .calendar-day .today-mark{text-decoration:none}
 /* A U.S. federal holiday (issue #365): a warm outline on the day and a line under the grid. A label only. */
 html body .calendar-day.is-holiday{box-shadow:inset 0 0 0 2px var(--swa-warn-line)}html body .calendar-day.is-holiday:disabled{box-shadow:inset 0 0 0 1px var(--swa-warn-line)}
 .calendar-holidays{font-size:var(--swa-t-13);line-height:1.5;margin:8px 0 0;color:var(--swa-muted)}.calendar-holidays i{display:inline-block;width:12px;height:12px;margin-right:8px;border-radius:3px;vertical-align:-1px;background:var(--swa-warn-bg);border:1px solid var(--swa-warn-line)}
 html body .calendar-day[aria-current=date]::after{content:"";display:block;width:6px;height:6px;border-radius:50%;background:var(--swa-red);margin:4px auto 0}
-html body .calendar-day[aria-current=date][aria-pressed=true]::after{background:#fff}
+
 .calendar-legend{font-size:var(--swa-t-13);margin:12px 0 0;color:var(--swa-muted);display:flex;align-items:center;gap:8px}
 .calendar-legend span{display:inline-block;height:12px;width:12px;border-radius:3px;background:var(--swa-surface);border:1px solid var(--swa-line)}
 #calendarAvailability{font-size:var(--swa-t-15);margin:6px 0 0;color:var(--swa-muted)}
@@ -83,8 +81,6 @@ html body .calendar-day[aria-current=date][aria-pressed=true]::after{background:
 .practice-times>p{margin:0 0 8px}
 html body .practice{display:block;width:100%;text-align:left;margin:8px 0;padding:12px 16px;border:1px solid var(--swa-line);border-radius:var(--swa-r-control);background:var(--swa-surface);color:var(--swa-ink);font-weight:400;line-height:1.45;box-shadow:none}
 html body .practice:hover{border-color:var(--swa-ink)}
-html body .practice[aria-pressed=true]{border-color:var(--swa-ink);background:var(--swa-ink);color:#fff}
-html body .practice[aria-pressed=true] small{color:rgba(255,255,255,.8)}
 html body .practice:disabled{background:var(--swa-surface-2);color:var(--swa-muted);cursor:default;box-shadow:none}
 html body .practice:disabled:hover{border-color:var(--swa-line)}
 .practice strong{font-size:var(--swa-t-17)}
@@ -129,7 +125,9 @@ html body #review h2{margin:0 0 var(--swa-s-16)}
 .pay-options:has(.pay-option[hidden]){grid-template-columns:1fr}
 html body .pay-option{position:relative;display:flex;flex-direction:column;gap:2px;margin:0;padding:12px 44px 12px 16px;border:1px solid var(--swa-line);border-radius:var(--swa-r-control);background:var(--swa-surface);cursor:pointer;font-weight:400;min-height:44px}
 html body .pay-option:hover{border-color:var(--swa-ink)}
-html body .pay-option:has(input:checked){border-color:var(--swa-red);box-shadow:inset 0 0 0 1px var(--swa-red)}
+html body .pay-option:has(input:checked){border-color:var(--swa-line);box-shadow:none}
+html body .pay-option input[type=radio]{appearance:none;-webkit-appearance:none;border:1.5px solid #767980;border-radius:50%;background:var(--swa-surface)}
+html body .pay-option:has(input:checked)::after{content:'\2713';display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--swa-ok);color:#fff;font-size:12px;font-weight:800;line-height:1;box-shadow:0 0 0 2px #fff;flex:none;pointer-events:none;position:absolute;top:15px;right:13px}
 html body .pay-option:has(input:focus-visible){outline:3px solid var(--swa-red);outline-offset:2px}
 .pay-option input{position:absolute;top:14px;right:12px;margin:0;width:22px;height:22px}
 .pay-option strong{font-size:var(--swa-t-15)}
@@ -187,20 +185,23 @@ html body .step.is-done .step-head .num{background:#1E7B3A}
 html body .step.practice-calendar:not(.is-current){padding-bottom:var(--swa-s-16)}
 .step-count{margin:0;font-size:var(--swa-t-13,13px);color:var(--swa-dark-muted)}.step-count:empty{display:none}
 @media (min-width:900px){.step-count{color:var(--swa-muted)}}
-.calendar-day.has-extra:not(.has-practice){color:var(--swa-ink);border-style:dashed}.calendar-day.has-extra small{font-weight:600}a.practice.extra{display:block;text-decoration:none;color:inherit;border:1px dashed var(--swa-ink,#141416)}a.practice.extra:hover{background:var(--swa-surface-2,#f4f4f5)}.practice.extra.is-full{display:block;opacity:.6}.extras-head{margin-top:12px}/* Program colors and a red selection on Register (issue #596). A program button always wears its program's color
-   (SWA White, Gray, Black, Red; public/program-color.js and the .prog-* classes in savage.css), and the chosen one a red
-   ring and a check, because a red or black fill would look like SWA Red or SWA Black. Everything else chosen here (the
-   wrestler, the way to train, the day and the practice time) is academy red, not black. */
-html body #programChips .swa-chip.prog{background:var(--prog-bg);color:var(--prog-ink);border:1px solid var(--prog-line)}
-html body #programChips .swa-chip.prog small{color:var(--prog-sub)}
-html body #programChips .swa-chip.prog[aria-pressed=true]{box-shadow:0 0 0 3px var(--swa-surface,#fff),0 0 0 6px var(--swa-red)}
-html body #programChips .swa-chip.prog[aria-pressed=true]::before{content:'\2713';font-weight:800}
-html body #wrestlerChips .swa-chip[aria-pressed=true]{background:var(--swa-red);border-color:var(--swa-red);color:#fff}
-html body #planSeg>button[aria-pressed=true],html body #planSeg>button[aria-pressed=true]:hover{background:var(--swa-red);border-color:var(--swa-red);color:#fff}
-html body .practice[aria-pressed=true]{border-color:var(--swa-red);background:var(--swa-red);color:#fff}
-html body .practice.prog:not([aria-pressed=true]){border-left:6px solid var(--prog-line)}
-html body .calendar-day.has-practice.prog:not([aria-pressed=true]){box-shadow:inset 0 -4px 0 var(--prog-line)}
-html body .calendar-day.has-extra:not(.has-practice):not([aria-pressed=true]){box-shadow:inset 0 -4px 0 var(--swa-prog-event)}
+.calendar-day.has-extra:not(.has-practice){color:var(--swa-ink);border-style:dashed}.calendar-day.has-extra small{font-weight:600}a.practice.extra{display:block;text-decoration:none;color:inherit;border:1px dashed var(--swa-ink,#141416)}a.practice.extra:hover{background:var(--swa-surface-2,#f4f4f5)}.practice.extra.is-full{display:block;opacity:.6}.extras-head{margin-top:12px}/* One selection look through registration (issue #596; the booking page matches): a chosen button keeps its normal
+   look and gets a green check, a white check in a green circle with a white edge so it shows on any program color. The
+   program buttons always wear their program's color (SWA White, Gray, Black, Red; public/program-color.js and the
+   .prog-* classes in savage.css); practice days and times carry it as an edge, and extra practices and events the gold. */
+html body #programChips .swa-chip.prog,html body #programChips .swa-chip.prog:hover{background:var(--prog-bg);color:var(--prog-ink);border:1px solid var(--prog-line)}
+html body #programChips .swa-chip.prog small{color:var(--prog-sub);opacity:1}
+html body #wrestlerChips .swa-chip[aria-pressed=true],html body #wrestlerChips .swa-chip[aria-pressed=true]:hover{background:var(--swa-surface);color:var(--swa-ink);border-color:#CDD0D6}
+html body #planSeg>button{position:relative}
+html body #planSeg>button[aria-pressed=true],html body #planSeg>button[aria-pressed=true]:hover{background:var(--swa-surface);color:var(--swa-ink)}
+html body .practice,html body .calendar-day{position:relative}
+html body .practice.prog{border-left:6px solid var(--prog-line)}
+html body .calendar-day.has-practice.prog{box-shadow:inset 0 -4px 0 var(--prog-line)}
+html body .calendar-day.has-extra:not(.has-practice){box-shadow:inset 0 -4px 0 var(--swa-prog-event)}
+html body #wrestlerChips .swa-chip[aria-pressed=true]::before,html body #programChips .swa-chip[aria-pressed=true]::before,html body #planSeg>button[aria-pressed=true]::before,html body .practice[aria-pressed=true]::before,html body .calendar-day[aria-pressed=true]::before{content:'\2713';display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--swa-ok);color:#fff;font-size:12px;font-weight:800;line-height:1;box-shadow:0 0 0 2px #fff;flex:none;pointer-events:none}
+html body #planSeg>button[aria-pressed=true]::before{position:absolute;top:6px;right:6px}
+html body .practice[aria-pressed=true]::before{position:absolute;top:12px;right:12px}
+html body .calendar-day[aria-pressed=true]::before{position:absolute;top:-6px;right:-6px;width:16px;height:16px;font-size:10px;box-shadow:0 0 0 1.5px #fff;z-index:1}
 </style><link rel="stylesheet" href="/responsive.css"></head><body><main>
 <div class="swa-head"><p class="eyebrow">Savage Wrestling Academy</p><h1>Choose training</h1><p class="lede">One practice, or every practice with a month-to-month membership. Pick your wrestler, a program and how you want to train.</p></div><div id="setupProgress" hidden></div>
 <p class="paynote" id="previewBanner" hidden></p>
@@ -309,7 +310,7 @@ function renderPracticeCalendar(){
  // A practice already under way today is listed, greyed, as "In progress" (issue #273): it cannot be booked here.
  const inProgress=selectedDate===catalog.today?started.map(s=>`<button type="button" class="practice${pc(p.id)}" disabled><strong>${clock(s.start)}–${clock(s.end)}</strong><br>${esc(p.name)}<br><small>In progress · can’t be booked here now</small></button>`).join(''):'';
  const dayExtras=selectedDate?extrasOn(selectedDate):[],extrasHtml=dayExtras.length?`<p class="muted extras-head">Also this day (booked on its own page):</p>`+dayExtras.map(extraCard).join(''):'';
- $('practices').innerHTML=empty?'':!selectedDate?'<p class="muted">Choose a day to see its practice times.</p>':!times.length?`<h3>${esc(dateLabel(selectedDate))}</h3><p class="muted">No regular ${esc(p.name)} practice this day.</p>`+inProgress+extrasHtml:`<h3>${esc(dateLabel(selectedDate))}</h3><p class="muted">${walk?(times.length===1?'The only practice this day, chosen for you:':'Choose a practice time:'):'Scheduled times — members are included:'}</p>`+inProgress+times.map(s=>`<button type="button" class="practice${pc(p.id)}" data-slot="${esc(s.id)}" aria-pressed="${walk&&selected===s.id}"><strong>${clock(s.start)}–${clock(s.end)}</strong><br>${esc(p.name)}<br><small>${walk?(selected===s.id?'✓ Selected — ':'')+money(p.walkInCents)+' · one practice':'Choose this practice as a walk-in · '+money(p.walkInCents)}</small></button>`).join('')+extrasHtml;
+ $('practices').innerHTML=empty?'':!selectedDate?'<p class="muted">Choose a day to see its practice times.</p>':!times.length?`<h3>${esc(dateLabel(selectedDate))}</h3><p class="muted">No regular ${esc(p.name)} practice this day.</p>`+inProgress+extrasHtml:`<h3>${esc(dateLabel(selectedDate))}</h3><p class="muted">${walk?(times.length===1?'The only practice this day, chosen for you:':'Choose a practice time:'):'Scheduled times — members are included:'}</p>`+inProgress+times.map(s=>`<button type="button" class="practice${pc(p.id)}" data-slot="${esc(s.id)}" aria-pressed="${walk&&selected===s.id}"><strong>${clock(s.start)}–${clock(s.end)}</strong><br>${esc(p.name)}<br><small>${walk?(selected===s.id?'Selected — ':'')+money(p.walkInCents)+' · one practice':'Choose this practice as a walk-in · '+money(p.walkInCents)}</small></button>`).join('')+extrasHtml;
  document.querySelectorAll('[data-slot]').forEach(b=>b.onclick=()=>selectPracticeTime(b.dataset.slot));
  const choice=practice();$('selectedPractice').hidden=!walk||!choice;$('selectedPractice').textContent=walk&&choice?'Selected: '+dateLabel(choice.date)+' · '+clock(choice.start)+'–'+clock(choice.end)+' · '+p.name+' · New York time':'';
 }
